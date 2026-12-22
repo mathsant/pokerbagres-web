@@ -164,7 +164,7 @@ docker build -t pokerbagres .                         # imagem de produção (fr
 
 
 **Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
-**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0 (nova, R10); React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.1, TanStack Query 5.108.9
+**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0 (nova, R10); React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9
 **Armazenamento**: PostgreSQL 18.7 (local via `compose.yaml`; Render Postgres em teste e produção)
 **Testes**: `go test -race ./...` (em tabela; `testing/synctest` para tempo; banco atrás de `TEST_DATABASE_URL`); Vitest 5.1.2; Playwright 1.66.1
 **Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador

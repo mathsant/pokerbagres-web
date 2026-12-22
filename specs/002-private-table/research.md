@@ -81,6 +81,8 @@ A stack vem de `.specify/memory/architecture.md` e não é rediscutida aqui. Est
 
 - **Decisão**: em produção, o `vite build` gera `web/dist`, que é embutido no binário por `web/embed.go` (`package web`, `//go:embed all:dist`). O `cmd/server` serve `/api/*` e `/ws/*`, e as outras rotas caem no `index.html` (SPA). Em desenvolvimento, o Vite (porta 5173) faz proxy de `/api` e `/ws` para o Go (porta 8080). Um `Dockerfile` multi-stage (Node 26 → Go 1.27 → `gcr.io/distroless/static`) gera a imagem.
 
+- **Versões do front (ajuste na implementação)**: `@vitejs/plugin-react` 6.3.1 e Zustand 5.1.0, uma versão abaixo do planejado. A 6.4.0 e a 5.1.1 foram publicadas em 2026-12-22, e o pnpm 12 recusa pacotes com menos de 24 h (`minimumReleaseAge`). A trava fica ligada, sem exceção por pacote; subir de versão depois é só trocar no `package.json`.
+
 ## R15. Banco local e CI
 
 - **Decisão** (escolha do usuário): um `compose.yaml` na raiz com `postgres:18.7`, porta 5432, volume nomeado e `DATABASE_URL` de exemplo no `.env.example`. As migrations rodam na subida do servidor (`goose.Up` com as migrations embutidas por `db/migrations/embed.go`). O `/localdev` pode refinar isso depois.

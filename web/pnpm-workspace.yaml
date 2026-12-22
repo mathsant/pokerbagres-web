@@ -1,3 +1,0 @@
-minimumReleaseAgeExclude:
-  - '@vitejs/plugin-react@6.4.0'
-  - zustand@5.1.1

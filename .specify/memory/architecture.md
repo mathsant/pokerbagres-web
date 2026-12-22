@@ -30,10 +30,10 @@ Versões estáveis conferidas em 2026-12-22 nos registros oficiais (proxy.golang
 | Runtime do front | Node LTS | 26.15.1 |
 | Pacotes do front | `pnpm` (via `packageManager` no `package.json`) | 12.30.1 |
 | Front | React + React DOM | 19.3.1 |
-| Build | Vite + `@vitejs/plugin-react` | 8.4.5 / 6.4.0 |
+| Build | Vite + `@vitejs/plugin-react` | 8.4.5 / 6.3.1 |
 | Linguagem do front | TypeScript estrito | 6.0.3 |
 | Rotas | React Router em modo biblioteca (SPA, `createBrowserRouter`) | 8.5.5 |
-| Estado da mesa ao vivo | Zustand | 5.1.1 |
+| Estado da mesa ao vivo | Zustand | 5.1.0 |
 | Estado HTTP | TanStack Query (`@tanstack/react-query`) | 5.108.9 |
 | Estilo | CSS Modules com tokens em CSS custom properties | — |
 | Animação | GSAP sobre HTML e SVG | 3.15.1 |
