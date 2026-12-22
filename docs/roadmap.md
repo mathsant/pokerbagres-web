@@ -11,7 +11,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | # | Branch | Entrega | Depende de | Tamanho | Status |
 |---|---|---|---|---|---|
 | 1 | `feat/poker-engine` | Motor de poker | — | M | em spec |
-| 2 | `feat/private-table` | Mesa privada por link | 1 | G | não iniciada |
+| 2 | `feat/private-table` | Mesa privada por link | 1 | G | em spec |
 | 3 | `feat/table-bots` | Bots | 1, 2 | M | não iniciada |
 | 4 | `feat/table-experience` | Fichas, cartas, animações, sons e reações | 2, 3 | G | não iniciada |
 | 5 | `feat/public-tables` | Mesas públicas | 2, 3 | M | não iniciada |
