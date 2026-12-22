@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Resultado do Sit & Go</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+.pbt{border-collapse:separate;border-spacing:0;overflow:clip}.pbt th,.pbt td{padding:12px 10px;border-top:1px solid #2F3745;font-variant-numeric:tabular-nums}.pbt td{white-space:nowrap}.pbt thead th{border-top:0;padding-top:0;font-weight:600;color:#C6CED8}.pbt th:first-child,.pbt td:first-child{padding-left:0}.pbt th:last-child,.pbt td:last-child{padding-right:0}
+</style>
+</helmet>
+<div style="container-type: inline-size; min-height: 720px; background: radial-gradient(ellipse 70% 520px at 50% 0, #323A4A 0%, #1B202B 60%, #0E1118 100%); color: #EEF1F4; font: 17px/1.45 'Sofia Sans', sans-serif">
+<dc-import name="TopBar" on="sng" m="{{ m }}" balance="{{ balance }}" guest="{{ guest }}" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3.5cqw, 44px) clamp(16px, 4cqw, 48px) 48px">
+<div style="display: flex; flex-wrap: wrap; gap: 36px 56px; align-items: flex-start">
+<section style="flex: 1.4 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 10px"><h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 5.4cqw, 68px); line-height: .98; letter-spacing: -.015em; text-wrap: balance">Você ficou em 2º</h1><p style="margin: 0; font-size: 19px; color: #C6CED8">Prêmio de <strong style="color: #EEF1F4">1.800 fichas</strong>, já na carteira. Duda venceu a final com sequência até o rei.</p></div>
+<div style="display: flex; align-items: flex-end; gap: clamp(6px, 1cqw, 14px); border-bottom: 6px solid #4A2529"><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px"><dc-import name="ChipStack" amount="{{ 1800 }}" w="{{ podW }}" hint-size="90px,110px"></dc-import><div style="width: 100%; box-sizing: border-box; min-height: 150px; padding: 14px 6px; border-radius: 16px 16px 0 0; background: #FFB938; color: #1D1503; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 46px; line-height: 1">2º</span><strong style="font-size: 19px">Você</strong><span style="font-weight: 600">1.800</span></div></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px"><dc-import name="ChipStack" amount="{{ 3000 }}" w="{{ podW }}" hint-size="90px,110px"></dc-import><div style="width: 100%; box-sizing: border-box; min-height: 210px; padding: 14px 6px; border-radius: 16px 16px 0 0; background: #2C3341; color: #EEF1F4; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 46px; line-height: 1">1º</span><strong style="font-size: 19px">Duda</strong><span style="font-weight: 600">3.000</span></div></div><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px"><dc-import name="ChipStack" amount="{{ 1200 }}" w="{{ podW }}" hint-size="90px,110px"></dc-import><div style="width: 100%; box-sizing: border-box; min-height: 118px; padding: 14px 6px; border-radius: 16px 16px 0 0; background: #2C3341; color: #EEF1F4; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 46px; line-height: 1">3º</span><strong style="font-size: 19px">Bia</strong><span style="font-weight: 600">1.200</span></div></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><a href="{{ sng }}" style="box-sizing: border-box; min-height: 56px; padding: 0 22px; border: 0; border-radius: 12px; background: #FFB938; color: #1D1503; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: 1 1 160px;">Jogar outro</a><a href="{{ home }}" style="box-sizing: border-box; min-height: 56px; padding: 0 22px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: 1 1 160px;">Voltar às mesas</a></div>
+</section>
+<section style="flex: 1 1 300px; min-width: 0; background: #1B202B; border-radius: 20px; box-sizing: border-box; padding: 24px clamp(16px, 2cqw, 28px)"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Classificação</h2><div style="height: 14px"></div><table class="pbt" aria-label="Classificação final" style="width: 100%"><thead><tr><th scope="col" style="width: 24%; text-align: left">Lugar</th><th scope="col" style="width: 44%; text-align: left">Jogador</th><th scope="col" style="width: 32%; text-align: right">Prêmio</th></tr></thead><tbody><tr><th scope="row" style="text-align: left; font-weight: 700">1º</th><td style="text-align: left">Duda</td><td style="text-align: right">3.000</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700; color: #FFD27F; font-weight: 700">2º</th><td style="text-align: left; color: #FFD27F; font-weight: 700">Você</td><td style="text-align: right; color: #FFD27F; font-weight: 700">1.800</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">3º</th><td style="text-align: left">Bia</td><td style="text-align: right">1.200</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">4º</th><td style="text-align: left">Tiagão</td><td style="text-align: right">–</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">5º</th><td style="text-align: left">Rafa</td><td style="text-align: right">–</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">6º</th><td style="text-align: left">Léo</td><td style="text-align: right">–</td></tr></tbody></table></section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"m": {"editor": null}, "$preview": {"width": 1280, "height": 720}}'>
+class Component extends DCLogic {
+  renderVals() { const x = this.props.m ? 'Mobile' : '';
+    const nav = { m: !!this.props.m, guest: false, balance: this.props.balance ?? 33950, home: 'Home' + x + '.dc.html', create: 'CreateTable' + x + '.dc.html', join: 'JoinTable' + x + '.dc.html', sng: 'SitAndGo' + x + '.dc.html', result: 'SitAndGoResult' + x + '.dc.html', league: 'League' + x + '.dc.html', wallet: 'Wallet' + x + '.dc.html', table: x ? 'TableMobile.dc.html' : 'Main.dc.html' };
+    const f = (n) => n.toLocaleString('pt-BR'); return { ...nav, podW: nav.m ? 78 : 104 }; }
+}
+</script>
+</body>
+</html>

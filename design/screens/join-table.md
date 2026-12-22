@@ -1,0 +1,77 @@
+# Tela: Entrar na mesa
+
+**Slug**: `join-table`
+**Arquivo de origem**: `assets/JoinTable.dc.html` (1280×620), `assets/JoinTableMobile.dc.html` (390×960, mesma tela com `m=true`)
+**Última atualização**: 2026-12-22
+
+<!--
+Uma tela = um artboard do canvas ou uma imagem do export. Gerado por /design-import.
+O conteúdo gerado é sobrescrito no re-run; o bloco SDD:MANUAL é preservado.
+-->
+
+> Quem convidou ("Matheus"), o nome da mesa, os jogadores sentados, "5 de 6" e as fichas iniciais são exemplos do design, não requisitos.
+
+## Propósito
+
+Quem abriu um link de convite escolhe um apelido e senta na mesa, sem precisar de conta.
+
+## Quando aparece no fluxo
+
+Ao abrir o link de convite (`/m/<código>`), ao colar o código no [Início](home.md) ou ao clicar "Sentar" numa mesa aberta. Leva à [Mesa](table.md).
+
+## Computador
+
+1. [TopBar](../components.md#topbar) sem aba ativa, na versão de convidado (sem saldo).
+2. Duas colunas:
+   - **Esquerda**: [MiniTable](../components.md#minitable) com os jogadores já sentados (inicial, cor e nome embaixo) e o lugar livre. Quando o apelido é digitado, o lugar livre passa a mostrar a inicial dele em âmbar com a legenda "você".
+   - **Direita**, um `<form>`:
+     - h1 "Tem um lugar para você".
+     - "Matheus chamou você para a **Mesa de terça**. Blinds 25/50, com 5 de 6 lugares ocupados."
+     - "Como quer aparecer na mesa?": campo grande, até 12 caracteres, placeholder "Seu apelido".
+     - Botão primário "Sentar na mesa" (60px).
+     - "Você recebe 5.000 fichas que só valem nesta mesa. Não precisa de conta."
+     - Botão secundário "Já tenho conta: entrar com Google".
+
+## Celular
+
+Artboard `JoinTableMobile.dc.html`, 390×960: a mesma tela com `m=true`, sem layout próprio.
+
+- [TopBar](../components.md#topbar) de convidado com a navegação numa segunda linha.
+- As colunas se empilham: mesa em miniatura em cima, formulário embaixo.
+
+## Componentes usados
+
+- [TopBar](../components.md#topbar): `guest`
+- [MiniTable](../components.md#minitable): lugares com legenda
+- [TextInput](../components.md#textinput): `lg`
+- [Button](../components.md#button): `primary`, `secondary`
+
+## Estados da tela
+
+- **Apelido vazio**: lugar livre com "+".
+- **Apelido digitado**: prévia do jogador no lugar.
+- **Mesa cheia, convite inválido, apelido repetido, erro**: não estão no design.
+
+## Dados exibidos
+
+Quem convidou, nome da mesa, blinds, lugares ocupados e total, jogadores sentados, fichas iniciais.
+
+## Ações do usuário
+
+Digitar o apelido, sentar na mesa, ou entrar com Google.
+
+## Referência visual
+
+`../assets/JoinTable.dc.html`, `../assets/JoinTableMobile.dc.html`
+
+## Observação de escopo
+
+"Entrar com Google" é de `feat/accounts-wallet`.
+
+## Feature relacionada
+
+—
+
+<!-- SDD:MANUAL:INICIO -->
+<!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
+<!-- SDD:MANUAL:FIM -->

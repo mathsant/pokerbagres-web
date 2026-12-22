@@ -20,6 +20,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 | Ordem dos comandos para começar | `docs/brief/README.md` |
 | Princípios propostos | `docs/brief/constitution.md`, até existir `.specify/memory/constitution.md` |
 | Stack, pastas e convenções propostas | `docs/brief/architecture.md`, até existir `.specify/memory/architecture.md` |
+| Entregas, ordem, status, marcos, CI/deploy e valores iniciais | `docs/roadmap.md` |
 | Descrição da primeira entrega | `docs/brief/spec-001-poker-engine.md` |
 | Telas aprovadas | `docs/brief/design/`, e `design/` depois do `/design-import` |
 | Comportamento de referência (animações, tempos, bots) | `docs/brief/reference/prototype.html` |
@@ -39,14 +40,9 @@ Quando os arquivos de `.specify/memory/` existirem, eles valem mais que os de `d
 
 ### Roadmap
 
-1. `feat/poker-engine`: motor de poker
-2. `feat/private-table`: mesa privada por link
-3. `feat/table-bots`: bots
-4. `feat/table-experience`: fichas, cartas, animações, sons e reações
-5. `feat/public-tables`: mesas públicas. **Não abrir ao público antes de confirmar com um advogado as regras de idade do ECA Digital**
-6. `feat/accounts-wallet`: conta, carteira e recarga
-7. `feat/sit-and-go`: Sit & Go
-8. `feat/leagues`: ligas
+As oito entregas, com ordem, dependências e status, estão em `docs/roadmap.md`.
+
+**Mesas públicas (`feat/public-tables`): não abrir ao público antes de confirmar com um advogado as regras de idade do ECA Digital.**
 
 Uma entrega por vez, cada uma com sua spec. Não antecipe trabalho das seguintes.
 

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div style="container-type: inline-size; min-height: 970px; background: radial-gradient(ellipse 70% 520px at 50% 0, #323A4A 0%, #1B202B 60%, #0E1118 100%); color: #EEF1F4; font: 17px/1.45 'Sofia Sans', sans-serif">
+<dc-import name="TopBar" on="home" m="{{ m }}" balance="{{ balance }}" guest="{{ guest }}" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3.5cqw, 44px) clamp(16px, 4cqw, 48px) 48px">
+<section style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px 56px">
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 5.4cqw, 68px); line-height: .98; letter-spacing: -.015em; text-wrap: balance">Poker com os amigos, sem valer dinheiro</h1>
+<p style="margin: 0; max-width: 46ch; font-size: 19px; color: #C6CED8">Crie a mesa, mande o link no grupo e cada um entra só com um apelido.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><a href="{{ create }}" style="box-sizing: border-box; min-height: 56px; padding: 0 22px; border: 0; border-radius: 12px; background: #FFB938; color: #1D1503; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 1 200px;">Criar mesa</a></div>
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 460px"><label for="code" style="font-weight: 600">Recebeu um convite?</label><div style="display: flex; gap: 8px"><input id="code" placeholder="Cole o link ou o código" style="flex: 1; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 16px; border: 1.5px solid #5B6678; border-radius: 12px; background: #0E1118; color: #EEF1F4; font: 17px 'Sofia Sans', sans-serif"><a href="{{ join }}" style="box-sizing: border-box; min-height: 52px; padding: 0 22px; border: 0; border-radius: 12px; background: #EEF1F4; color: #14171E; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; ">Entrar</a></div></div>
+</div>
+<div style="flex: 1.25 1 340px; min-width: 0"><dc-import name="MiniTable" hint-size="100%,400px"></dc-import></div>
+</section>
+<section style="margin-top: 44px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Mesas abertas</h2><label style="min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer"><input type="checkbox" checked="{{ onlyFree }}" onChange="{{ toggle }}" style="width: 22px; height: 22px; margin: 0; accent-color: #FFB938">Só com lugar vago</label></div>
+<div style="background: #1B202B; border-radius: 20px; padding: 6px clamp(14px, 2cqw, 26px)">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 14px 0; border-top: {{ r.line }}">
+<strong style="flex: 1 1 190px; font-size: 19px">{{ r.name }}</strong>
+<span style="flex: 0 0 120px; color: #C6CED8">Blinds {{ r.blinds }}</span>
+<span style="flex: 1 0 128px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: flex; gap: 4px"><sc-for list="{{ r.dots }}" as="d" hint-placeholder-count="6"><span style="width: 11px; height: 11px; border-radius: 50%; background: {{ d.c }}"></span></sc-for></span><span>{{ r.count }}</span></span>
+<sc-if value="{{ r.free }}" hint-placeholder-val="{{ true }}"><a href="{{ join }}" style="box-sizing: border-box; min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; ">Sentar</a></sc-if>
+<sc-if value="{{ r.full }}" hint-placeholder-val="{{ false }}"><span style="min-width: 94px; text-align: center; color: #C6CED8">Cheia</span></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"m": {"editor": null}, "$preview": {"width": 1280, "height": 970}}'>
+class Component extends DCLogic {
+  state = { onlyFree: false };
+  renderVals() { const x = this.props.m ? 'Mobile' : '';
+    const nav = { m: !!this.props.m, guest: false, balance: this.props.balance ?? 33950, home: 'Home' + x + '.dc.html', create: 'CreateTable' + x + '.dc.html', join: 'JoinTable' + x + '.dc.html', sng: 'SitAndGo' + x + '.dc.html', result: 'SitAndGoResult' + x + '.dc.html', league: 'League' + x + '.dc.html', wallet: 'Wallet' + x + '.dc.html', table: x ? 'TableMobile.dc.html' : 'Main.dc.html' };
+    const f = (n) => n.toLocaleString('pt-BR');
+    const all = [["Mesa do Pescador", "25/50", 4, 6], ["Só mais uma mão", "10/20", 5, 6], ["Rio abaixo", "50/100", 2, 6], ["Heads-up rápido", "25/50", 1, 2], ["Sexta sem lei", "25/50", 6, 6]].filter((r) => !this.state.onlyFree || r[2] < r[3]);
+    return { ...nav, onlyFree: this.state.onlyFree, toggle: () => this.setState({ onlyFree: !this.state.onlyFree }),
+      rows: all.map((r, i) => ({ name: r[0], blinds: r[1], count: r[2] + ' de ' + r[3], free: r[2] < r[3], full: r[2] >= r[3], line: i ? '1px solid #2F3745' : '0', dots: Array.from({ length: r[3] }, (_, k) => ({ c: k < r[2] ? '#FFB938' : '#465063' })) })) };
+  }
+}
+</script>
+</body>
+</html>

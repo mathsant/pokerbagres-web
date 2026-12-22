@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sit & Go</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+.pbt{border-collapse:separate;border-spacing:0;overflow:clip}.pbt th,.pbt td{padding:12px 10px;border-top:1px solid #2F3745;font-variant-numeric:tabular-nums}.pbt td{white-space:nowrap}.pbt thead th{border-top:0;padding-top:0;font-weight:600;color:#C6CED8}.pbt th:first-child,.pbt td:first-child{padding-left:0}.pbt th:last-child,.pbt td:last-child{padding-right:0}
+</style>
+</helmet>
+<div style="container-type: inline-size; min-height: 880px; background: radial-gradient(ellipse 70% 520px at 50% 0, #323A4A 0%, #1B202B 60%, #0E1118 100%); color: #EEF1F4; font: 17px/1.45 'Sofia Sans', sans-serif">
+<dc-import name="TopBar" on="sng" m="{{ m }}" balance="{{ balance }}" guest="{{ guest }}" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3.5cqw, 44px) clamp(16px, 4cqw, 48px) 48px">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px"><h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 5.4cqw, 68px); line-height: .98; letter-spacing: -.015em; text-wrap: balance">Sit &amp; Go</h1><p style="margin: 0; font-size: 19px; color: #C6CED8">Uma mesa, um campeão. Começa sozinho quando enche.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start">
+<section aria-label="Partidas" style="flex: 1.9 1 340px; min-width: 0; background: #1B202B; border-radius: 20px; padding: 6px clamp(14px, 2cqw, 26px)">
+<sc-for list="{{ games }}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 0; border-top: {{ g.line }}">
+<dc-import name="Chip" value="{{ g.chip }}" size="{{ 72 }}" hint-size="72px,72px"></dc-import>
+<div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong style="font-size: 20px; line-height: 1.2">Entrada {{ g.buy }}</strong><span style="color: #C6CED8">1º lugar leva {{ g.first }}</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px"><span aria-hidden="true" style="display: flex; gap: 4px"><sc-for list="{{ g.dots }}" as="d" hint-placeholder-count="6"><span style="width: 13px; height: 13px; border-radius: 50%; background: {{ d.c }}"></span></sc-for></span><span aria-live="polite">{{ g.count }}</span></span></div>
+<button type="button" onClick="{{ g.toggle }}" style="flex: {{ btnFlex }}; min-height: 52px; padding: 0 16px; border: 0; border-radius: 12px; background: {{ g.bg }}; color: {{ g.ink }}; font: 700 17px 'Sofia Sans', sans-serif; cursor: pointer">{{ g.act }}</button>
+</div>
+</sc-for>
+</section>
+<aside style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Como os blinds sobem</h2><p style="margin: 0; color: #C6CED8">Todos começam com 1.500 fichas de torneio. Os blinds sobem a cada 5 minutos.</p><table class="pbt" aria-label="Níveis de blinds" style="width: 100%"><thead><tr><th scope="col" style="width: 26%; text-align: left">Nível</th><th scope="col" style="width: 38%; text-align: left">Blinds</th><th scope="col" style="width: 36%; text-align: right">Começa em</th></tr></thead><tbody><tr><th scope="row" style="text-align: left; font-weight: 700">1</th><td style="text-align: left">10/20</td><td style="text-align: right">0 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">2</th><td style="text-align: left">15/30</td><td style="text-align: right">5 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">3</th><td style="text-align: left">25/50</td><td style="text-align: right">10 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">4</th><td style="text-align: left">50/100</td><td style="text-align: right">15 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">5</th><td style="text-align: left">75/150</td><td style="text-align: right">20 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">6</th><td style="text-align: left">100/200</td><td style="text-align: right">25 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">7</th><td style="text-align: left">150/300</td><td style="text-align: right">30 min</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">8</th><td style="text-align: left">200/400</td><td style="text-align: right">35 min</td></tr></tbody></table></aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"m": {"editor": null}, "$preview": {"width": 1280, "height": 880}}'>
+class Component extends DCLogic {
+  state = { mine: null };
+  renderVals() { const x = this.props.m ? 'Mobile' : '';
+    const nav = { m: !!this.props.m, guest: false, balance: this.props.balance ?? 33950, home: 'Home' + x + '.dc.html', create: 'CreateTable' + x + '.dc.html', join: 'JoinTable' + x + '.dc.html', sng: 'SitAndGo' + x + '.dc.html', result: 'SitAndGoResult' + x + '.dc.html', league: 'League' + x + '.dc.html', wallet: 'Wallet' + x + '.dc.html', table: x ? 'TableMobile.dc.html' : 'Main.dc.html' };
+    const f = (n) => n.toLocaleString('pt-BR');
+    const G = [['1000', 1000, 6, 5, 0.5], ['500', 500, 6, 4, 0.5], ['1000', 1000, 2, 1, 1], ['5000', 5000, 6, 3, 0.5], ['100', 100, 6, 2, 0.5]], me = this.state.mine;
+    const paid = me === null ? 0 : G[me][1];
+    return { ...nav, btnFlex: nav.m ? '1 1 100%' : '0 1 150px', balance: 33950 - paid, games: G.map((g, i) => { const inn = me === i, n = g[3] + (inn ? 1 : 0), full = n === g[2];
+      return { chip: g[0], buy: f(g[1]), first: f(g[1] * g[2] * g[4]), line: i ? '1px solid #2F3745' : '0', count: full ? 'Cheio, começando' : n + ' de ' + g[2] + ' jogadores', dots: Array.from({ length: g[2] }, (_, k) => ({ c: inn && k === n - 1 ? '#FFFFFF' : k < n ? '#FFB938' : '#465063' })),
+        act: inn ? (full ? 'Sentando…' : 'Sair da fila') : 'Entrar', bg: inn ? '#3A4352' : '#FFB938', ink: inn ? '#FFFFFF' : '#1D1503', toggle: () => this.setState({ mine: inn ? null : i }) }; }) };
+  }
+}
+</script>
+</body>
+</html>

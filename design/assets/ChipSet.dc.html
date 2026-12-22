@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fichas e cartas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>body{margin:0;background:#0A3B41}a{color:#FFB938}a:hover{color:#FFD07A}</style>
+</helmet>
+<div style="width: 1440px; height: 780px; box-sizing: border-box; padding: 56px 72px; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(ellipse at 50% 30%, #1C7C80 0%, #115A60 50%, #0A3B41 100%); color: #EEF1F4; font-family: 'Sofia Sans', sans-serif">
+<h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: -.01em">Fichas e cartas</h1>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="7">
+<dc-import name="Chip" value="{{ c.v }}" size="{{ 168 }}" hint-size="168px,168px"></dc-import>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end">
+<sc-for list="{{ stacks }}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<dc-import name="ChipStack" amount="{{ s.n }}" w="{{ 112 }}" hint-size="112px,150px"></dc-import>
+<span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 34px; line-height: 1">{{ s.t }}</span>
+</div>
+</sc-for>
+<div style="display: flex; gap: 16px">
+<dc-import name="PlayingCard" up="{{ false }}" w="{{ 150 }}" hint-size="150px,210px"></dc-import>
+<dc-import name="PlayingCard" rank="A" suit="h" w="{{ 150 }}" hint-size="150px,210px"></dc-import>
+<dc-import name="PlayingCard" rank="10" suit="c" w="{{ 150 }}" hint-size="150px,210px"></dc-import>
+<dc-import name="PlayingCard" rank="Q" suit="d" w="{{ 150 }}" hint-size="150px,210px"></dc-import>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      chips: ['1', '5', '25', '100', '500', '1000', '5000'].map((v) => ({ v })),
+      stacks: [{ n: 81, t: '81' }, { n: 675, t: '675' }, { n: 3375, t: '3.375' }, { n: 17600, t: '17.600' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

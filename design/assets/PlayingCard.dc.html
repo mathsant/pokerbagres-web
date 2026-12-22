@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="{{ label }}" style="width: {{ w }}px; height: {{ h }}px; font-size: {{ em }}px; perspective: 900px; font-family: 'Sofia Sans Extra Condensed', sans-serif">
+<div style="position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,.7,.2,1) {{ delay }}; transform: {{ turn }}">
+<div style="position: absolute; inset: 0; box-sizing: border-box; border-radius: .8em; background: linear-gradient(150deg, #FFFFFF 0%, #F4F4F2 60%, #E2E3E4 100%); box-shadow: {{ ring }}; color: {{ ink }}; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden">
+<div style="position: absolute; left: .5em; top: .3em; display: flex; flex-direction: column; align-items: center; gap: .15em">
+<span style="font-size: 3.5em; line-height: .86; font-weight: 800; letter-spacing: -.02em">{{ rank }}</span>
+<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 1.7em; height: 1.7em" fill="currentColor"><path d="{{ path }}"></path></svg>
+</div>
+<svg aria-hidden="true" viewBox="0 0 24 24" style="position: absolute; right: .5em; bottom: .6em; width: 5.4em; height: 5.4em" fill="currentColor"><path d="{{ path }}"></path></svg>
+</div>
+<div style="position: absolute; inset: 0; box-sizing: border-box; border-radius: .8em; background: #F4F4F2; padding: .45em; transform: rotateY(180deg); box-shadow: 0 .5em 1.1em rgba(0,0,0,.45); backface-visibility: hidden; -webkit-backface-visibility: hidden">
+<svg aria-hidden="true" viewBox="0 0 90 130" preserveAspectRatio="none" style="display: block; width: 100%; height: 100%; border-radius: .5em">
+<defs><pattern id="pbWave" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M0 7Q4.5 1 9 7T18 7" fill="none" stroke="#E98C7B" stroke-width="1.1"></path></pattern></defs>
+<rect width="90" height="130" fill="#7E1A2B"></rect>
+<rect width="90" height="130" fill="url(#pbWave)" opacity=".62"></rect>
+<rect x="4" y="4" width="82" height="122" rx="4" fill="none" stroke="#F3D9C9" stroke-width="1.4"></rect>
+<ellipse cx="45" cy="65" rx="25" ry="25" fill="#5C0F1E" stroke="#F3D9C9" stroke-width="1.4"></ellipse>
+<path d="M29 65c5-8 17-8 24-1l8-6v13l-8-6c-7 7-19 7-24 0z" fill="#F3D9C9"></path>
+<path d="M31 67c-3 1-5 4-5 7M34 69c-2 2-3 5-2 8" fill="none" stroke="#F3D9C9" stroke-width="1.4" stroke-linecap="round"></path>
+</svg>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rank":{"editor":"enum","options":["A","K","Q","J","10","9","8","7","6","5","4","3","2"],"default":"K"},"suit":{"editor":"enum","options":["s","h","d","c"],"default":"s"},"up":{"editor":"boolean","default":true},"glow":{"editor":"boolean","default":false},"w":{"editor":"int","min":30,"max":200,"default":140},"delay":{"editor":null},"$preview":{"width":140,"height":196}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = {
+      s: ['espadas', '#1A1D24', 'M12 2C5 8 2 11 2 14.5a4.8 4.8 0 0 0 8.7 2.8L9 22h6l-1.7-4.7A4.8 4.8 0 0 0 22 14.5C22 11 19 8 12 2z'],
+      h: ['copas', '#C4202F', 'M12 21.5C5 16 2 12.4 2 8.2a5.2 5.2 0 0 1 10-2 5.2 5.2 0 0 1 10 2c0 4.2-3 7.8-10 13.3z'],
+      d: ['ouros', '#C4202F', 'M12 1.5l8 10.5-8 10.5L4 12z'],
+      c: ['paus', '#1A1D24', 'M12 2a4.6 4.6 0 0 0-4 6.9 4.7 4.7 0 1 0 2.9 7.6L9.5 22h5l-1.4-5.5A4.7 4.7 0 1 0 16 8.9 4.6 4.6 0 0 0 12 2z']
+    };
+    const s = S[this.props.suit ?? 's'] || S.s;
+    const up = this.props.up ?? true;
+    const w = Number(this.props.w ?? 140);
+    const rank = String(this.props.rank ?? 'K');
+    return {
+      rank, w, h: w * 1.4, em: w / 10, ink: s[1], path: s[2],
+      label: up ? rank + ' de ' + s[0] : 'Carta virada',
+      turn: up ? 'rotateY(0deg)' : 'rotateY(180deg)',
+      delay: this.props.delay ?? '0s',
+      ring: this.props.glow ? '0 0 0 .3em #FFB938, 0 1em 2em rgba(0,0,0,.5)' : '0 .5em 1.1em rgba(0,0,0,.45)'
+    };
+  }
+}
+</script>
+</body>
+</html>

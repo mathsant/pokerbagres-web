@@ -1,13 +1,22 @@
-# Constituição de [NOME DO PROJETO]
+# Constituição de PokerBagres
 
 <!--
 SYNC IMPACT REPORT (preenchido pelo /constitution a cada alteração)
-Versão: [ANTIGA] → [NOVA]
-Princípios: [adicionados/removidos/renomeados]
-Templates que podem precisar de revisão: spec-template.md, plan-template.md, tasks-template.md
+Versão: 0.0.0 → 1.0.0 (criação inicial)
+Princípios: adicionados 1. O servidor decide; 2. Carta escondida não trafega; 3. Fichas se conservam;
+  4. O motor é puro; 5. Ficha não tem valor real; 6. O jogo vem antes da animação.
+  Mantidas as regras fixas do kit (idioma do código: inglês; dúvidas com opções + texto livre).
+Seções adicionadas: Restrições Adicionais, Fluxo de Desenvolvimento (fonte: docs/brief/constitution.md).
+Templates que podem precisar de revisão:
+  - plan-template.md: "Verificação da Constituição" é genérica ("Princípio [N]"); o /plan deve listar os 6 princípios + as 2 regras do kit.
+  - spec-template.md: sem alteração necessária.
+  - tasks-template.md: sem alteração necessária (já cita a regra de idioma); tarefas de teste-antes-do-código para internal/poker, internal/wallet e visão do jogador vêm do Fluxo de Desenvolvimento.
+
 -->
 
 ## Princípios Centrais
+
+Contexto: site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias. Mesas privadas e públicas aceitam convidados sem conta.
 
 ### Idioma do código: inglês (regra fixa do kit — não editável)
 
@@ -23,31 +32,53 @@ Toda dúvida, confirmação ou decisão que dependa do usuário durante o fluxo 
 
 **Justificativa**: reduz o esforço de decisão, expõe alternativas que o usuário talvez não tivesse considerado e evita suposições silenciosas. Esta regra vem do kit e vale para todo projeto; `/constitution` não deve removê-la nem transformá-la em placeholder.
 
-### [PRINCÍPIO_1_NOME]
+### 1. O servidor decide
 
-[Descrição do princípio em termos concretos e verificáveis — não uma platitude. Ex.: "Toda feature exposta ao usuário deve ter um teste de integração cobrindo o caminho feliz antes do merge."]
+O cliente só pede ações. Embaralhamento, ordem de jogo, valores, potes, tempo e saldo são calculados no servidor. Uma ação fora da vez, com valor inválido ou repetida é recusada sem mudar o estado.
 
-**Justificativa**: [por que este princípio existe, que problema ele previne]
+**Justificativa**: qualquer regra que rode no navegador pode ser alterada por quem joga.
 
-### [PRINCÍPIO_2_NOME]
+### 2. Carta escondida não trafega
 
-[Descrição]
+Nenhuma mensagem, log ou resposta de erro enviada a um jogador contém carta que ele não possa ver. Todo tipo de mensagem que leva o estado da mesa tem teste automático que prova isso. Os bots recebem a mesma visão que um jogador receberia.
 
-**Justificativa**: [...]
+**Justificativa**: esconder a carta só na interface não protege nada, porque o tráfego é visível no navegador.
 
-### [PRINCÍPIO_3_NOME]
+### 3. Fichas se conservam
 
-[Descrição]
+Nenhuma mão, partida, queda ou repetição de pedido cria ou destrói fichas. O motor é testado com mãos aleatórias, e a carteira é um livro de lançamentos imutáveis com chave de idempotência.
 
-**Justificativa**: [...]
+**Justificativa**: um pote errado uma única vez acaba com a confiança no jogo.
+
+### 4. O motor é puro
+
+`internal/poker` não importa rede, banco, relógio nem log. O baralho entra por parâmetro, então toda mão pode ser repetida em teste.
+
+**Justificativa**: é a parte mais complexa e precisa ser testável em milissegundos.
+
+### 5. Ficha não tem valor real
+
+Nenhuma feature permite comprar, vender, transferir, sacar ou trocar fichas por prêmio. Não existe caixa de recompensa aleatória.
+
+**Justificativa**: mantém o projeto fora de jogo de azar com dinheiro.
+
+### 6. O jogo vem antes da animação
+
+A tela sempre chega ao estado enviado pelo servidor, mesmo que uma animação seja interrompida, a aba fique escondida ou "reduzir movimento" esteja ativo.
+
+**Justificativa**: animação atrasada não pode mostrar um estado falso nem tirar tempo do jogador.
 
 ## Restrições Adicionais
 
-[Restrições de stack, compliance, performance ou segurança que valem para todas as features deste projeto. Ex.: "Nenhuma dependência nova sem justificativa em research.md." Apague se não houver.]
+- Até 6 lugares por mesa no MVP. O motor aceita de 2 a 9.
+- Um único processo no MVP. Redis ou várias instâncias exigem decisão registrada.
+- Dependência nova só com justificativa em `research.md`.
 
 ## Fluxo de Desenvolvimento
 
-[Requisitos de revisão de código, portões de teste, padrões de PR que este projeto exige além do fluxo SDD padrão. Apague se não houver nada além do fluxo padrão.]
+- `internal/poker`, `internal/wallet` e a visão enviada ao jogador são feitos com teste antes do código.
+- Os testes em Go rodam com `-race`.
+- Toda migration é reversível.
 
 ## Governança
 
@@ -59,4 +90,4 @@ Esta constituição tem precedência sobre qualquer outra prática do projeto. A
 
 Toda revisão de PR/plano deve confirmar conformidade com estes princípios. Complexidade não justificada deve ser rejeitada ou documentada em "Rastreio de Complexidade" no `plan.md`.
 
-**Versão**: 0.0.0 (ainda não inicializada — rode `/constitution` para preencher) | **Ratificada em**: [DATA] | **Última alteração**: [DATA]
+**Versão**: 1.0.0 | **Ratificada em**: 2026-12-22 | **Última alteração**: 2026-12-22
