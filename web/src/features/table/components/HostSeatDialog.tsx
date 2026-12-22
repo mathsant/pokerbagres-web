@@ -1,0 +1,65 @@
+import { Button } from '../../../shared/components/Button'
+import { Dialog } from './Dialog'
+import styles from './panels.module.css'
+
+interface RemoveProps {
+  nickname: string
+  onRemove: () => void
+  onClose: () => void
+}
+
+/** Host only: take a player off the table (RF-032). */
+export function RemovePlayerDialog({ nickname, onRemove, onClose }: RemoveProps) {
+  return (
+    <Dialog title={nickname} onClose={onClose}>
+      <p className={styles.text}>
+        Tirar da mesa? Se estiver numa mão, desiste na vez e sai ao fim dela. Não poderá sentar de
+        novo nesta mesa.
+      </p>
+      <div className={styles.buttons}>
+        <Button
+          size="md"
+          onClick={() => {
+            onRemove()
+            onClose()
+          }}
+        >
+          Tirar da mesa
+        </Button>
+        <Button variant="secondary" size="md" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </Dialog>
+  )
+}
+
+interface CloseProps {
+  onCloseTable: () => void
+  onClose: () => void
+}
+
+/** Host only: close the table, with confirmation (RF-033). */
+export function CloseTableDialog({ onCloseTable, onClose }: CloseProps) {
+  return (
+    <Dialog title="Fechar mesa?" onClose={onClose}>
+      <p className={styles.text}>
+        A mão em andamento é anulada, todos veem o placar final e o convite deixa de funcionar.
+      </p>
+      <div className={styles.buttons}>
+        <Button
+          size="md"
+          onClick={() => {
+            onCloseTable()
+            onClose()
+          }}
+        >
+          Fechar mesa
+        </Button>
+        <Button variant="secondary" size="md" onClick={onClose}>
+          Cancelar
+        </Button>
+      </div>
+    </Dialog>
+  )
+}

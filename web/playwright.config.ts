@@ -1,0 +1,37 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// The server embeds the built front, so run `pnpm run build` first
+// (`pnpm e2e` does it). Short times make timeouts testable.
+const PORT = 8090
+const database =
+  process.env.TEST_DATABASE_URL ??
+  'postgres://pokerbagres:pokerbagres@localhost:5432/pokerbagres?sslmode=disable'
+
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 120_000,
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'retain-on-failure',
+    ...devices['Desktop Chrome'],
+  },
+  webServer: {
+    command: 'go run ./cmd/server',
+    cwd: '..',
+    url: `http://127.0.0.1:${PORT}/healthz`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+    env: {
+      ADDR: `127.0.0.1:${PORT}`,
+      DATABASE_URL: database,
+      GUEST_COOKIE_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e',
+      TURN_TIME: '5s',
+      RESERVE_TIME: '2s',
+      SHOWDOWN_PAUSE: '1s',
+    },
+  },
+})

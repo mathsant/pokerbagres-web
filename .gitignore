@@ -2,3 +2,7 @@
 *.log
 .env
 .env.local
+web/node_modules/
+web/dist/app/
+web/playwright-report/
+web/test-results/

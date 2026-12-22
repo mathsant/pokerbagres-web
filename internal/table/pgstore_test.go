@@ -1,0 +1,97 @@
+package table
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/mathsant/pokerbagres-web/internal/dbtest"
+)
+
+func TestPgStoreRoundTrip(t *testing.T) {
+	store := NewPgStore(dbtest.Schema(t, true))
+	ctx := context.Background()
+	nt := NewTable{Code: "ABCDEFGH", Name: "Mesa de terça", SmallBlind: 25, BigBlind: 50, SeatCount: 6, Host: "host"}
+	id, err := store.CreateTable(ctx, nt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.CreateTable(ctx, nt); !errors.Is(err, ErrCodeTaken) {
+		t.Fatalf("same code again: %v", err)
+	}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	s := Snapshot{
+		Table: TableRecord{
+			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: 25, BigBlind: 50, SeatCount: 6,
+			Host: "host", Status: TableOpen, DealerSeat: 2, HandSeq: 7,
+		},
+		Players: []PlayerRecord{
+			{Guest: "a", Nickname: "Ana", NicknameKey: "ana", Seat: 0, Stack: 6000, Status: StatusActive},
+			{Guest: "b", Nickname: "Bia", NicknameKey: "bia", Seat: 2, Stack: 4000, Status: StatusSittingOut, TimeoutsInARow: 2},
+			{Guest: "c", Nickname: "Caio", NicknameKey: "caio", Seat: -1, Stack: 0, Status: StatusLeft},
+		},
+		Ledger: []LedgerEntry{
+			{Seq: 1, Guest: "a", Kind: BuyIn, Amount: 5000, CreatedAt: now},
+			{Seq: 2, Guest: "b", Kind: BuyIn, Amount: 5000, CreatedAt: now},
+			{Seq: 3, Guest: "c", Kind: BuyIn, Amount: 5000, CreatedAt: now},
+			{Seq: 4, Guest: "c", Kind: CashOut, Amount: 5000, CreatedAt: now},
+		},
+	}
+	for range 2 { // saving twice must not duplicate entries
+		if err := store.SaveBetweenHands(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := store.LoadTable(ctx, nt.Code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Table != s.Table {
+		t.Fatalf("table = %+v\nwant %+v", got.Table, s.Table)
+	}
+	if len(got.Players) != 3 || len(got.Ledger) != 4 {
+		t.Fatalf("players %d, ledger %d", len(got.Players), len(got.Ledger))
+	}
+	for i := range s.Players {
+		if got.Players[i] != s.Players[i] {
+			t.Fatalf("player %d = %+v, want %+v", i, got.Players[i], s.Players[i])
+		}
+	}
+	for i := range s.Ledger {
+		if !got.Ledger[i].CreatedAt.Equal(s.Ledger[i].CreatedAt) {
+			t.Fatalf("entry %d time %v", i, got.Ledger[i].CreatedAt)
+		}
+		got.Ledger[i].CreatedAt = s.Ledger[i].CreatedAt
+		if got.Ledger[i] != s.Ledger[i] {
+			t.Fatalf("entry %d = %+v", i, got.Ledger[i])
+		}
+	}
+
+	// A seat that changes hands between two saves: Caio takes seat 0 after Ana left.
+	s.Players[0].Seat, s.Players[0].Status = -1, StatusLeft
+	s.Players[2].Seat, s.Players[2].Status, s.Players[2].Stack = 0, StatusActive, 5000
+	s.Ledger = nil
+	if err := store.SaveBetweenHands(ctx, s); err != nil {
+		t.Fatalf("seat changing hands: %v", err)
+	}
+
+	open, err := store.LoadOpenTables(ctx)
+	if err != nil || len(open) != 1 {
+		t.Fatalf("open tables = %d, %v", len(open), err)
+	}
+	closedAt := now
+	s.Table.Status, s.Table.ClosedAt = TableClosed, &closedAt
+	if err := store.SaveBetweenHands(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	if open, _ := store.LoadOpenTables(ctx); len(open) != 0 {
+		t.Fatalf("closed table loaded as open")
+	}
+	if got, err := store.LoadTable(ctx, nt.Code); err != nil || got.Table.Status != TableClosed || got.Table.ClosedAt == nil {
+		t.Fatalf("closed table: %+v, %v", got.Table, err)
+	}
+	if _, err := store.LoadTable(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing table: %v", err)
+	}
+}

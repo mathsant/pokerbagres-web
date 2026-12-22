@@ -1,0 +1,59 @@
+# Render Blueprint (research R16): two equal environments, each a Docker
+# web service with its own Postgres 18. One instance, no autoscaling: each
+# table lives in one process. Check plans and prices on the day of deploy.
+services:
+  - type: web
+    name: pokerbagres-staging
+    runtime: docker
+    plan: starter
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - key: ADDR
+        value: ":8080"
+      - key: PORT
+        value: "8080"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: GUEST_COOKIE_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pokerbagres-staging-db
+          property: connectionString
+
+  - type: web
+    name: pokerbagres
+    runtime: docker
+    plan: starter
+    branch: main
+    autoDeployTrigger: "off"
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - key: ADDR
+        value: ":8080"
+      - key: PORT
+        value: "8080"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: GUEST_COOKIE_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pokerbagres-db
+          property: connectionString
+
+databases:
+  # Test: the cheapest paid plan is enough.
+  - name: pokerbagres-staging-db
+    databaseName: pokerbagres
+    plan: basic-256mb
+    postgresMajorVersion: "18"
+  # Production: paid plan, with daily backup and point-in-time recovery.
+  - name: pokerbagres-db
+    databaseName: pokerbagres
+    plan: basic-1gb
+    postgresMajorVersion: "18"

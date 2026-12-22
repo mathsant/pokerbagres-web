@@ -69,7 +69,7 @@ A seção "Mesas abertas" depende de mesas públicas (`feat/public-tables`, item
 
 ## Feature relacionada
 
-—
+specs/002-private-table: só a abertura, com "Criar mesa" e "Recebeu um convite?". "Mesas abertas" fica para a entrega 5.
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

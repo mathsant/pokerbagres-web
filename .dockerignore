@@ -1,0 +1,13 @@
+.git
+.github
+.specify
+.claude
+docs
+design
+specs
+**/node_modules
+web/dist/app
+web/playwright-report
+web/test-results
+.env
+*.exe

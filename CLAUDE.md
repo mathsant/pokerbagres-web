@@ -11,7 +11,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 
 - **Público e uso:** grupo de amigos, no celular (mesa em pé) e no computador (mesa deitada).
 - **Stack:** Go no servidor, React + Vite + TypeScript no front, WebSocket e PostgreSQL, em um repositório só.
-- **Situação:** projeto novo, sem código. Falta rodar `/constitution`, `/architecture`, `/localdev` e `/design-import`, nesta ordem.
+- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos.
 
 ### Onde está cada coisa
 
@@ -129,36 +129,48 @@ O autor está aprofundando Go. Ao entregar uma mudança, explique em poucas linh
 
 ## Comandos úteis
 
-Ainda não há servidor nem front: o `/localdev` define como subir o ambiente quando houver.
+Copie `.env.example` para `.env` e carregue as variáveis antes de subir o servidor.
 
 ```bash
-go test -race ./...                                   # tudo, como o CI
+docker compose up -d db                               # Postgres 18 local (porta 5432)
+go run ./cmd/server                                   # servidor em :8080 (aplica as migrations ao subir)
+pnpm --dir web install                                # dependências do front (pnpm 12.30.1)
+pnpm --dir web dev                                    # front em :5173, com proxy de /api e /ws para :8080
+TEST_DATABASE_URL=postgres://pokerbagres:pokerbagres@localhost:5432/pokerbagres?sslmode=disable go test -race ./...   # tudo, com os testes de banco
+go test -race ./...                                   # tudo, como o CI (sem TEST_DATABASE_URL, os testes de banco são pulados)
 go test ./internal/poker -run Conservation -v         # 100 mil mãos aleatórias
 go test ./internal/poker -run Reference -v            # 1.000 mãos contra engine.js
 go test -short ./internal/poker                       # rápido: conservação com 5 mil mãos
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...   # lint, como o CI
 node docs/brief/reference/engine.test.js              # confere o motor de referência do protótipo
 node internal/poker/testdata/gen_reference_hands.js > internal/poker/testdata/reference_hands.json   # regera o oráculo (determinístico)
+pnpm --dir web test                                   # Vitest
+pnpm --dir web lint                                   # ESLint (e `pnpm --dir web typecheck` para o tsc)
+pnpm --dir web exec playwright install chromium       # uma vez, antes do e2e
+pnpm --dir web e2e                                    # build do front + Playwright (sobe o servidor em :8090 com tempos curtos)
+go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate   # regera internal/db a partir de db/queries
+go run github.com/gzuidhof/tygo@v0.2.21 generate      # regera web/src/generated/messages.ts a partir de internal/transport
+docker build -t pokerbagres .                         # imagem de produção (front embutido no binário)
 ```
 
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
 
 <!-- SDD:AUTO-GERADO:INICIO -->
-<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/001-poker-engine/plan.md. -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/002-private-table/plan.md. -->
 <!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
 
-## Stack ativa (feature: feat/poker-engine)
+## Stack ativa (feature: feat/private-table)
 
 
 
-**Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`)
-**Dependências principais**: só biblioteca padrão; ferramentas: golangci-lint v2.16.0 + gofumpt v0.12.0; Node 26 só para gerar o arquivo de conferência
-**Armazenamento**: N/A
-**Testes**: `go test -race ./...`, testes em tabela; conferência com `docs/brief/reference/engine.js` por JSON commitado
-**Plataforma-alvo**: servidor Linux (pacote usado pelo binário `cmd/server` a partir da entrega 2)
-**Tipo de projeto**: web (backend Go + SPA), nesta entrega só o pacote Go
-**Metas de performance**: 100 mil mãos aleatórias no teste em poucos segundos (sem `-race`); sem meta de produção
-**Restrições**: `internal/poker` sem rede, banco, relógio, log, acaso ou `os`; fichas `int64`; nenhuma carta em erro
-**Escala/escopo**: 1 pacote, ~11 tipos públicos, 2 a 9 jogadores por mão
+**Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
+**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0 (nova, R10); React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9
+**Armazenamento**: PostgreSQL 18.7 (local via `compose.yaml`; Render Postgres em teste e produção)
+**Testes**: `go test -race ./...` (em tabela; `testing/synctest` para tempo; banco atrás de `TEST_DATABASE_URL`); Vitest 5.1.2; Playwright 1.66.1
+**Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador
+**Tipo de projeto**: web (backend Go + SPA embutida no mesmo binário)
+**Metas de performance**: `table_state` entregue a todos em < 200 ms após a ação no mesmo processo; gravação entre mãos < 50 ms; 6 jogadores por mesa, dezenas de mesas por processo
+**Restrições**: um processo, uma instância; nenhuma carta alheia em mensagem, log ou erro; fichas `int64` conservadas; `internal/poker` intocado e puro; textos de interface em pt-BR
+**Escala/escopo**: 4 telas, 3 tabelas, 2 contratos de rede, ~20 componentes de front, 2 ambientes de deploy
 
 <!-- SDD:AUTO-GERADO:FIM -->

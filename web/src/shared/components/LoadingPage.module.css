@@ -1,0 +1,21 @@
+.main {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.line {
+  height: 56px;
+  width: min(480px, 80%);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.block {
+  height: 280px;
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+}

@@ -1,0 +1,148 @@
+package transport
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/table"
+)
+
+const maxBody = 4 << 10
+
+func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
+	resp := ConfigResponse{
+		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
+	}
+	for _, b := range s.Rules.BlindOptions {
+		resp.BlindOptions = append(resp.BlindOptions, BlindOption{Small: b.Small, Big: b.Big})
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
+	var req CreateTableRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	g, ok := s.guest(w, r, true)
+	if !ok {
+		return
+	}
+	code, err := s.Registry.Create(r.Context(), g, table.CreateConfig{
+		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
+	})
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, CreateTableResponse{Code: code, InviteURL: origin(r) + "/m/" + code})
+}
+
+func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
+	code, err := table.ParseCode(chi.URLParam(r, "code"))
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	g, _ := account.FromRequest(r, s.CookieSecret) // no cookie: a stranger
+	sum, err := s.Registry.Summary(r.Context(), code, g)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	if sum.Closed {
+		writeJSON(w, http.StatusGone, ErrorResponse{Error: "table_closed", Scoreboard: scoreRows(sum.Scoreboard)})
+		return
+	}
+	resp := TableSummary{
+		Code: sum.Code, Name: sum.Name, SmallBlind: sum.SmallBlind, BigBlind: sum.BigBlind,
+		SeatCount: sum.SeatCount, Occupied: sum.Occupied, StartingStack: sum.StartingStack,
+		HostNickname: sum.HostNickname, Players: []SummarySeat{},
+		You: SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Removed: sum.You.Removed},
+	}
+	for _, p := range sum.Players {
+		resp.Players = append(resp.Players, SummarySeat{Seat: p.Seat, Nickname: p.Nickname})
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *server) seat(w http.ResponseWriter, r *http.Request) {
+	code, err := table.ParseCode(chi.URLParam(r, "code"))
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	var req SeatRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	tbl, err := s.Registry.Get(r.Context(), code)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	g, ok := s.guest(w, r, true)
+	if !ok {
+		return
+	}
+	seat, err := tbl.Sit(r.Context(), g, req.Nickname)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, SeatResponse{Seat: seat})
+}
+
+// guest returns the guest of the request. With create, a browser without a
+// valid cookie gets a new identity (RF-007).
+func (s *server) guest(w http.ResponseWriter, r *http.Request, create bool) (account.GuestID, bool) {
+	if g, ok := account.FromRequest(r, s.CookieSecret); ok {
+		return g, true
+	}
+	if !create {
+		return "", false
+	}
+	g, err := account.NewGuestID()
+	if err != nil {
+		s.writeError(w, err)
+		return "", false
+	}
+	http.SetCookie(w, account.Cookie(g, s.CookieSecret, s.SecureCookie))
+	return g, true
+}
+
+func (s *server) writeError(w http.ResponseWriter, err error) {
+	status, body := errorResponse(err)
+	if status == http.StatusInternalServerError {
+		s.Log.Error("request failed", "error", err)
+	}
+	writeJSON(w, status, body)
+}
+
+func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	if err := dec.Decode(dst); err != nil {
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid_request"})
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// origin is scheme://host of the request, so the invite follows the domain
+// the site is served from (R6). Render terminates TLS and sets X-Forwarded-Proto.
+func origin(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
+}

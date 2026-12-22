@@ -1,0 +1,76 @@
+.chair {
+  position: absolute;
+  padding: 9px;
+  border-radius: 46px 46px 20px 20px;
+  background: linear-gradient(180deg, #4b5263 0%, #20242f 70%);
+}
+
+.chair i {
+  display: block;
+  height: 100%;
+  border-radius: 38px 38px 14px 14px;
+  background: linear-gradient(180deg, #2b303c 0%, #151821 80%);
+}
+
+:global(.mob) .chair {
+  padding: 6px;
+  border-radius: 28px 28px 12px 12px;
+}
+
+:global(.mob) .chair i {
+  border-radius: 22px 22px 8px 8px;
+}
+
+.camera {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.plane {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.rail {
+  background: linear-gradient(180deg, #6a373b 0%, #4a2529 30%, #371a1e 70%, #5a2e32 100%);
+}
+
+.felt {
+  background: radial-gradient(ellipse at 50% 44%, #23898c 0%, #146269 45%, #0a3b41 100%);
+}
+
+.line {
+  border: 3px solid rgba(214, 240, 238, 0.24);
+}
+
+.board {
+  position: absolute;
+  display: flex;
+}
+
+.slot {
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 2px rgba(214, 240, 238, 0.2);
+}
+
+:global(.mob) .slot {
+  border-radius: 5px;
+}
+
+.dealer {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--dealer-face);
+  color: var(--dealer-ink);
+  display: grid;
+  place-items: center;
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-dealer);
+}

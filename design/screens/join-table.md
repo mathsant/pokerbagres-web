@@ -70,7 +70,7 @@ Digitar o apelido, sentar na mesa, ou entrar com Google.
 
 ## Feature relacionada
 
-—
+specs/002-private-table: sem o botão "entrar com Google". Também é a tela em que a criadora escolhe o apelido.
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

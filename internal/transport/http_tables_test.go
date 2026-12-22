@@ -1,0 +1,324 @@
+package transport
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/table/tabletest"
+)
+
+var testSecret = []byte("0123456789abcdef0123456789abcdef")
+
+type testServer struct {
+	*httptest.Server
+	reg *table.Registry
+}
+
+func newTestServer(t *testing.T) *testServer {
+	t.Helper()
+	return newTestServerWith(t, fastRules())
+}
+
+func newTestServerWith(t *testing.T, rules table.Rules) *testServer {
+	t.Helper()
+	reg := table.NewRegistry(tabletest.NewMemStore(), rules, table.CryptoShuffle, discard)
+	static := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>PokerBagres</title>")}, "assets/app.js": {Data: []byte("1")}}
+	h := Router(Deps{
+		Registry: reg, Rules: rules, CookieSecret: testSecret, Log: discard,
+		Ping: func(context.Context) error { return nil }, Static: fs.FS(static),
+	})
+	srv := httptest.NewServer(h)
+	t.Cleanup(func() {
+		srv.Close()
+		reg.Shutdown(context.Background())
+	})
+	return &testServer{Server: srv, reg: reg}
+}
+
+// client is one browser: it keeps its cookies.
+func (s *testServer) client(t *testing.T) *http.Client {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar}
+}
+
+func call(t *testing.T, c *http.Client, method, url string, body any, out any) int {
+	t.Helper()
+	var r *bytes.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	} else {
+		r = bytes.NewReader(nil)
+	}
+	req, _ := http.NewRequest(method, url, r)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if out != nil {
+		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+			t.Fatalf("%s %s: decode: %v", method, url, err)
+		}
+	}
+	return resp.StatusCode
+}
+
+func createTable(t *testing.T, s *testServer, c *http.Client, seats int) string {
+	t.Helper()
+	var out CreateTableResponse
+	if st := call(t, c, "POST", s.URL+"/api/tables", CreateTableRequest{Name: "Mesa de terça", SmallBlind: 25, BigBlind: 50, Seats: seats}, &out); st != 201 {
+		t.Fatalf("create: %d", st)
+	}
+	return out.Code
+}
+
+func TestConfigEndpoint(t *testing.T) {
+	s := newTestServer(t)
+	var cfg ConfigResponse
+	if st := call(t, http.DefaultClient, "GET", s.URL+"/api/config", nil, &cfg); st != 200 {
+		t.Fatalf("status %d", st)
+	}
+	if len(cfg.BlindOptions) != 4 || cfg.BlindOptions[1] != (BlindOption{25, 50}) || cfg.MinSeats != 2 || cfg.MaxSeats != 6 || cfg.StartingStackBB != 100 {
+		t.Fatalf("config = %+v", cfg)
+	}
+}
+
+func TestCreateTable(t *testing.T) {
+	s := newTestServer(t)
+	c := s.client(t)
+	var out CreateTableResponse
+	st := call(t, c, "POST", s.URL+"/api/tables", CreateTableRequest{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 6}, &out)
+	if st != 201 || len(out.Code) != 8 || out.InviteURL != s.URL+"/m/"+out.Code {
+		t.Fatalf("create: %d %+v", st, out)
+	}
+	u, _ := http.NewRequest("GET", s.URL, nil)
+	cookies := c.Jar.Cookies(u.URL)
+	if len(cookies) != 1 || cookies[0].Name != account.CookieName {
+		t.Fatalf("cookies = %v", cookies)
+	}
+	var sum TableSummary
+	call(t, c, "GET", s.URL+"/api/tables/"+out.Code, nil, &sum)
+	if !sum.You.IsHost || sum.You.Seated {
+		t.Fatalf("creator: %+v", sum.You)
+	}
+
+	tests := []struct {
+		name string
+		req  CreateTableRequest
+		code string
+	}{
+		{"empty name", CreateTableRequest{Name: " ", SmallBlind: 25, BigBlind: 50, Seats: 6}, "invalid_name"},
+		{"bad blinds", CreateTableRequest{Name: "x", SmallBlind: 25, BigBlind: 75, Seats: 6}, "invalid_blinds"},
+		{"bad seats", CreateTableRequest{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 8}, "invalid_seats"},
+	}
+	for _, tt := range tests {
+		var e ErrorResponse
+		if st := call(t, c, "POST", s.URL+"/api/tables", tt.req, &e); st != 400 || e.Error != tt.code {
+			t.Errorf("%s: %d %+v", tt.name, st, e)
+		}
+	}
+}
+
+func TestGetTable(t *testing.T) {
+	s := newTestServer(t)
+	host := s.client(t)
+	code := createTable(t, s, host, 3)
+	guestC := s.client(t)
+	call(t, host, "POST", s.URL+"/api/tables/"+code+"/seat", SeatRequest{Nickname: "Matheus"}, nil)
+
+	var sum TableSummary
+	lower := strings.ToLower(code[:4]) + "-" + strings.ToLower(code[4:])
+	if st := call(t, guestC, "GET", s.URL+"/api/tables/"+lower, nil, &sum); st != 200 {
+		t.Fatalf("status %d", st)
+	}
+	if sum.Code != code || sum.Name != "Mesa de terça" || sum.SeatCount != 3 || sum.Occupied != 1 ||
+		sum.StartingStack != 5000 || sum.HostNickname == nil || *sum.HostNickname != "Matheus" ||
+		sum.You.IsHost || sum.You.Seated || len(sum.Players) != 1 {
+		t.Fatalf("summary = %+v", sum)
+	}
+
+	var e ErrorResponse
+	if st := call(t, guestC, "GET", s.URL+"/api/tables/ZZZZZZZZ", nil, &e); st != 404 || e.Error != "table_not_found" {
+		t.Fatalf("missing: %d %+v", st, e)
+	}
+	if st := call(t, guestC, "GET", s.URL+"/api/tables/bad!", nil, &e); st != 404 || e.Error != "table_not_found" {
+		t.Fatalf("invalid code: %d %+v", st, e)
+	}
+
+	closeTable(t, s, host, code)
+	e = ErrorResponse{}
+	if st := call(t, guestC, "GET", s.URL+"/api/tables/"+code, nil, &e); st != 410 || e.Error != "table_closed" || len(e.Scoreboard) != 1 {
+		t.Fatalf("closed: %d %+v", st, e)
+	}
+}
+
+func TestSeat(t *testing.T) {
+	// Short clocks: the removal waits for the end of the running hand.
+	rules := fastRules()
+	rules.TurnTime, rules.ReserveTime = 20*time.Millisecond, 20*time.Millisecond
+	s := newTestServerWith(t, rules)
+	host := s.client(t)
+	code := createTable(t, s, host, 2)
+	url := s.URL + "/api/tables/" + code + "/seat"
+
+	var seat SeatResponse
+	if st := call(t, host, "POST", url, SeatRequest{Nickname: "Ana"}, &seat); st != 200 || seat.Seat != 0 {
+		t.Fatalf("host sits: %d %+v", st, seat)
+	}
+	if st := call(t, host, "POST", url, SeatRequest{Nickname: "Ana"}, &seat); st != 200 || seat.Seat != 0 {
+		t.Fatalf("again: %d %+v", st, seat)
+	}
+	bia := s.client(t)
+	tests := []struct {
+		name   string
+		nick   string
+		status int
+		code   string
+	}{
+		{"invalid nickname", "", 400, "invalid_nickname"},
+		{"nickname taken", " ANA", 409, "nickname_taken"},
+	}
+	for _, tt := range tests {
+		var e ErrorResponse
+		if st := call(t, bia, "POST", url, SeatRequest{Nickname: tt.nick}, &e); st != tt.status || e.Error != tt.code {
+			t.Errorf("%s: %d %+v", tt.name, st, e)
+		}
+	}
+	if st := call(t, bia, "POST", url, SeatRequest{Nickname: "Bia"}, &seat); st != 200 || seat.Seat != 1 {
+		t.Fatalf("Bia sits: %d %+v", st, seat)
+	}
+	var sum TableSummary
+	call(t, bia, "GET", s.URL+"/api/tables/"+code, nil, &sum)
+	if !sum.You.Seated {
+		t.Fatal("Bia not seated by cookie")
+	}
+	var e ErrorResponse
+	if st := call(t, s.client(t), "POST", url, SeatRequest{Nickname: "Caio"}, &e); st != 409 || e.Error != "table_full" {
+		t.Fatalf("full: %d %+v", st, e)
+	}
+	if st := call(t, bia, "POST", s.URL+"/api/tables/ZZZZZZZZ/seat", SeatRequest{Nickname: "Bia"}, &e); st != 404 {
+		t.Fatalf("missing: %d", st)
+	}
+
+	// Removed: Bia is taken off by the host and cannot sit again.
+	tbl, _ := s.reg.Get(context.Background(), code)
+	v := viewOf(t, tbl, hostGuest(t, s, host))
+	if err := tbl.Do(context.Background(), hostGuest(t, s, host), table.RemovePlayer{ActionSeq: v.StateSeq, Seat: 1}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool {
+		var sum TableSummary
+		call(t, bia, "GET", s.URL+"/api/tables/"+code, nil, &sum)
+		return sum.You.Removed
+	})
+	if st := call(t, bia, "POST", url, SeatRequest{Nickname: "Bia"}, &e); st != 403 || e.Error != "removed" {
+		t.Fatalf("removed: %d %+v", st, e)
+	}
+
+	closeTable(t, s, host, code)
+	if st := call(t, s.client(t), "POST", url, SeatRequest{Nickname: "Duda"}, &e); st != 410 || e.Error != "table_closed" {
+		t.Fatalf("closed: %d %+v", st, e)
+	}
+}
+
+func TestStaticAndHealth(t *testing.T) {
+	s := newTestServer(t)
+	for _, path := range []string{"/", "/m/ABCDEFGH", "/new"} {
+		resp, err := http.Get(s.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b bytes.Buffer
+		_, _ = b.ReadFrom(resp.Body)
+		_ = resp.Body.Close()
+		if resp.StatusCode != 200 || !strings.Contains(b.String(), "PokerBagres") {
+			t.Fatalf("%s: %d %q", path, resp.StatusCode, b.String())
+		}
+	}
+	resp, _ := http.Get(s.URL + "/assets/app.js")
+	_ = resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("asset: %d", resp.StatusCode)
+	}
+	resp, _ = http.Get(s.URL + "/healthz")
+	_ = resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("healthz: %d", resp.StatusCode)
+	}
+	resp, _ = http.Get(s.URL + "/api/nothing")
+	_ = resp.Body.Close()
+	if resp.StatusCode != 404 {
+		t.Fatalf("unknown api route: %d", resp.StatusCode)
+	}
+}
+
+// hostGuest reads the guest id from a client's cookie.
+func hostGuest(t *testing.T, s *testServer, c *http.Client) account.GuestID {
+	t.Helper()
+	req, _ := http.NewRequest("GET", s.URL, nil)
+	for _, ck := range c.Jar.Cookies(req.URL) {
+		if ck.Name == account.CookieName {
+			id, err := account.Verify(ck.Value, testSecret)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return id
+		}
+	}
+	t.Fatal("no guest cookie")
+	return ""
+}
+
+func viewOf(t *testing.T, tbl *table.Table, g account.GuestID) table.TableView {
+	t.Helper()
+	ch, done, err := tbl.Connect(context.Background(), g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	return (<-ch).(table.TableView)
+}
+
+// closeTable closes the table as its (seated) host would.
+func closeTable(t *testing.T, s *testServer, host *http.Client, code string) {
+	t.Helper()
+	tbl, err := s.reg.Get(context.Background(), code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := hostGuest(t, s, host)
+	err = tbl.Do(context.Background(), g, table.CloseTable{ActionSeq: viewOf(t, tbl, g).StateSeq})
+	if err != nil && !errors.Is(err, table.ErrClosed) {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool {
+		_, err := s.reg.Get(context.Background(), code)
+		return errors.Is(err, table.ErrClosed)
+	})
+}
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatal("condition not met in time")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

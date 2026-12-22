@@ -1,0 +1,44 @@
+/* Layout shared by the lobby pages: two columns on the computer, one on the phone. */
+.main {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.h1 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--display-h1);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.lead {
+  color: var(--color-text-soft);
+  font-size: var(--text-xl);
+}
+
+.note {
+  color: var(--color-text-muted);
+}
+
+@container (max-width: 860px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-10);
+  }
+}

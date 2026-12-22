@@ -1,0 +1,25 @@
+.clock {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: 3px;
+  height: 4px;
+}
+
+.clock span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform-origin: left;
+}
+
+.reserve span {
+  background: #ff7a5c;
+}
+
+:global(.mob) .clock {
+  left: 16px;
+  right: 16px;
+  height: 3px;
+}

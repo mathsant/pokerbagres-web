@@ -79,7 +79,7 @@ A tela mistura o que é de várias entregas: nome, blinds e lugares são da mesa
 
 ## Feature relacionada
 
-—
+specs/002-private-table: nome, blinds e lugares, só com "Só com o link". Sem controles de bot, "Qualquer pessoa" e "Só contas".
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

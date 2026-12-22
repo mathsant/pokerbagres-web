@@ -1,0 +1,367 @@
+// Package transport speaks HTTP and WebSocket for the tables. It only
+// translates: every rule lives in internal/table and internal/poker.
+package transport
+
+import (
+	"time"
+
+	"github.com/mathsant/pokerbagres-web/internal/poker"
+	"github.com/mathsant/pokerbagres-web/internal/poker/card"
+	"github.com/mathsant/pokerbagres-web/internal/poker/eval"
+	"github.com/mathsant/pokerbagres-web/internal/table"
+)
+
+// The DTOs below are the wire format (contracts/ws-protocol.md and
+// contracts/http-api.md). tygo generates web/src/generated/messages.ts from
+// them. Cards travel in the engine's short form ("As", "Td").
+
+// TableStateMessage is the whole view of one player.
+type TableStateMessage struct {
+	Type       string     `json:"type" tstype:"\"table_state\""`
+	StateSeq   int64      `json:"stateSeq"`
+	Table      TableInfo  `json:"table"`
+	You        You        `json:"you"`
+	Seats      []*Seat    `json:"seats" tstype:"(Seat | null)[]"`
+	Hand       *Hand      `json:"hand" tstype:"Hand | null"`
+	Clock      *Clock     `json:"clock" tstype:"Clock | null"`
+	Scoreboard []ScoreRow `json:"scoreboard"`
+}
+
+type TableInfo struct {
+	Code       string `json:"code"`
+	Name       string `json:"name"`
+	SmallBlind int64  `json:"smallBlind"`
+	BigBlind   int64  `json:"bigBlind"`
+	SeatCount  int    `json:"seatCount"`
+	Phase      string `json:"phase" tstype:"\"waiting\" | \"playing\" | \"showdown_pause\" | \"closed\""`
+	HandSeq    int64  `json:"handSeq"`
+	DealerSeat int    `json:"dealerSeat"`
+}
+
+type You struct {
+	Seat      int       `json:"seat"`
+	Status    string    `json:"status" tstype:"PlayerStatus"`
+	IsHost    bool      `json:"isHost"`
+	HoleCards []string  `json:"holeCards,omitempty"`
+	BestHand  *HandRank `json:"bestHand,omitempty"`
+	Legal     *Legal    `json:"legal,omitempty"`
+}
+
+type HandRank struct {
+	Category string   `json:"category"`
+	Ranks    []string `json:"ranks"`
+	Cards    []string `json:"cards"`
+}
+
+type Legal struct {
+	Types      []string `json:"types" tstype:"ActionType[]"`
+	CallAmount int64    `json:"callAmount"`
+	MinTo      int64    `json:"minTo"`
+	MaxTo      int64    `json:"maxTo"`
+}
+
+type Seat struct {
+	Seat             int      `json:"seat"`
+	Nickname         string   `json:"nickname"`
+	Stack            int64    `json:"stack"`
+	Status           string   `json:"status" tstype:"PlayerStatus"`
+	Connected        bool     `json:"connected"`
+	InHand           bool     `json:"inHand"`
+	AllIn            bool     `json:"allIn"`
+	StreetBet        int64    `json:"streetBet"`
+	LastAction       string   `json:"lastAction"`
+	HoleCards        []string `json:"holeCards" tstype:"string[] | null"`
+	LeavingAfterHand bool     `json:"leavingAfterHand"`
+}
+
+type Hand struct {
+	Street   string         `json:"street" tstype:"\"preflop\" | \"flop\" | \"turn\" | \"river\" | \"finished\""`
+	Board    []string       `json:"board"`
+	Pots     []Pot          `json:"pots"`
+	PotTotal int64          `json:"potTotal"`
+	ToAct    int            `json:"toAct"`
+	History  []HistoryEntry `json:"history"`
+	Result   *HandResult    `json:"result" tstype:"HandResult | null"`
+}
+
+type Pot struct {
+	Amount   int64 `json:"amount"`
+	Eligible []int `json:"eligible"`
+}
+
+type HistoryEntry struct {
+	Seat   int    `json:"seat"`
+	Street string `json:"street"`
+	Type   string `json:"type"`
+	Amount int64  `json:"amount"`
+}
+
+type HandResult struct {
+	Pots        []PotResult `json:"pots"`
+	Refund      *Refund     `json:"refund" tstype:"Refund | null"`
+	Shown       []Shown     `json:"shown"`
+	FinalStacks []int64     `json:"finalStacks"`
+}
+
+type PotResult struct {
+	Amount  int64    `json:"amount"`
+	Winners []Winner `json:"winners"`
+}
+
+type Winner struct {
+	Seat   int       `json:"seat"`
+	Amount int64     `json:"amount"`
+	Rank   *HandRank `json:"rank" tstype:"HandRank | null"`
+}
+
+type Refund struct {
+	Seat   int   `json:"seat"`
+	Amount int64 `json:"amount"`
+}
+
+type Shown struct {
+	Seat      int      `json:"seat"`
+	HoleCards []string `json:"holeCards"`
+	Rank      HandRank `json:"rank"`
+}
+
+type Clock struct {
+	Seat               int   `json:"seat"`
+	TurnRemainingMs    int64 `json:"turnRemainingMs"`
+	ReserveRemainingMs int64 `json:"reserveRemainingMs"`
+	UsingReserve       bool  `json:"usingReserve"`
+}
+
+type ScoreRow struct {
+	Nickname string `json:"nickname"`
+	BuyIns   int    `json:"buyIns"`
+	Stack    int64  `json:"stack"`
+	Net      int64  `json:"net"`
+	Seated   bool   `json:"seated"`
+}
+
+// ActionRejectedMessage goes only to the sender; the state did not change.
+type ActionRejectedMessage struct {
+	Type      string `json:"type" tstype:"\"action_rejected\""`
+	ActionSeq int64  `json:"actionSeq"`
+	Reason    string `json:"reason" tstype:"RejectReason"`
+}
+
+// TableClosedMessage goes to everyone when the table closes.
+type TableClosedMessage struct {
+	Type       string     `json:"type" tstype:"\"table_closed\""`
+	Scoreboard []ScoreRow `json:"scoreboard"`
+}
+
+// RemovedMessage goes to a player the host removed.
+type RemovedMessage struct {
+	Type string `json:"type" tstype:"\"removed\""`
+}
+
+// ClientMessage is any command from the client. Action and Amount are for
+// player_action; Seat is for remove_player.
+type ClientMessage struct {
+	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\""`
+	ActionSeq int64  `json:"actionSeq"`
+	Action    string `json:"action,omitempty" tstype:"ActionType"`
+	Amount    int64  `json:"amount,omitempty"`
+	Seat      int    `json:"seat,omitempty"`
+}
+
+// TableSummary is the answer of GET /api/tables/{code}.
+type TableSummary struct {
+	Code          string        `json:"code"`
+	Name          string        `json:"name"`
+	SmallBlind    int64         `json:"smallBlind"`
+	BigBlind      int64         `json:"bigBlind"`
+	SeatCount     int           `json:"seatCount"`
+	Occupied      int           `json:"occupied"`
+	StartingStack int64         `json:"startingStack"`
+	HostNickname  *string       `json:"hostNickname" tstype:"string | null"`
+	Players       []SummarySeat `json:"players"`
+	You           SummaryYou    `json:"you"`
+}
+
+type SummarySeat struct {
+	Seat     int    `json:"seat"`
+	Nickname string `json:"nickname"`
+}
+
+type SummaryYou struct {
+	IsHost  bool `json:"isHost"`
+	Seated  bool `json:"seated"`
+	Removed bool `json:"removed"`
+}
+
+type BlindOption struct {
+	Small int64 `json:"small"`
+	Big   int64 `json:"big"`
+}
+
+// ConfigResponse is the answer of GET /api/config.
+type ConfigResponse struct {
+	BlindOptions    []BlindOption `json:"blindOptions"`
+	MinSeats        int           `json:"minSeats"`
+	MaxSeats        int           `json:"maxSeats"`
+	StartingStackBB int64         `json:"startingStackBB"`
+}
+
+type CreateTableRequest struct {
+	Name       string `json:"name"`
+	SmallBlind int64  `json:"smallBlind"`
+	BigBlind   int64  `json:"bigBlind"`
+	Seats      int    `json:"seats"`
+}
+
+type CreateTableResponse struct {
+	Code      string `json:"code"`
+	InviteURL string `json:"inviteUrl"`
+}
+
+type SeatRequest struct {
+	Nickname string `json:"nickname"`
+}
+
+type SeatResponse struct {
+	Seat int `json:"seat"`
+}
+
+// ErrorResponse is every HTTP error. Scoreboard comes only with table_closed.
+type ErrorResponse struct {
+	Error      string     `json:"error"`
+	Scoreboard []ScoreRow `json:"scoreboard,omitempty"`
+}
+
+// toTableState converts a view. It copies only what the view holds: the view
+// is already built for its recipient.
+func toTableState(v table.TableView) TableStateMessage {
+	m := TableStateMessage{
+		Type:     "table_state",
+		StateSeq: v.StateSeq,
+		Table: TableInfo{
+			Code: v.Table.Code, Name: v.Table.Name, SmallBlind: v.Table.SmallBlind, BigBlind: v.Table.BigBlind,
+			SeatCount: v.Table.SeatCount, Phase: string(v.Table.Phase), HandSeq: v.Table.HandSeq,
+			DealerSeat: v.Table.DealerSeat,
+		},
+		You: You{
+			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
+			HoleCards: cards(v.You.HoleCards), BestHand: handRank(v.You.BestHand),
+		},
+		Seats:      make([]*Seat, len(v.Seats)),
+		Scoreboard: scoreRows(v.Scoreboard),
+	}
+	if l := v.You.Legal; l != nil {
+		m.You.Legal = &Legal{Types: actionTypes(l.Types), CallAmount: l.CallAmount, MinTo: l.MinTo, MaxTo: l.MaxTo}
+	}
+	for i, s := range v.Seats {
+		if s == nil {
+			continue
+		}
+		m.Seats[i] = &Seat{
+			Seat: s.Seat, Nickname: s.Nickname, Stack: s.Stack, Status: string(s.Status), Connected: s.Connected,
+			InHand: s.InHand, AllIn: s.AllIn, StreetBet: s.StreetBet, LastAction: string(s.LastAction),
+			HoleCards: cards(s.HoleCards), LeavingAfterHand: s.LeavingAfterHand,
+		}
+	}
+	if h := v.Hand; h != nil {
+		m.Hand = &Hand{
+			Street: h.Street.String(), Board: cardsOrEmpty(h.Board), PotTotal: h.PotTotal, ToAct: h.ToAct,
+			Pots: []Pot{}, History: []HistoryEntry{},
+		}
+		for _, p := range h.Pots {
+			m.Hand.Pots = append(m.Hand.Pots, Pot{Amount: p.Amount, Eligible: p.Eligible})
+		}
+		for _, r := range h.History {
+			m.Hand.History = append(m.Hand.History, HistoryEntry{
+				Seat: r.Seat, Street: r.Street.String(), Type: string(r.Type), Amount: r.Amount,
+			})
+		}
+		m.Hand.Result = handResult(h.Result)
+	}
+	if c := v.Clock; c != nil {
+		m.Clock = &Clock{
+			Seat: c.Seat, TurnRemainingMs: ms(c.TurnRemaining), ReserveRemainingMs: ms(c.ReserveRemaining),
+			UsingReserve: c.UsingReserve,
+		}
+	}
+	return m
+}
+
+func handResult(r *poker.HandResult) *HandResult {
+	if r == nil {
+		return nil
+	}
+	out := &HandResult{Pots: []PotResult{}, Shown: []Shown{}, FinalStacks: r.FinalStacks}
+	for _, p := range r.Pots {
+		pr := PotResult{Amount: p.Amount, Winners: []Winner{}}
+		for _, w := range p.Winners {
+			pr.Winners = append(pr.Winners, Winner{Seat: w.Seat, Amount: w.Amount, Rank: handRank(w.Rank)})
+		}
+		out.Pots = append(out.Pots, pr)
+	}
+	if r.Refund != nil {
+		out.Refund = &Refund{Seat: r.Refund.Seat, Amount: r.Refund.Amount}
+	}
+	for _, s := range r.Shown {
+		out.Shown = append(out.Shown, Shown{Seat: s.Seat, HoleCards: cards(s.HoleCards), Rank: *handRank(&s.Rank)})
+	}
+	return out
+}
+
+func handRank(r *eval.HandRank) *HandRank {
+	if r == nil {
+		return nil
+	}
+	out := &HandRank{Category: r.Category.String(), Ranks: []string{}, Cards: cardsOrEmpty(r.Cards)}
+	for _, rk := range r.Ranks {
+		out.Ranks = append(out.Ranks, card.Card{Rank: rk}.String()[:1])
+	}
+	return out
+}
+
+func scoreRows(rows []table.ScoreRow) []ScoreRow {
+	out := make([]ScoreRow, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated})
+	}
+	return out
+}
+
+// cards returns nil for no cards, so "holeCards" is null or omitted.
+func cards(cs []card.Card) []string {
+	if len(cs) == 0 {
+		return nil
+	}
+	return cardsOrEmpty(cs)
+}
+
+func cardsOrEmpty(cs []card.Card) []string {
+	out := make([]string, 0, len(cs))
+	for _, c := range cs {
+		out = append(out, c.String())
+	}
+	return out
+}
+
+func actionTypes(ts []poker.ActionType) []string {
+	out := make([]string, 0, len(ts))
+	for _, t := range ts {
+		out = append(out, string(t))
+	}
+	return out
+}
+
+func ms(d time.Duration) int64 { return d.Milliseconds() }
+
+// outboundMessage converts what the table sends to a connection.
+func outboundMessage(o table.Outbound) any {
+	switch m := o.(type) {
+	case table.TableView:
+		return toTableState(m)
+	case table.Closed:
+		return TableClosedMessage{Type: "table_closed", Scoreboard: scoreRows(m.Scoreboard)}
+	case table.Removed:
+		return RemovedMessage{Type: "removed"}
+	}
+	return nil
+}

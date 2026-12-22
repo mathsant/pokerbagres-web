@@ -1,0 +1,86 @@
+package transport
+
+import (
+	"context"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"path"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+
+	"github.com/mathsant/pokerbagres-web/internal/table"
+)
+
+// Deps is what the handlers need.
+type Deps struct {
+	Registry     *table.Registry
+	Rules        table.Rules
+	CookieSecret []byte
+	SecureCookie bool
+	Log          *slog.Logger
+	// Ping checks the database for /healthz.
+	Ping func(ctx context.Context) error
+	// Static is the built front (web/dist). Nil serves no front.
+	Static fs.FS
+}
+
+type server struct{ Deps }
+
+// Router returns the whole HTTP handler: /api, /ws, /healthz and the SPA.
+func Router(d Deps) http.Handler {
+	s := &server{d}
+	r := chi.NewRouter()
+	r.Use(middleware.Recoverer)
+
+	r.Get("/healthz", s.healthz)
+	r.Route("/api", func(r chi.Router) {
+		r.Get("/config", s.getConfig)
+		r.Post("/tables", s.createTable)
+		r.Get("/tables/{code}", s.getTable)
+		r.Post("/tables/{code}/seat", s.seat)
+		r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, http.StatusNotFound, ErrorResponse{Error: "not_found"})
+		})
+	})
+	r.Get("/ws/tables/{code}", s.tableSocket)
+	if d.Static != nil {
+		r.NotFound(spa(d.Static))
+	}
+	return r
+}
+
+func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
+	if err := s.Ping(r.Context()); err != nil {
+		s.Log.Error("healthz", "error", err)
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	_, _ = w.Write([]byte("ok"))
+}
+
+// spa serves the files of the built front, and index.html for any other
+// path, so the client router handles /new and /m/:code (R14).
+func spa(static fs.FS) http.HandlerFunc {
+	files := http.FileServerFS(static)
+	return func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if name != "" {
+			if f, err := static.Open(name); err == nil {
+				st, _ := f.Stat()
+				_ = f.Close()
+				if st != nil && !st.IsDir() {
+					if strings.HasPrefix(name, "assets/") {
+						w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+					}
+					files.ServeHTTP(w, r)
+					return
+				}
+			}
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFileFS(w, r, static, "index.html")
+	}
+}

@@ -185,7 +185,7 @@ Desistir, passar, pagar, aumentar (com slider e atalhos de meio pote, pote e all
 
 ## Feature relacionada
 
-—
+specs/002-private-table: sem os estados de bot. O lugar vago mostra "Lugar vago" e copia o convite; o topo ganha o botão "Placar".
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

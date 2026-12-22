@@ -1,0 +1,5 @@
+.stack {
+  display: block;
+  filter: var(--shadow-stack);
+  overflow: visible;
+}

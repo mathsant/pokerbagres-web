@@ -1,0 +1,92 @@
+import { screen, waitFor, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mockFetch, renderPage } from '../../test/render'
+import { CreateTablePage } from './CreateTablePage'
+
+const CONFIG = {
+  blindOptions: [
+    { small: 10, big: 20 },
+    { small: 25, big: 50 },
+    { small: 50, big: 100 },
+    { small: 100, big: 200 },
+  ],
+  minSeats: 2,
+  maxSeats: 6,
+  startingStackBB: 100,
+}
+
+function setup(
+  create: { status?: number; body: unknown } = {
+    body: { code: '7K2QM9XA', inviteUrl: 'http://x/m/7K2QM9XA' },
+  },
+) {
+  const fetch = mockFetch((url) => (url === '/api/config' ? { body: CONFIG } : create))
+  renderPage(<CreateTablePage />)
+  return fetch
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('CreateTablePage', () => {
+  it('shows only name, blinds and seats, with the starting stack of the blind', async () => {
+    setup()
+    expect(await screen.findByLabelText('Nome da mesa')).toHaveAttribute('maxLength', '24')
+    expect(screen.getByText('Só com o link')).toBeInTheDocument()
+    expect(screen.getByText('Cada um começa com 5.000 fichas.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '100/200' }))
+    expect(screen.getByText('Cada um começa com 20.000 fichas.')).toBeInTheDocument()
+    expect(screen.queryByText(/bot/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Qualquer pessoa')).not.toBeInTheDocument()
+    expect(screen.queryByText('Só contas')).not.toBeInTheDocument()
+  })
+
+  it('creates the table and shows the ready panel', async () => {
+    const fetch = setup()
+    await userEvent.type(await screen.findByLabelText('Nome da mesa'), '  Mesa de terça ')
+    fireEvent.change(screen.getByLabelText('Lugares'), { target: { value: '4' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
+
+    expect(await screen.findByText('Mesa pronta. Chame o pessoal')).toBeInTheDocument()
+    expect(screen.getByLabelText('Link da mesa')).toHaveValue('http://x/m/7K2QM9XA')
+    expect(screen.getByRole('link', { name: 'Ir para a mesa' })).toHaveAttribute(
+      'href',
+      '/m/7K2QM9XA',
+    )
+
+    const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
+    expect(JSON.parse(call?.[1]?.body as string)).toEqual({
+      name: 'Mesa de terça',
+      smallBlind: 25,
+      bigBlind: 50,
+      seats: 4,
+    })
+  })
+
+  it('copies the link and goes back to the draft when an option changes', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    setup()
+    await userEvent.type(await screen.findByLabelText('Nome da mesa'), 'Mesa')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Copiar link' }))
+    expect(writeText).toHaveBeenCalledWith('http://x/m/7K2QM9XA')
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '10/20' }))
+    await waitFor(() => {
+      expect(screen.queryByText('Mesa pronta. Chame o pessoal')).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Criar mesa' })).toBeInTheDocument()
+  })
+
+  it('shows the server refusal in pt-BR', async () => {
+    setup({ status: 400, body: { error: 'invalid_name' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Criar mesa' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Dê à mesa um nome de 1 a 24 caracteres.',
+    )
+  })
+})

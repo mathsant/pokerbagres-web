@@ -1,0 +1,72 @@
+package table
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/mathsant/pokerbagres-web/internal/account"
+)
+
+// Store keeps the between-hands state of tables (R3). The hand in progress is
+// never stored, so a crash annuls it for free.
+type Store interface {
+	// CreateTable stores a new open table. It returns ErrCodeTaken when the
+	// code is already used, so the caller can draw another one.
+	CreateTable(ctx context.Context, t NewTable) (id int64, err error)
+	// SaveBetweenHands writes the whole snapshot in one transaction: table
+	// row, every player row and the pending ledger entries (idempotent by seq).
+	SaveBetweenHands(ctx context.Context, s Snapshot) error
+	LoadOpenTables(ctx context.Context) ([]Snapshot, error)
+	// LoadTable loads one table, closed ones too (final scoreboard). It
+	// returns ErrNotFound when the code does not exist.
+	LoadTable(ctx context.Context, code string) (Snapshot, error)
+}
+
+// ErrCodeTaken is returned by Store.CreateTable on a code collision.
+var ErrCodeTaken = errors.New("table: invite code already taken")
+
+// NewTable is what CreateTable stores.
+type NewTable struct {
+	Code       string
+	Name       string
+	SmallBlind int64
+	BigBlind   int64
+	SeatCount  int
+	Host       account.GuestID
+}
+
+// Snapshot is a table as stored between hands. When saving, Ledger holds only
+// the entries not yet written; when loading, it holds all of them.
+type Snapshot struct {
+	Table   TableRecord
+	Players []PlayerRecord
+	Ledger  []LedgerEntry
+}
+
+// TableRecord is the stored row of a table.
+type TableRecord struct {
+	ID         int64
+	Code       string
+	Name       string
+	SmallBlind int64
+	BigBlind   int64
+	SeatCount  int
+	Host       account.GuestID
+	Status     TableStatus
+	DealerSeat int
+	HandSeq    int64
+	ClosedAt   *time.Time
+}
+
+// PlayerRecord is the stored row of one player of a table. Seat is -1 when
+// the player left or was removed.
+type PlayerRecord struct {
+	Guest          account.GuestID
+	Nickname       string
+	NicknameKey    string
+	Seat           int
+	Stack          int64
+	Status         PlayerStatus
+	TimeoutsInARow int
+}

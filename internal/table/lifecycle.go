@@ -1,0 +1,193 @@
+package table
+
+import (
+	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/poker"
+)
+
+// handStats is what the table tracks about the running hand, per player.
+type handStats struct {
+	timedOut    map[account.GuestID]bool // the clock ran out at least once
+	actedInTime map[account.GuestID]bool // acted before the clock ran out
+}
+
+// canPlay reports whether p is dealt into the next hand (data-model, "Aptos").
+func canPlay(p *Player) bool {
+	return p != nil && p.Seat >= 0 && p.Status == StatusActive && p.Stack > 0
+}
+
+// maybeStartHand starts a hand when none is running and at least two players
+// can play (RF-012). Otherwise the table waits.
+func (t *Table) maybeStartHand() {
+	if t.status != TableOpen || t.phase != PhaseWaiting {
+		return
+	}
+	n := 0
+	for _, p := range t.seats {
+		if canPlay(p) {
+			n++
+		}
+	}
+	if n < 2 {
+		return
+	}
+	t.startHand()
+}
+
+// nextDealer is the first seat after the previous dealer, to the left,
+// whose player can play (RF-013).
+func (t *Table) nextDealer() int {
+	for k := 1; k <= t.seatCount; k++ {
+		s := (t.dealerSeat + k + t.seatCount) % t.seatCount
+		if canPlay(t.seats[s]) {
+			return s
+		}
+	}
+	return -1
+}
+
+func (t *Table) startHand() {
+	stacks := make([]int64, t.seatCount)
+	t.dealt = make([]bool, t.seatCount)
+	for s, p := range t.seats {
+		if canPlay(p) {
+			stacks[s] = p.Stack
+			t.dealt[s] = true
+		}
+	}
+	dealer := t.nextDealer()
+	h, err := poker.NewHand(poker.HandConfig{
+		Stacks: stacks, Dealer: dealer, SmallBlind: t.smallBlind, BigBlind: t.bigBlind, Deck: t.shuffle(),
+	})
+	if err != nil {
+		// Cannot happen with the checks above; keep waiting rather than crash.
+		t.log.Error("start hand", "hand_seq", t.handSeq, "error", err)
+		t.dealt = nil
+		return
+	}
+	t.hand, t.dealerSeat = h, dealer
+	t.handSeq++
+	t.phase = PhasePlaying
+	t.handStats = handStats{timedOut: map[account.GuestID]bool{}, actedInTime: map[account.GuestID]bool{}}
+	t.clock = newActionClock(t.rules.ReserveTime)
+	t.log.Info("hand started", "hand_seq", t.handSeq)
+	if t.hand.Finished() {
+		t.endHand()
+		return
+	}
+	t.startTurn()
+	t.changed()
+}
+
+// afterAction moves the table on after the engine accepted an action: next
+// turn, or the end of the hand. It publishes the new state.
+func (t *Table) afterAction() {
+	t.clock.stop()
+	if t.hand.Finished() {
+		t.endHand()
+		return
+	}
+	t.startTurn()
+	t.changed()
+}
+
+// endHand settles stacks and statuses, applies what waited for the end of the
+// hand, saves, and starts the showdown pause.
+func (t *Table) endHand() {
+	t.clock.stop()
+	r, _ := t.hand.Result()
+	for s, p := range t.seats {
+		if p == nil || !t.dealt[s] {
+			continue
+		}
+		p.Stack = r.FinalStacks[s]
+		switch {
+		case t.handStats.timedOut[p.Guest]:
+			p.TimeoutsInARow++
+		case t.handStats.actedInTime[p.Guest]:
+			p.TimeoutsInARow = 0
+		}
+		if p.Stack == 0 {
+			p.Status = StatusBusted
+		} else if p.Status == StatusActive && p.TimeoutsInARow >= t.rules.TimeoutsToSitOut {
+			p.Status = StatusSittingOut
+		}
+	}
+	for _, p := range t.seats {
+		switch {
+		case p == nil:
+		case p.removeAfterHand:
+			t.unseat(p, StatusRemoved)
+		case p.leaveAfterHand:
+			t.unseat(p, StatusLeft)
+		}
+	}
+	t.phase = PhaseShowdownPause
+	t.log.Info("hand finished", "hand_seq", t.handSeq)
+	t.save()
+	t.changed()
+	seq := t.handSeq
+	t.pauseTimer = t.afterFunc(t.rules.ShowdownPause, func() { t.endPause(seq) })
+}
+
+// endPause ends the showdown pause of hand seq; a timer of an older hand is ignored.
+func (t *Table) endPause(seq int64) {
+	if seq != t.handSeq || t.phase != PhaseShowdownPause {
+		return
+	}
+	t.hand, t.dealt, t.clock = nil, nil, nil
+	t.phase = PhaseWaiting
+	t.maybeStartHand()
+	if t.phase == PhaseWaiting {
+		t.changed()
+	}
+}
+
+// closeTable annuls the running hand (stacks are still those of its start),
+// cashes everyone out, tells every connection and stops the table (RF-033, RF-035).
+func (t *Table) closeTable() {
+	if t.clock != nil {
+		t.clock.stop()
+	}
+	t.hand, t.dealt, t.clock = nil, nil, nil
+	for _, p := range t.seats {
+		if p != nil {
+			t.unseat(p, StatusLeft)
+		}
+	}
+	t.status, t.phase = TableClosed, PhaseClosed
+	t.stateSeq++
+	t.save()
+	board := t.scoreboard()
+	for c := range t.conns {
+		t.send(c, Closed{Scoreboard: board})
+		t.dropConn(c)
+	}
+	t.log.Info("table closed", "hand_seq", t.handSeq)
+	if t.onClosed != nil {
+		t.onClosed(t.code)
+	}
+}
+
+// resetIdleTimer starts the idle close timer when no one is connected
+// (RF-034), and stops it otherwise.
+func (t *Table) resetIdleTimer() {
+	t.stopIdleTimer()
+	if t.status != TableOpen || len(t.conns) > 0 {
+		return
+	}
+	seq := t.idleSeq
+	t.idleTimer = t.afterFunc(t.rules.IdleClose, func() {
+		if seq == t.idleSeq && len(t.conns) == 0 && t.status == TableOpen {
+			t.closeTable()
+		}
+	})
+}
+
+func (t *Table) stopIdleTimer() {
+	t.idleSeq++
+	if t.idleTimer != nil {
+		t.idleTimer.Stop()
+		t.idleTimer = nil
+	}
+}
