@@ -1,0 +1,2 @@
+# Os scripts precisam de LF: com CRLF (padrão do Git no Windows) falham em Linux, WSL e containers.
+* text=auto eol=lf
