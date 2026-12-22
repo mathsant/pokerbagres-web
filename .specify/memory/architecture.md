@@ -1,7 +1,7 @@
 # Arquitetura de PokerBagres
 
 **Origem**: definida interativamente com o usuário (projeto novo, sem código), a partir de `docs/brief/architecture.md`
-**Última atualização**: 2026-12-22
+**Última atualização**: 2026-12-22 (subpacotes `card` e `eval` do motor, na entrega 1)
 
 <!--
 Este arquivo é a fonte da verdade sobre COMO o projeto é estruturado.
@@ -50,7 +50,7 @@ Monólito modular em um repositório só: um binário Go (`cmd/server`) serve a 
 
 - **Uma goroutine por mesa** é dona do estado da mesa. Ela recebe comandos por um channel e os processa um por vez. Ninguém lê nem altera o estado da mesa de fora.
 - A saída para cada jogador é uma **visão montada só para ele** (`internal/table/view.go`). Os bots recebem a mesma visão.
-- `internal/poker` é **puro**: não importa rede, banco, relógio nem log, e o baralho entra por parâmetro. `internal/table` é quem envolve o motor com relógio, reconexão e persistência.
+- `internal/poker` é **puro**: não importa rede, banco, relógio nem log, e o baralho entra por parâmetro. Os subpacotes `internal/poker/card` e `internal/poker/eval` seguem a mesma regra. `internal/table` é quem envolve o motor com relógio, reconexão e persistência.
 - Os módulos de `internal/` se comunicam por funções e tipos exportados. A interface é declarada por quem usa.
 - O MVP roda em **um único processo**, sem Redis, fila ou microserviço.
 
@@ -98,7 +98,9 @@ Módulo Go: `github.com/mathsant/pokerbagres-web`.
 
 | Tipo de código | Caminho | Exemplo |
 |---|---|---|
-| Motor de poker (regras, apostas, potes, avaliação de mãos) | `internal/poker/` | `internal/poker/betting.go`, `internal/poker/evaluate.go` |
+| Motor de poker (regras, apostas, potes, visão) | `internal/poker/` | `internal/poker/hand.go`, `internal/poker/pot.go` |
+| Cartas e baralho do motor | `internal/poker/card/` | `internal/poker/card/card.go` |
+| Avaliação de mãos (só depende de `card`) | `internal/poker/eval/` | `internal/poker/eval/eval.go` |
 | Mesa (goroutine, comandos, relógio, reconexão) | `internal/table/` | `internal/table/table.go` |
 | Visão por jogador | `internal/table/` | `internal/table/view.go` |
 | Bots | `internal/bot/` | `internal/bot/basic.go` |
