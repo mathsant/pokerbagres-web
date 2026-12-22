@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa em miniatura</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div style="position: relative; width: 100%">
+<svg role="img" aria-label="{{ alt }}" viewBox="0 0 560 372" style="display: block; width: 100%; height: auto; font-family: 'Sofia Sans', sans-serif">
+<defs>
+<radialGradient id="mtFelt" cx="50%" cy="38%" r="68%"><stop offset="0" stop-color="#23898C"></stop><stop offset=".5" stop-color="#146269"></stop><stop offset="1" stop-color="#0A3B41"></stop></radialGradient>
+<linearGradient id="mtRail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A373B"></stop><stop offset=".45" stop-color="#3C1D21"></stop><stop offset="1" stop-color="#62343A"></stop></linearGradient>
+<linearGradient id="mtChair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#525A6C"></stop><stop offset="1" stop-color="#20242F"></stop></linearGradient>
+</defs>
+<sc-for list="{{ seats }}" as="s" hint-placeholder-count="6"><g transform="{{ s.chair }}"><rect x="-31" y="-46" width="62" height="72" rx="20" fill="url(#mtChair)"></rect><rect x="-26" y="-41" width="52" height="66" rx="16" fill="#1A1E28"></rect></g></sc-for>
+<ellipse cx="280" cy="214" rx="238" ry="128" fill="#0B0506"></ellipse>
+<ellipse cx="280" cy="200" rx="238" ry="128" fill="url(#mtRail)"></ellipse>
+<ellipse cx="280" cy="198" rx="212" ry="108" fill="url(#mtFelt)" stroke="#0A2C31" stroke-width="4"></ellipse>
+<ellipse cx="280" cy="198" rx="172" ry="80" fill="none" stroke="#D6F0EE" stroke-opacity=".25" stroke-width="2"></ellipse>
+<sc-for list="{{ seats }}" as="s" hint-placeholder-count="6"><g transform="{{ s.at }}"><circle r="25" fill="{{ s.fill }}" stroke="{{ s.line }}" stroke-width="3" stroke-dasharray="{{ s.dash }}"></circle><text y="8" text-anchor="middle" font-size="23" font-weight="700" fill="{{ s.ink }}">{{ s.t }}</text><text y="41" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">{{ s.sub }}</text></g></sc-for>
+</svg>
+<div style="position: absolute; left: 0; right: 0; top: 38%; display: flex; justify-content: center; align-items: flex-end; gap: 6px"><sc-for list="{{ piles }}" as="p" hint-placeholder-count="2"><dc-import name="ChipStack" amount="{{ p.n }}" w="{{ p.w }}" hint-size="50px,60px"></dc-import></sc-for></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seats": {"editor": null}, "piles": {"editor": null}, "m": {"editor": null}, "$preview": {"width": 560, "height": 372}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = this.props.seats ?? [{ t: 'M', c: '#FFB938' }, { t: 'R', c: '#7FC8F8' }, { t: 'B', c: '#F2A3C0' }, null, { t: 'D', c: '#9FE0B0' }, { t: 'L', c: '#F5C98B' }];
+    const n = list.length;
+    return {
+      alt: 'Mesa com ' + list.filter(Boolean).length + ' de ' + n + ' lugares ocupados',
+      piles: (this.props.piles ?? [675, 3375]).map((v, i) => ({ n: v, w: i ? 50 : 42 })),
+      seats: list.map((p, i) => {
+        const a = Math.PI / 2 + i * 2 * Math.PI / n, x = 280 + 228 * Math.cos(a), y = 200 + 120 * Math.sin(a), k = 0.86 + 0.16 * (y - 80) / 240;
+        const cx = 280 + 246 * Math.cos(a), cy = 192 + 134 * Math.sin(a);
+        return { at: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(2) + ')', chair: 'translate(' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ') scale(' + k.toFixed(2) + ')',
+          t: p ? p.t : '+', fill: p ? p.c : '#1B202B', ink: p ? '#10131A' : '#D5DBE3', line: p ? '#0E1118' : '#8A95A6', dash: p ? 'none' : '5 5', sub: p && p.sub ? p.sub : '' };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

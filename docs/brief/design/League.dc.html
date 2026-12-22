@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Liga</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+.pbt{border-collapse:separate;border-spacing:0;overflow:clip}.pbt th,.pbt td{padding:12px 10px;border-top:1px solid #2F3745;font-variant-numeric:tabular-nums}.pbt td{white-space:nowrap}.pbt thead th{border-top:0;padding-top:0;font-weight:600;color:#C6CED8}.pbt th:first-child,.pbt td:first-child{padding-left:0}.pbt th:last-child,.pbt td:last-child{padding-right:0}
+</style>
+</helmet>
+<div style="container-type: inline-size; min-height: 740px; background: radial-gradient(ellipse 70% 520px at 50% 0, #323A4A 0%, #1B202B 60%, #0E1118 100%); color: #EEF1F4; font: 17px/1.45 'Sofia Sans', sans-serif">
+<dc-import name="TopBar" on="league" m="{{ m }}" balance="{{ balance }}" guest="{{ guest }}" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3.5cqw, 44px) clamp(16px, 4cqw, 48px) 48px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px"><div style="display: flex; flex-direction: column; gap: 10px"><h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 5.4cqw, 68px); line-height: .98; letter-spacing: -.015em; text-wrap: balance">Liga dos Bagres</h1><p style="margin: 0; font-size: 19px; color: #C6CED8">Temporada 1, com 5 de 8 partidas jogadas.</p></div><button type="button" style="box-sizing: border-box; min-height: 52px; padding: 0 22px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; ">Convidar para a liga</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start">
+<section style="flex: 1.9 1 340px; min-width: 0; background: #1B202B; border-radius: 20px; box-sizing: border-box; padding: 24px clamp(14px, 2cqw, 28px)"><table class="pbt" aria-label="Ranking da temporada" style="width: 100%"><thead><tr><th scope="col" style="width: 9%; text-align: left"><br></th><th scope="col" style="width: 31%; text-align: left">Jogador</th><th scope="col" style="width: 20%; text-align: center">Vitórias</th><th scope="col" style="width: 24%; text-align: center">Últimas</th><th scope="col" style="width: 16%; text-align: right">Pontos</th></tr></thead><tbody><tr><td style="text-align: left">1</td><th scope="row" style="text-align: left; font-weight: 700">Bia</th><td style="text-align: center">2</td><td style="text-align: center">4º 1º 2º</td><td style="text-align: right">25</td></tr><tr><td style="text-align: left">2</td><th scope="row" style="text-align: left; font-weight: 700">Duda</th><td style="text-align: center">2</td><td style="text-align: center">1º 3º 1º</td><td style="text-align: right">22</td></tr><tr><td style="text-align: left">3</td><th scope="row" style="text-align: left; font-weight: 700">Léo</th><td style="text-align: center">1</td><td style="text-align: center">3º 2º 4º</td><td style="text-align: right">19</td></tr><tr><td style="text-align: left; color: #FFD27F; font-weight: 700">4</td><th scope="row" style="text-align: left; font-weight: 700; color: #FFD27F; font-weight: 700">Você</th><td style="text-align: center; color: #FFD27F; font-weight: 700">0</td><td style="text-align: center; color: #FFD27F; font-weight: 700">6º 5º 5º</td><td style="text-align: right; color: #FFD27F; font-weight: 700">10</td></tr><tr><td style="text-align: left">5</td><th scope="row" style="text-align: left; font-weight: 700">Rafa</th><td style="text-align: center">0</td><td style="text-align: center">5º 4º 3º</td><td style="text-align: right">8</td></tr><tr><td style="text-align: left">6</td><th scope="row" style="text-align: left; font-weight: 700">Tiagão</th><td style="text-align: center">0</td><td style="text-align: center">2º 6º 6º</td><td style="text-align: right">6</td></tr></tbody></table><p style="margin: 16px 0 0; color: #C6CED8">Cada adversário que termina atrás de você vale 1 ponto. Vencer vale 3 a mais.</p></section>
+<aside style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<section style="border-radius: 20px; padding: 24px; background: #146269; display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Próxima partida</h2><p style="margin: 0; font-size: 20px; font-weight: 700">Terça, 29 de dezembro, às 21h</p><p aria-live="polite" style="margin: 0">{{ count }} de 6 confirmados. Não gasta fichas da carteira.</p><button type="button" aria-pressed="{{ going }}" onClick="{{ toggle }}" style="min-height: 54px; border: 0; border-radius: 12px; background: {{ bg }}; color: {{ ink }}; font: 700 17px 'Sofia Sans', sans-serif; cursor: pointer">{{ act }}</button></section>
+<section><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Vencedores</h2><ul style="list-style: none; margin: 10px 0 0; padding: 0"><li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 0"><span style="color: #C6CED8">15 dez</span><strong>Duda</strong></li><li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #2F3745"><span style="color: #C6CED8">8 dez</span><strong>Bia</strong></li><li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #2F3745"><span style="color: #C6CED8">1 dez</span><strong>Duda</strong></li><li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #2F3745"><span style="color: #C6CED8">24 nov</span><strong>Léo</strong></li><li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #2F3745"><span style="color: #C6CED8">17 nov</span><strong>Bia</strong></li></ul></section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"m": {"editor": null}, "$preview": {"width": 1280, "height": 740}}'>
+class Component extends DCLogic {
+  state = { going: false };
+  renderVals() { const x = this.props.m ? 'Mobile' : '';
+    const nav = { m: !!this.props.m, guest: false, balance: this.props.balance ?? 33950, home: 'Home' + x + '.dc.html', create: 'CreateTable' + x + '.dc.html', join: 'JoinTable' + x + '.dc.html', sng: 'SitAndGo' + x + '.dc.html', result: 'SitAndGoResult' + x + '.dc.html', league: 'League' + x + '.dc.html', wallet: 'Wallet' + x + '.dc.html', table: x ? 'TableMobile.dc.html' : 'Main.dc.html' };
+    const f = (n) => n.toLocaleString('pt-BR');
+    const g = this.state.going;
+    return { ...nav, going: g, count: g ? 5 : 4, act: g ? 'Presença confirmada' : 'Vou jogar', bg: g ? '#0A3B41' : '#FFB938', ink: g ? '#FFFFFF' : '#1D1503', toggle: () => this.setState({ going: !g }) };
+  }
+}
+</script>
+</body>
+</html>

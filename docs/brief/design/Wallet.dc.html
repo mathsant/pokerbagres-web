@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carteira</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+.pbt{border-collapse:separate;border-spacing:0;overflow:clip}.pbt th,.pbt td{padding:12px 10px;border-top:1px solid #2F3745;font-variant-numeric:tabular-nums}.pbt td{white-space:nowrap}.pbt thead th{border-top:0;padding-top:0;font-weight:600;color:#C6CED8}.pbt th:first-child,.pbt td:first-child{padding-left:0}.pbt th:last-child,.pbt td:last-child{padding-right:0}
+</style>
+</helmet>
+<div style="container-type: inline-size; min-height: 680px; background: radial-gradient(ellipse 70% 520px at 50% 0, #323A4A 0%, #1B202B 60%, #0E1118 100%); color: #EEF1F4; font: 17px/1.45 'Sofia Sans', sans-serif">
+<dc-import name="TopBar" on="" m="{{ m }}" balance="{{ balance }}" guest="{{ guest }}" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3.5cqw, 44px) clamp(16px, 4cqw, 48px) 48px">
+<div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: flex-start">
+<section style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; align-items: flex-end; gap: 22px"><dc-import name="ChipStack" amount="{{ 17600 }}" w="{{ 104 }}" hint-size="104px,130px"></dc-import><div><h1 style="margin: 0; font-size: 19px; font-weight: 600; color: #C6CED8">Suas fichas</h1><span aria-live="polite" style="display: block; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: clamp(60px, 7cqw, 92px); line-height: .95">{{ total }}</span></div></div>
+<div style="border-radius: 20px; padding: 24px; background: #146269; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Sua recarga chegou</h2><p style="margin: 0">São 15.000 fichas a cada 4 horas. Elas não acumulam.</p><button type="button" onClick="{{ collect }}" style="box-sizing: border-box; min-height: 58px; padding: 0 22px; border: 0; border-radius: 12px; background: #FFB938; color: #1D1503; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; width: 100%; font-size: 19px;">Coletar 15.000</button></div></sc-if>
+<sc-if value="{{ waiting }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Próxima recarga em 3h 59min</h2><div aria-hidden="true" style="height: 10px; border-radius: 5px; background: #0A3B41"><div style="width: 2%; height: 100%; border-radius: 5px; background: #FFB938"></div></div><p style="margin: 0">Mais 15.000 fichas às 17h30.</p></div></sc-if>
+</div>
+<p style="margin: 0; color: #C6CED8">Fichas são fictícias. Não podem ser compradas, vendidas, transferidas nem trocadas por prêmio.</p>
+<button type="button" style="box-sizing: border-box; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; align-self: flex-start;">Sair da conta</button>
+</section>
+<section style="flex: 1.5 1 340px; min-width: 0; background: #1B202B; border-radius: 20px; box-sizing: border-box; padding: 24px clamp(14px, 2cqw, 28px)"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Movimentos</h2><div style="height: 14px"></div><table class="pbt" aria-label="Movimentos da carteira" style="width: 100%"><thead><tr><th scope="col" style="width: 40%; text-align: left">O quê</th><th scope="col" style="width: 17%; text-align: left">Dia</th><th scope="col" style="width: 21%; text-align: right">Fichas</th><th scope="col" style="width: 22%; text-align: right">Saldo</th></tr></thead><tbody><tr><th scope="row" style="text-align: left; font-weight: 700">2º lugar no Sit &amp; Go</th><td style="text-align: left">22 dez</td><td style="text-align: right">+1.800</td><td style="text-align: right">33.950</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">Entrada no Sit &amp; Go</th><td style="text-align: left">22 dez</td><td style="text-align: right">−1.000</td><td style="text-align: right">32.150</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">Saída da Mesa das contas</th><td style="text-align: left">15 dez</td><td style="text-align: right">+7.350</td><td style="text-align: right">33.150</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">Compra na Mesa das contas</th><td style="text-align: left">15 dez</td><td style="text-align: right">−5.000</td><td style="text-align: right">25.800</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">Recarga</th><td style="text-align: left">15 dez</td><td style="text-align: right">+15.000</td><td style="text-align: right">30.800</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">2º lugar no Sit &amp; Go</th><td style="text-align: left">12 dez</td><td style="text-align: right">+1.800</td><td style="text-align: right">15.800</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">Entrada no Sit &amp; Go</th><td style="text-align: left">12 dez</td><td style="text-align: right">−1.000</td><td style="text-align: right">14.000</td></tr><tr><th scope="row" style="text-align: left; font-weight: 700">Boas-vindas</th><td style="text-align: left">12 dez</td><td style="text-align: right">+15.000</td><td style="text-align: right">15.000</td></tr></tbody></table></section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"m": {"editor": null}, "$preview": {"width": 1280, "height": 680}}'>
+class Component extends DCLogic {
+  state = { got: false };
+  renderVals() { const x = this.props.m ? 'Mobile' : '';
+    const nav = { m: !!this.props.m, guest: false, balance: this.props.balance ?? 33950, home: 'Home' + x + '.dc.html', create: 'CreateTable' + x + '.dc.html', join: 'JoinTable' + x + '.dc.html', sng: 'SitAndGo' + x + '.dc.html', result: 'SitAndGoResult' + x + '.dc.html', league: 'League' + x + '.dc.html', wallet: 'Wallet' + x + '.dc.html', table: x ? 'TableMobile.dc.html' : 'Main.dc.html' };
+    const f = (n) => n.toLocaleString('pt-BR');
+    const got = this.state.got, b = 33950 + (got ? 15000 : 0);
+    return { ...nav, balance: b, total: f(b), ready: !got, waiting: got, collect: () => this.setState({ got: true }) };
+  }
+}
+</script>
+</body>
+</html>

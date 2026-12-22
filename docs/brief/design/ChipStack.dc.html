@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pilha de fichas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<svg aria-hidden="true" width="{{ w }}" height="{{ h }}" viewBox="{{ box }}" style="display: block; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="3">
+<g transform="{{ c.at }}">
+<path d="M-36 0v8a36 22 0 0 0 72 0v-8z" fill="{{ c.dark }}"></path>
+<path d="M-28 13.8L-17 19.4v8L-28 21.8zM-5.5 21.7Q0 22.1 5.5 21.7v8Q0 30.1-5.5 29.7zM28 13.8L17 19.4v8L28 21.8z" fill="{{ c.spot }}"></path>
+<path d="M-36 8a36 22 0 0 0 72 0" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1"></path>
+<g transform="scale(.72 .44) translate(-50 -50)">
+<circle cx="50" cy="50" r="50" fill="{{ c.base }}"></circle>
+<circle cx="50" cy="50" r="42.5" fill="none" stroke="{{ c.spot }}" stroke-width="14" stroke-dasharray="19 25.506" stroke-dashoffset="-12.7"></circle>
+<circle cx="50" cy="50" r="35" fill="{{ c.base }}"></circle>
+<circle cx="50" cy="50" r="32" fill="none" stroke="{{ c.spot }}" stroke-width="2.4" stroke-dasharray="1.8 3.4"></circle>
+<circle cx="50" cy="50" r="28" fill="#F1F1F0" stroke="#000" stroke-opacity=".35"></circle>
+<circle cx="50" cy="50" r="23" fill="none" stroke="{{ c.base }}" stroke-width="3"></circle>
+<path d="M20 28A38 38 0 0 1 62 13" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"></path>
+</g>
+</g>
+</sc-for>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"amount":{"editor":"int","min":1,"max":20000,"default":675},"w":{"editor":"int","min":30,"max":160,"default":120},"$preview":{"width":120,"height":160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = [[5000, '#E3672A', '#1D3C52', '#A84312'], [1000, '#F0B92B', '#3A2A12', '#B5850F'], [500, '#6B3FA8', '#F0B6D2', '#472474'], [100, '#2A2F39', '#D9DEE6', '#12151B'], [25, '#1E8A5A', '#F3E3B0', '#115B39'], [5, '#C22F35', '#F6EBDD', '#841A20'], [1, '#E9E2D0', '#2F6F8F', '#B5AD98']];
+    let left = Number(this.props.amount ?? 675);
+    const picks = [];
+    P.forEach((p) => { while (left >= p[0] && picks.length < 12) { picks.push(p); left -= p[0]; } });
+    const n = Math.max(1, picks.length);
+    const jit = [0, 1.6, -1.2, 0.8, -1.7, 1.1];
+    const H = 24 + 8 * (n - 1) + 8 + 22 + 2;
+    const w = Number(this.props.w ?? 120);
+    return {
+      w, h: w * H / 80, box: '0 0 80 ' + H,
+      chips: picks.map((p, i) => ({ base: p[1], spot: p[2], dark: p[3], at: 'translate(' + (40 + jit[i % 6]) + ' ' + (24 + 8 * (n - 1 - i)) + ')' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

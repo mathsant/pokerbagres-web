@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Criar mesa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div style="container-type: inline-size; min-height: 860px; background: radial-gradient(ellipse 70% 520px at 50% 0, #323A4A 0%, #1B202B 60%, #0E1118 100%); color: #EEF1F4; font: 17px/1.45 'Sofia Sans', sans-serif">
+<dc-import name="TopBar" on="home" m="{{ m }}" balance="{{ balance }}" guest="{{ guest }}" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: clamp(20px, 3.5cqw, 44px) clamp(16px, 4cqw, 48px) 48px">
+<div style="display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: flex-start">
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: clamp(40px, 5.4cqw, 68px); line-height: .98; letter-spacing: -.015em; text-wrap: balance">Criar mesa</h1>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="tname" style="font-weight: 600">Nome da mesa</label><input id="tname" value="{{ name }}" onChange="{{ rename }}" maxlength="24" style="height: 52px; box-sizing: border-box; width: 100%; padding: 0 16px; border: 1.5px solid #5B6678; border-radius: 12px; background: #0E1118; color: #EEF1F4; font: 600 18px 'Sofia Sans', sans-serif"></div>
+<fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend style="padding: 0; margin-bottom: 8px; font-weight: 600">Quem pode entrar</legend><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ access }}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="min-height: 50px; padding: 4px 8px; border: 0; border-radius: 10px; background: {{ o.bg }}; color: {{ o.ink }}; font: 600 16px/1.15 'Sofia Sans', sans-serif; cursor: pointer">{{ o.t }}</button></sc-for></div></fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend style="padding: 0; margin-bottom: 8px; font-weight: 600">Blinds</legend><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ blinds }}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="min-height: 50px; padding: 4px 8px; border: 0; border-radius: 10px; background: {{ o.bg }}; color: {{ o.ink }}; font: 600 16px/1.15 'Sofia Sans', sans-serif; cursor: pointer">{{ o.t }}</button></sc-for></div><p style="margin: 8px 0 0; color: #C6CED8">Cada um começa com {{ stack }} fichas.</p></fieldset>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="seats" style="display: flex; justify-content: space-between; font-weight: 600"><span>Lugares</span><span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 26px; line-height: 1">{{ seatCount }}</span></label><input id="seats" type="range" min="2" max="6" value="{{ seatCount }}" onChange="{{ setSeats }}" style="width: 100%; height: 44px; margin: 0; accent-color: #FFB938"></div>
+<sc-if value="{{ botsOk }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-weight: 600">Bots para completar</span><div style="display: flex; align-items: center; gap: 14px"><button type="button" aria-label="Menos um bot" onClick="{{ less }}" style="box-sizing: border-box; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; width: 48px; padding: 0; font-size: 24px;">−</button><span aria-live="polite" style="min-width: 22px; text-align: center; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1">{{ bots }}</span><button type="button" aria-label="Mais um bot" onClick="{{ more }}" style="box-sizing: border-box; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; width: 48px; padding: 0; font-size: 24px;">+</button></div></div>
+<sc-if value="{{ hasBots }}" hint-placeholder-val="{{ true }}"><fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend style="padding: 0; margin-bottom: 8px; font-weight: 600">Nível dos bots</legend><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ levels }}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="min-height: 50px; padding: 4px 8px; border: 0; border-radius: 10px; background: {{ o.bg }}; color: {{ o.ink }}; font: 600 16px/1.15 'Sofia Sans', sans-serif; cursor: pointer">{{ o.t }}</button></sc-for></div></fieldset></sc-if></div></sc-if>
+<sc-if value="{{ noBots }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #C6CED8">Mesas só para contas usam as fichas da carteira e não aceitam bots.</p></sc-if>
+</div>
+<div style="flex: 1.15 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<dc-import name="MiniTable" seats="{{ preview }}" piles="{{ piles }}" hint-size="100%,400px"></dc-import>
+<sc-if value="{{ draft }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ create_ }}" style="box-sizing: border-box; min-height: 60px; padding: 0 22px; border: 0; border-radius: 12px; background: #FFB938; color: #1D1503; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; width: 100%; font-size: 19px;">Criar mesa</button></sc-if>
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><div style="background: #1B202B; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Mesa pronta. Chame o pessoal</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><output style="flex: 1 1 220px; min-width: 0; box-sizing: border-box; min-height: 52px; padding: 14px 16px; border-radius: 12px; background: #0E1118; overflow-wrap: anywhere">[SEU DOMÍNIO]/m/7K2Q</output><button type="button" onClick="{{ copy }}" style="box-sizing: border-box; min-height: 52px; padding: 0 22px; border: 0; border-radius: 12px; background: #EEF1F4; color: #14171E; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; ">{{ copyText }}</button></div><a href="{{ table }}" style="box-sizing: border-box; min-height: 56px; padding: 0 22px; border: 0; border-radius: 12px; background: #FFB938; color: #1D1503; font: 700 17px/1.2 'Sofia Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; ">Ir para a mesa</a></div></sc-if>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"m": {"editor": null}, "$preview": {"width": 1280, "height": 860}}'>
+class Component extends DCLogic {
+  state = { name: 'Mesa de terça', access: 0, blind: 1, seats: 6, bots: 2, level: 1, done: false, copied: false };
+  renderVals() { const x = this.props.m ? 'Mobile' : '';
+    const nav = { m: !!this.props.m, guest: false, balance: this.props.balance ?? 33950, home: 'Home' + x + '.dc.html', create: 'CreateTable' + x + '.dc.html', join: 'JoinTable' + x + '.dc.html', sng: 'SitAndGo' + x + '.dc.html', result: 'SitAndGoResult' + x + '.dc.html', league: 'League' + x + '.dc.html', wallet: 'Wallet' + x + '.dc.html', table: x ? 'TableMobile.dc.html' : 'Main.dc.html' };
+    const f = (n) => n.toLocaleString('pt-BR');
+    const s = this.state, set = (o) => () => this.setState({ ...o, done: false, copied: false });
+    const opt = (arr, key) => arr.map((t, i) => ({ t, on: s[key] === i, pick: set({ [key]: i }), bg: s[key] === i ? '#EEF1F4' : '#2C3341', ink: s[key] === i ? '#14171E' : '#EEF1F4' }));
+    const botsOk = s.access !== 2, bots = botsOk ? Math.min(s.bots, s.seats - 1) : 0, C = ['#7FC8F8', '#F2A3C0', '#B9A5F0', '#9FE0B0', '#F5C98B', '#F5A98B', '#A8D86E', '#8FD6D2'], T = ['T', 'D', 'P', 'L', 'C', 'S', 'T', 'P'];
+    return { ...nav, name: s.name, rename: (e) => this.setState({ name: e.target.value }), access: opt(['Só com o link', 'Qualquer pessoa', 'Só contas'], 'access'), blinds: opt(['10/20', '25/50', '50/100', '100/200'], 'blind'), levels: opt(['Fácil', 'Médio', 'Difícil'], 'level'),
+      stack: f([2000, 5000, 10000, 20000][s.blind]), seatCount: s.seats, setSeats: (e) => this.setState({ seats: Number(e.target.value), done: false }), botsOk, noBots: !botsOk, hasBots: bots > 0, bots,
+      less: set({ bots: Math.max(0, bots - 1) }), more: set({ bots: Math.min(s.seats - 1, bots + 1) }), draft: !s.done, done: s.done, create_: () => this.setState({ done: true }), copyText: s.copied ? 'Copiado' : 'Copiar link', copy: () => this.setState({ copied: true }),
+      piles: [], preview: Array.from({ length: s.seats }, (_, i) => i === 0 ? { t: 'M', c: '#FFB938', sub: 'você' } : i <= bots ? { t: T[i - 1], c: C[i - 1], sub: 'bot' } : null) };
+  }
+}
+</script>
+</body>
+</html>

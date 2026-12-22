@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<svg role="img" aria-label="{{ label }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 100 100" style="display: block; font-family: 'Sofia Sans Extra Condensed', sans-serif; filter: drop-shadow(0 5px 7px rgba(0,0,0,.45))">
+<defs>
+<radialGradient id="pbGloss" cx="34%" cy="22%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".42"></stop><stop offset=".45" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".34"></stop></radialGradient>
+<linearGradient id="pbInlay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#DCDDE0"></stop></linearGradient>
+</defs>
+<circle cx="50" cy="50" r="49" fill="{{ base }}"></circle>
+<circle cx="50" cy="50" r="42.5" fill="none" stroke="{{ spot }}" stroke-width="13" stroke-dasharray="19 25.506" stroke-dashoffset="9.5"></circle>
+<circle cx="50" cy="50" r="42.5" fill="none" stroke="{{ base }}" stroke-width="13" stroke-dasharray="5 39.506" stroke-dashoffset="2.5"></circle>
+<circle cx="50" cy="50" r="48.4" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="1.2"></circle>
+<circle cx="50" cy="50" r="35.8" fill="{{ base }}"></circle>
+<circle cx="50" cy="50" r="35.8" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"></circle>
+<circle cx="50" cy="50" r="32.4" fill="none" stroke="{{ spot }}" stroke-opacity=".85" stroke-width="2.6" stroke-dasharray="1.6 3.49"></circle>
+<circle cx="50" cy="50" r="29" fill="url(#pbInlay)"></circle>
+<circle cx="50" cy="50" r="29" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1"></circle>
+<circle cx="50" cy="50" r="26.4" fill="none" stroke="{{ base }}" stroke-width="1.1"></circle>
+<g fill="{{ ink }}" stroke="none"><path d="M40.5 35.5c3.2-4.4 10.4-4.4 14.6-.4l4.6-3.4v7.2l-4.6-3.1c-4.2 4-11.4 4-14.6-.3z"></path></g>
+<g fill="none" stroke="{{ ink }}" stroke-width="1" stroke-linecap="round"><path d="M41.4 36.6c-2 .6-3.4 2-3.9 4"></path><path d="M43 38c-1 1.2-1.6 2.4-1.6 4"></path></g>
+<text x="50" y="{{ ty }}" text-anchor="middle" font-size="{{ fs }}" font-weight="800" fill="{{ ink }}">{{ value }}</text>
+<circle cx="50" cy="50" r="49" fill="url(#pbGloss)"></circle>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"value":{"editor":"enum","options":["1","5","25","100","500","1000","5000"],"default":"100"},"size":{"editor":"int","min":24,"max":240,"default":160},"$preview":{"width":160,"height":160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      '1': ['#E9E2D0', '#2F6F8F', '#1F4A60'], '5': ['#C22F35', '#F6EBDD', '#8E1B22'], '25': ['#1E8A5A', '#F3E3B0', '#0F5B39'],
+      '100': ['#20242C', '#D9DEE6', '#20242C'], '500': ['#6B3FA8', '#F0B6D2', '#4B2580'], '1000': ['#F0B92B', '#3A2A12', '#5A3E08'], '5000': ['#E3672A', '#1D3C52', '#8F3407']
+    };
+    const v = String(this.props.value ?? '100');
+    const c = P[v] || P['100'];
+    const fs = v.length < 3 ? 30 : v.length === 3 ? 27 : 23;
+    return { value: v, label: 'Ficha de ' + v, size: this.props.size ?? 160, base: c[0], spot: c[1], ink: c[2], fs, ty: 53 + fs * 0.33 };
+  }
+}
+</script>
+</body>
+</html>

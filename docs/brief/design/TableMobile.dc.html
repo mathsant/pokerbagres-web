@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa no celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>body{margin:0;background:#0E1118}a{color:#FFB938}a:hover{color:#FFD07A}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(ellipse 360px 420px at 50% 38%, #2A303D 0%, #171B25 60%, #0E1118 100%); color: #EEF1F4; font-family: 'Sofia Sans', sans-serif; font-size: 15px">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 60px; box-sizing: border-box; padding: 0 8px 0 18px; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 16px; font-weight: 700">Mesa de terça</h1><span style="font-size: 14px; color: #AEB8C4">Blinds 25/50</span></div>
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #2C3341; color: #EEF1F4; font: 600 15px 'Sofia Sans', sans-serif">Convidar</button>
+</div>
+
+<sc-for list="{{ chairs }}" as="h" hint-placeholder-count="5">
+<div aria-hidden="true" style="position: absolute; left: {{ h.x }}px; top: {{ h.y }}px; width: 84px; height: 104px; box-sizing: border-box; padding: 6px; border-radius: 28px 28px 12px 12px; background: linear-gradient(180deg, #4B5263 0%, #20242F 70%); transform: rotate({{ h.r }}deg)"><div style="width: 100%; height: 100%; border-radius: 22px 22px 8px 8px; background: linear-gradient(180deg, #2B303C, #151821 80%)"></div></div>
+</sc-for>
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; perspective: 900px; perspective-origin: 195px 330px">
+<div style="position: absolute; left: 15px; top: 30px; width: 360px; height: 600px; transform-style: preserve-3d; transform: rotateX(42deg)">
+<div style="position: absolute; inset: 0; border-radius: 160px; background: #0B0506; transform: translateZ(-18px)"></div>
+<div style="position: absolute; inset: 0; border-radius: 160px; background: #140A0B; transform: translateZ(-14px)"></div>
+<div style="position: absolute; inset: 0; border-radius: 160px; background: #1C0D10; transform: translateZ(-10px)"></div>
+<div style="position: absolute; inset: 0; border-radius: 160px; background: #2A1417; transform: translateZ(-5px)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; border-radius: 160px; background: linear-gradient(180deg, #6A373B 0%, #4A2529 30%, #371A1E 70%, #5A2E32 100%); box-shadow: inset 0 0 0 2px rgba(255,220,200,.16)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 18px; border-radius: 142px; background: radial-gradient(ellipse at 50% 44%, #23898C 0%, #146269 45%, #0A3B41 100%); box-shadow: inset 0 0 0 3px #0A2C31, inset 0 14px 30px rgba(0,0,0,.5)"></div>
+<div style="position: absolute; left: 28px; top: 262px; display: flex; gap: 6px">
+<dc-import name="PlayingCard" rank="K" suit="d" w="{{ 56 }}" hint-size="56px,78px"></dc-import>
+<dc-import name="PlayingCard" rank="7" suit="c" w="{{ 56 }}" hint-size="56px,78px"></dc-import>
+<dc-import name="PlayingCard" rank="2" suit="s" w="{{ 56 }}" hint-size="56px,78px"></dc-import>
+<div aria-hidden="true" style="width: 56px; height: 78px; border-radius: 5px; box-shadow: inset 0 0 0 2px rgba(214,240,238,.22)"></div>
+<div aria-hidden="true" style="width: 56px; height: 78px; border-radius: 5px; box-shadow: inset 0 0 0 2px rgba(214,240,238,.22)"></div>
+</div>
+</div>
+</div>
+
+<button type="button" style="position: absolute; left: 286px; top: 392px; width: 96px; height: 48px; padding: 0; border: 0; border-radius: 14px; background: rgba(27,32,43,.9); box-shadow: inset 0 0 0 1.5px #5B6678; color: #EEF1F4; font: 600 14px 'Sofia Sans', sans-serif">Pôr bot</button>
+<sc-for list="{{ seats }}" as="s" hint-placeholder-count="5">
+<div style="position: absolute; left: {{ s.x }}px; top: {{ s.y }}px; width: 96px">
+<sc-if value="{{ s.cards }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 12px; top: -34px; display: flex; gap: 2px">
+<dc-import name="PlayingCard" up="{{ false }}" w="{{ 35 }}" hint-size="35px,49px"></dc-import>
+<dc-import name="PlayingCard" up="{{ false }}" w="{{ 35 }}" hint-size="35px,49px"></dc-import>
+</div></sc-if>
+<div style="position: relative; height: 48px; border-radius: 14px; background: #1B202B; box-shadow: 0 6px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px #3A4352; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<span style="font-size: 14px; font-weight: 600; line-height: 1.15; color: #D5DBE3; display: flex; align-items: center; gap: 4px">{{ s.name }}<sc-if value="{{ s.bot }}" hint-placeholder-val="{{ false }}"><span style="padding: 1px 4px; border-radius: 4px; background: #3A4352; color: #E3E8EE; font-size: 12px; font-weight: 700; line-height: 1.15">bot</span></sc-if></span>
+<span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 21px; line-height: 1; color: {{ s.ink }}">{{ s.stack }}</span>
+</div>
+</div>
+</sc-for>
+
+<div style="position: absolute; left: 80px; top: 196px; width: 190px; height: 76px; display: flex; align-items: flex-end; justify-content: center; gap: 10px">
+<dc-import name="ChipStack" amount="{{ 375 }}" w="{{ 44 }}" hint-size="44px,54px"></dc-import>
+<div style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600; color: #D3E8E7">Pote</span><span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 34px; line-height: .95">575</span></div>
+</div>
+<div style="position: absolute; left: 278px; top: 258px; display: flex; align-items: flex-end; gap: 6px">
+<dc-import name="ChipStack" amount="{{ 200 }}" w="{{ 36 }}" hint-size="36px,30px"></dc-import>
+<span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 22px">200</span>
+</div>
+
+<div style="position: absolute; left: 100px; top: 480px; width: 190px; height: 134px">
+<div style="position: absolute; left: 0; top: 0; transform: rotate(-5deg)"><dc-import name="PlayingCard" rank="K" suit="s" w="{{ 94 }}" hint-size="94px,132px"></dc-import></div>
+<div style="position: absolute; left: 95px; top: 0; transform: rotate(5deg)"><dc-import name="PlayingCard" rank="7" suit="h" w="{{ 94 }}" hint-size="94px,132px"></dc-import></div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 632px; display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; overflow: hidden; height: 56px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; background: #1B202B; box-shadow: inset 0 0 0 2.5px #FFB938; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column"><span style="font-size: 16px; font-weight: 700">Sua vez</span><span style="font-size: 14px; color: #C6CED8">Dois pares, reis e setes</span></div>
+<span style="font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 30px">4.850</span>
+<div aria-hidden="true" style="position: absolute; left: 16px; bottom: 4px; width: 210px; height: 3px; border-radius: 2px; background: #FFB938"></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button style="height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: #2C3341; color: #EEF1F4; font: 600 15px 'Sofia Sans', sans-serif; white-space: nowrap">Meio pote</button>
+<button style="height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: #2C3341; color: #EEF1F4; font: 600 15px 'Sofia Sans', sans-serif">Pote</button>
+<input type="range" aria-label="Valor do aumento" min="400" max="4850" step="25" value="{{ raise }}" onChange="{{ slide }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #FFB938">
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button style="height: 60px; border: 0; border-radius: 14px; background: #3A4352; color: #FFFFFF; font: 700 17px 'Sofia Sans', sans-serif">Desistir</button>
+<button style="height: 60px; border: 0; border-radius: 14px; background: #EEF1F4; color: #14171E; font: 700 17px 'Sofia Sans', sans-serif">Pagar 200</button>
+<button style="height: 60px; border: 0; border-radius: 14px; background: #FFB938; color: #1D1503; font: 700 16px/1.15 'Sofia Sans', sans-serif">Aumentar para {{ raiseText }}</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { raise: 600 };
+  renderVals() {
+    const out = '#AEB8C4';
+    return {
+      raise: this.state.raise, raiseText: this.state.raise.toLocaleString('pt-BR'),
+      slide: (e) => this.setState({ raise: Number(e.target.value) }),
+      chairs: [{ x: 153, y: 72, r: 0 }, { x: 4, y: 128, r: -12 }, { x: 302, y: 128, r: 12 }, { x: -26, y: 316, r: -8 }, { x: 332, y: 316, r: 8 }],
+      seats: [
+        { name: 'Pintado', bot: true, stack: '7.100', x: 147, y: 122, ink: out, cards: false },
+        { name: 'Bia', stack: '3.950', x: 8, y: 200, ink: out, cards: false },
+        { name: 'Duda', stack: '5.850', x: 286, y: 200, ink: '#FFFFFF', cards: true },
+        { name: 'Rafa', stack: '4.975', x: 8, y: 392, ink: out, cards: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

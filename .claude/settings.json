@@ -11,7 +11,7 @@
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
-    "stripe@claude-plugins-official": true,
+    "stripe@claude-plugins-official": false,
     "council@council-of-high-intelligence": true,
     "pm-product-discovery@pm-skills": true,
     "pm-product-strategy@pm-skills": true,
