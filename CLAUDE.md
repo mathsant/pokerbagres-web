@@ -129,10 +129,36 @@ O autor está aprofundando Go. Ao entregar uma mudança, explique em poucas linh
 
 ## Comandos úteis
 
-Ainda não há código. O `/localdev` define como subir o ambiente. Atualize esta seção na primeira entrega, só com comandos que já funcionem.
+Ainda não há servidor nem front: o `/localdev` define como subir o ambiente quando houver.
 
 ```bash
-node docs/brief/reference/engine.test.js   # confere o motor de referência do protótipo
+go test -race ./...                                   # tudo, como o CI
+go test ./internal/poker -run Conservation -v         # 100 mil mãos aleatórias
+go test ./internal/poker -run Reference -v            # 1.000 mãos contra engine.js
+go test -short ./internal/poker                       # rápido: conservação com 5 mil mãos
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...   # lint, como o CI
+node docs/brief/reference/engine.test.js              # confere o motor de referência do protótipo
+node internal/poker/testdata/gen_reference_hands.js > internal/poker/testdata/reference_hands.json   # regera o oráculo (determinístico)
 ```
 
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
+
+<!-- SDD:AUTO-GERADO:INICIO -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/001-poker-engine/plan.md. -->
+<!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
+
+## Stack ativa (feature: feat/poker-engine)
+
+
+
+**Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`)
+**Dependências principais**: só biblioteca padrão; ferramentas: golangci-lint v2.16.0 + gofumpt v0.12.0; Node 26 só para gerar o arquivo de conferência
+**Armazenamento**: N/A
+**Testes**: `go test -race ./...`, testes em tabela; conferência com `docs/brief/reference/engine.js` por JSON commitado
+**Plataforma-alvo**: servidor Linux (pacote usado pelo binário `cmd/server` a partir da entrega 2)
+**Tipo de projeto**: web (backend Go + SPA), nesta entrega só o pacote Go
+**Metas de performance**: 100 mil mãos aleatórias no teste em poucos segundos (sem `-race`); sem meta de produção
+**Restrições**: `internal/poker` sem rede, banco, relógio, log, acaso ou `os`; fichas `int64`; nenhuma carta em erro
+**Escala/escopo**: 1 pacote, ~11 tipos públicos, 2 a 9 jogadores por mão
+
+<!-- SDD:AUTO-GERADO:FIM -->
