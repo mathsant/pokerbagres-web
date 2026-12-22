@@ -1,0 +1,78 @@
+.bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size button {
+  min-height: var(--touch-min);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.size input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.acts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.acts button {
+  height: 72px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  font-size: 19px;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.fold {
+  background: var(--color-surface-strong);
+  color: var(--color-white);
+}
+
+.call {
+  background: var(--color-text);
+  color: var(--color-ink-on-light);
+}
+
+.raise {
+  background: var(--color-accent);
+  color: var(--color-ink-on-accent);
+}
+
+:global(.mob) .bar {
+  gap: 8px;
+}
+
+:global(.mob) .acts {
+  gap: 8px;
+}
+
+:global(.mob) .acts button {
+  height: 60px;
+  font-size: 17px;
+}

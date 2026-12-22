@@ -1,0 +1,251 @@
+/*
+ * PokerBagres: design tokens
+ *
+ * Source: Claude Design export (.dc.html files) in design/assets/, imported 2026-12-22.
+ * Values copied from the inline CSS of the artboards, not inferred from images.
+ *
+ * Reference file only. The app consumes a copy at web/src/shared/styles/tokens.css
+ * (see design/design-system.md, section "Tokens em código").
+ */
+
+:root {
+  /* ---------- Fonts ---------- */
+  --font-body: 'Sofia Sans', sans-serif; /* 400, 600, 700 */
+  --font-display: 'Sofia Sans Extra Condensed', sans-serif; /* 600, 800 */
+
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 800; /* display font only */
+
+  /* ---------- Type scale (px) ---------- */
+  --text-xs: 13px; /* bot badge */
+  --text-sm: 14px; /* mobile seat name, secondary line */
+  --text-md: 15px; /* small buttons, pot label */
+  --text-base: 16px; /* table body, top bar buttons */
+  --text-lg: 17px; /* page body, buttons */
+  --text-xl: 19px; /* lead paragraph, big action buttons */
+  --text-2xl: 21px; /* table message */
+
+  --display-sm: 25px; /* stack in seat */
+  --display-md: 30px; /* own stack, counters */
+  --display-lg: 32px; /* h2 / brand in top bar */
+  --display-xl: 44px; /* pot total (desktop) */
+  --display-h1: clamp(40px, 5.4cqw, 68px); /* page title */
+  --display-hero: clamp(60px, 7cqw, 92px); /* wallet balance */
+
+  --leading-body: 1.45;
+  --leading-tight: 1.05;
+  --leading-display: 0.98;
+  --tracking-display: -0.015em;
+
+  /* ---------- Colors: base / surfaces ---------- */
+  --color-bg: #0e1118; /* page background, inputs */
+  --color-surface: #1b202b; /* panels, seats */
+  --color-surface-raised: #2c3341; /* secondary buttons, unselected segment */
+  --color-surface-strong: #3a4352; /* fold button, seat ring, bot badge, "in queue" */
+  --color-divider: #2f3745; /* row separators, table borders */
+  --color-border: #5b6678; /* input border, ghost button ring */
+  --color-dot-empty: #465063; /* empty seat dot */
+  --color-seat-empty-line: #8a95a6;
+
+  /* ---------- Colors: text ---------- */
+  --color-text: #eef1f4; /* default text, light button bg */
+  --color-text-muted: #c6ced8; /* secondary paragraphs, table header */
+  --color-text-soft: #d5dbe3; /* seat names, nav links */
+  --color-text-subtle: #aeb8c4; /* blinds in table header, folded stack */
+  --color-text-log: #b9c2ce; /* hand log */
+  --color-text-badge: #e3e8ee;
+  --color-ink-on-light: #14171e; /* text on --color-text background */
+  --color-ink-on-avatar: #10131a;
+  --color-white: #ffffff;
+
+  /* ---------- Colors: accent ---------- */
+  --color-accent: #ffb938; /* primary button, focus ring, slider, turn ring */
+  --color-accent-hover: #ffd07a; /* link hover */
+  --color-ink-on-accent: #1d1503;
+  --color-highlight: #ffd27f; /* "you" row in tables */
+  --color-message: #ffe0a3; /* table announcement */
+
+  /* ---------- Colors: felt and table ---------- */
+  --color-felt-light: #23898c;
+  --color-felt: #146269; /* also highlight panels (League, Wallet) */
+  --color-felt-dark: #0a3b41;
+  --color-felt-edge: #0a2c31;
+  --color-felt-line: rgba(214, 240, 238, 0.24);
+  --color-felt-label: #d3e8e7; /* "Pote" label */
+
+  --color-rail-1: #6a373b;
+  --color-rail-2: #4a2529;
+  --color-rail-3: #371a1e;
+  --color-rail-4: #5a2e32;
+  --color-table-base: #0b0506;
+
+  --color-chair-light: #4b5263;
+  --color-chair-dark: #20242f;
+  --color-chair-seat-light: #2b303c;
+  --color-chair-seat-dark: #151821;
+
+  /* ---------- Colors: player avatars (in seat order) ---------- */
+  --color-avatar-me: #ffb938;
+  --color-avatar-1: #7fc8f8;
+  --color-avatar-2: #f2a3c0;
+  --color-avatar-3: #b9a5f0;
+  --color-avatar-4: #9fe0b0;
+  --color-avatar-5: #f5c98b;
+  --color-avatar-6: #f5a98b;
+  --color-avatar-7: #a8d86e;
+  --color-avatar-8: #8fd6d2;
+
+  /* ---------- Colors: playing cards ---------- */
+  --card-face: linear-gradient(150deg, #ffffff 0%, #f4f4f2 60%, #e2e3e4 100%);
+  --card-red: #c4202f; /* hearts, diamonds */
+  --card-black: #1a1d24; /* spades, clubs */
+  --card-back: #7e1a2b;
+  --card-back-pattern: #e98c7b;
+  --card-back-line: #f3d9c9;
+  --card-back-center: #5c0f1e;
+  --card-back-border: #f4f4f2;
+  --card-ratio: 1.4; /* height = width * 1.4 */
+
+  /* ---------- Colors: chips (base / spot / ink) ---------- */
+  --chip-1-base: #e9e2d0;
+  --chip-1-spot: #2f6f8f;
+  --chip-1-ink: #1f4a60;
+  --chip-1-edge: #b5ad98;
+  --chip-5-base: #c22f35;
+  --chip-5-spot: #f6ebdd;
+  --chip-5-ink: #8e1b22;
+  --chip-5-edge: #841a20;
+  --chip-25-base: #1e8a5a;
+  --chip-25-spot: #f3e3b0;
+  --chip-25-ink: #0f5b39;
+  --chip-25-edge: #115b39;
+  --chip-100-base: #20242c;
+  --chip-100-spot: #d9dee6;
+  --chip-100-ink: #20242c;
+  --chip-100-edge: #12151b;
+  --chip-500-base: #6b3fa8;
+  --chip-500-spot: #f0b6d2;
+  --chip-500-ink: #4b2580;
+  --chip-500-edge: #472474;
+  --chip-1000-base: #f0b92b;
+  --chip-1000-spot: #3a2a12;
+  --chip-1000-ink: #5a3e08;
+  --chip-1000-edge: #b5850f;
+  --chip-5000-base: #e3672a;
+  --chip-5000-spot: #1d3c52;
+  --chip-5000-ink: #8f3407;
+  --chip-5000-edge: #a84312;
+  --chip-100-stack-base: #2a2f39; /* ChipStack uses a lighter 100 than Chip; see design-system.md */
+
+  /* ---------- Dealer button ---------- */
+  --dealer-face: linear-gradient(150deg, #ffffff, #cfd3d8);
+  --dealer-ink: #1a1d24;
+  --dealer-edge: #9ba1a9;
+
+  /* ---------- Backgrounds ---------- */
+  --bg-page: radial-gradient(ellipse 70% 520px at 50% 0, #323a4a 0%, #1b202b 60%, #0e1118 100%);
+  --bg-table-desktop: radial-gradient(
+    ellipse 760px 420px at 50% 24%,
+    #343c4c 0%,
+    #1c212d 52%,
+    #0e1118 100%
+  );
+  --bg-table-mobile: radial-gradient(
+    ellipse 360px 420px at 50% 38%,
+    #2a303d 0%,
+    #171b25 60%,
+    #0e1118 100%
+  );
+  --bg-felt: radial-gradient(ellipse at 50% 44%, #23898c 0%, #146269 45%, #0a3b41 100%);
+  --bg-rail: linear-gradient(180deg, #6a373b 0%, #4a2529 30%, #371a1e 70%, #5a2e32 100%);
+  --bg-chair: linear-gradient(180deg, #4b5263 0%, #20242f 70%);
+
+  /* ---------- Spacing (px values used in the design) ---------- */
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 14px;
+  --space-7: 16px;
+  --space-8: 20px;
+  --space-9: 24px;
+  --space-10: 28px;
+  --space-11: 32px;
+  --space-12: 44px;
+  --space-13: 48px;
+  --space-14: 56px;
+
+  /* ---------- Layout ---------- */
+  --container-max: 1240px;
+  --page-pad-x: clamp(16px, 4cqw, 48px);
+  --page-pad-top: clamp(20px, 3.5cqw, 44px);
+  --page-pad-bottom: 48px;
+  --touch-min: 44px;
+
+  /* ---------- Radii ---------- */
+  --radius-xs: 5px; /* bot badge, empty board slot (mobile) */
+  --radius-sm: 10px; /* small buttons, segmented options */
+  --radius-md: 12px; /* buttons, inputs */
+  --radius-lg: 14px; /* big action buttons, mobile seat */
+  --radius-xl: 16px; /* podium top, mobile own-seat bar */
+  --radius-2xl: 20px; /* panels */
+  --radius-pill: 9999px; /* seats (desktop), avatars, dots */
+  --radius-card: 0.8em; /* playing card, relative to its font-size (= width / 10) */
+
+  /* ---------- Shadows ---------- */
+  --shadow-seat: 0 10px 22px rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px #3a4352;
+  --shadow-seat-me: 0 12px 26px rgba(0, 0, 0, 0.55);
+  --shadow-seat-mobile: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px #3a4352;
+  --shadow-card: 0 0.5em 1.1em rgba(0, 0, 0, 0.45);
+  --shadow-card-glow: 0 0 0 0.3em #ffb938, 0 1em 2em rgba(0, 0, 0, 0.5);
+  --shadow-chip: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.45));
+  --shadow-stack: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.5));
+  --shadow-dealer: 0 5px 0 #9ba1a9, 0 12px 12px rgba(0, 0, 0, 0.5);
+  --shadow-text-message: 0 2px 6px rgba(0, 0, 0, 0.6);
+  --ring-turn: inset 0 0 0 2.5px #ffb938;
+  --ring-ghost: inset 0 0 0 1.5px #5b6678;
+
+  /* ---------- Focus ---------- */
+  --focus-ring: 3px solid #ffb938;
+  --focus-offset: 3px;
+
+  /* ---------- Motion ---------- */
+  /* Values from docs/brief/reference/prototype.html (see design-system.md, "Movimento"). */
+  --ease-out-snap: cubic-bezier(0.2, 0.8, 0.2, 1); /* default: bet, deal, board card */
+  --ease-flip: cubic-bezier(0.3, 0.7, 0.2, 1); /* card flip */
+  --ease-pot: cubic-bezier(0.5, 0, 0.2, 1); /* pot to winner */
+  --dur-bet: 0.3s;
+  --dur-sweep: 0.4s; /* bets collected into the pot, ease-in */
+  --dur-deal: 0.42s;
+  --dur-deal-step: 0.11s; /* between one dealt card and the next */
+  --dur-board-card: 0.62s;
+  --dur-board-flip-step: 0.12s;
+  --dur-flip: 0.5s;
+  --dur-fold: 0.3s; /* ease-in */
+  --dur-showdown-grow: 0.35s; /* ease-out */
+  --dur-showdown-step: 0.26s; /* between revealed players */
+  --dur-pot: 0.8s;
+  --dur-dealer-move: 0.6s;
+  --dur-turn-clock: 20s; /* visual only; the server owns the real timer */
+}
+
+/* Removes movement only. Pauses between steps and the turn clock stay. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-bet: 0s;
+    --dur-sweep: 0s;
+    --dur-deal: 0s;
+    --dur-deal-step: 0s;
+    --dur-board-card: 0s;
+    --dur-board-flip-step: 0s;
+    --dur-flip: 0s;
+    --dur-fold: 0s;
+    --dur-showdown-grow: 0s;
+    --dur-showdown-step: 0s;
+    --dur-pot: 0s;
+    --dur-dealer-move: 0s;
+  }
+}

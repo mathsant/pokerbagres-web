@@ -1,0 +1,121 @@
+package table
+
+import (
+	"slices"
+	"time"
+
+	"github.com/mathsant/pokerbagres-web/internal/poker"
+)
+
+// ActionClock is the clock of the player to act (RF-018): TurnTime first,
+// then the reserve, which is full at the start of every hand.
+type ActionClock struct {
+	seat         int
+	turnSeq      int64
+	turnEndsAt   time.Time
+	reserveStart time.Time
+	reserveLeft  map[int]time.Duration
+	reserveFull  time.Duration
+	usingReserve bool
+	timer        *time.Timer
+}
+
+func newActionClock(reserve time.Duration) *ActionClock {
+	return &ActionClock{seat: -1, reserveLeft: map[int]time.Duration{}, reserveFull: reserve}
+}
+
+func (c *ActionClock) reserve(seat int) time.Duration {
+	if r, ok := c.reserveLeft[seat]; ok {
+		return r
+	}
+	return c.reserveFull
+}
+
+// stop ends the current turn, keeping what is left of the reserve.
+func (c *ActionClock) stop() {
+	if c == nil || c.seat < 0 {
+		return
+	}
+	if c.timer != nil {
+		c.timer.Stop()
+		c.timer = nil
+	}
+	if c.usingReserve {
+		c.reserveLeft[c.seat] = max(0, c.reserve(c.seat)-time.Since(c.reserveStart))
+	}
+	c.seat, c.usingReserve = -1, false
+}
+
+// remaining returns what is left of the turn and of the reserve now.
+func (c *ActionClock) remaining() (turn, reserve time.Duration) {
+	reserve = c.reserve(c.seat)
+	if c.usingReserve {
+		return 0, max(0, reserve-time.Since(c.reserveStart))
+	}
+	return max(0, time.Until(c.turnEndsAt)), reserve
+}
+
+// startTurn starts the clock of the player to act. A player who asked to
+// leave folds at once, without waiting for the clock (RF-031).
+func (t *Table) startTurn() {
+	l, ok := t.hand.Legal()
+	if !ok {
+		return
+	}
+	c := t.clock
+	c.turnSeq++
+	c.seat = l.Seat
+	c.turnEndsAt = time.Now().Add(t.rules.TurnTime)
+	if p := t.seats[l.Seat]; p != nil && p.leaveAfterHand {
+		seq := c.turnSeq
+		t.post(func() { // after this change is published
+			if t.clock == c && c.turnSeq == seq {
+				t.autoAct(poker.Action{Type: poker.Fold})
+			}
+		})
+		return
+	}
+	seq := c.turnSeq
+	c.timer = t.afterFunc(t.rules.TurnTime, func() { t.onTurnTimer(c, seq) })
+}
+
+// onTurnTimer moves the turn to the reserve. It is not a visible change: the
+// view already carries both durations.
+func (t *Table) onTurnTimer(c *ActionClock, seq int64) {
+	if t.clock != c || c.turnSeq != seq || c.seat < 0 {
+		return
+	}
+	c.usingReserve = true
+	c.reserveStart = time.Now()
+	c.timer = t.afterFunc(c.reserve(c.seat), func() { t.onReserveTimer(c, seq) })
+}
+
+// onReserveTimer acts for the player whose time ran out: check if allowed,
+// otherwise fold (RF-019).
+func (t *Table) onReserveTimer(c *ActionClock, seq int64) {
+	if t.clock != c || c.turnSeq != seq || c.seat < 0 {
+		return
+	}
+	if p := t.seats[c.seat]; p != nil {
+		t.handStats.timedOut[p.Guest] = true
+	}
+	a := poker.Action{Type: poker.Fold}
+	if l, ok := t.hand.Legal(); ok && slices.Contains(l.Types, poker.Check) {
+		a.Type = poker.Check
+	}
+	t.log.Info("time ran out", "hand_seq", t.handSeq, "seat", c.seat, "action_type", string(a.Type))
+	t.autoAct(a)
+}
+
+// autoAct applies an action for the player to act, chosen by the table.
+func (t *Table) autoAct(a poker.Action) {
+	l, ok := t.hand.Legal()
+	if !ok {
+		return
+	}
+	if err := t.hand.Apply(l.Seat, a); err != nil {
+		t.log.Error("automatic action", "hand_seq", t.handSeq, "seat", l.Seat, "action_type", string(a.Type), "error", err)
+		return
+	}
+	t.afterAction()
+}

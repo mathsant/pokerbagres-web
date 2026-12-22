@@ -1,0 +1,8 @@
+.columns {
+  align-items: start;
+}
+
+.error {
+  color: var(--color-message);
+  font-weight: var(--weight-semibold);
+}

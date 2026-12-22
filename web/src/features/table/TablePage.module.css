@@ -1,0 +1,254 @@
+.page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg-table-desktop);
+  color: var(--color-text);
+}
+
+.page:global(.mob) {
+  background: var(--bg-table-mobile);
+}
+
+.connecting {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-soft);
+}
+
+/* Top bar */
+.top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  z-index: 20;
+}
+
+.brand,
+.brand:hover {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blinds {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.reconnecting {
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--color-surface-strong);
+  color: var(--color-message);
+  font-weight: var(--weight-bold);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.nav {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.nav button,
+.menu button {
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav .ghost {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-border);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.page:global(.mob) .top {
+  height: 60px;
+  padding: 0 12px 0 16px;
+  gap: 10px;
+}
+
+.page:global(.mob) .name {
+  font-weight: var(--weight-bold);
+}
+
+.page:global(.mob) .blinds {
+  font-size: 14px;
+}
+
+.menu {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Table */
+.stage {
+  position: absolute;
+  inset: 64px 0 0 0;
+}
+
+.page:global(.mob) .stage {
+  inset: 60px 0 0 0;
+}
+
+.zone {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.hand {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+
+.bet {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 4;
+  transform: translateY(-100%);
+}
+
+.betAmount {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 26px;
+  line-height: 1.3;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.page:global(.mob) .bet {
+  gap: 4px;
+}
+
+.page:global(.mob) .betAmount {
+  font-size: 21px;
+}
+
+.message {
+  position: absolute;
+  transform: translateX(-50%);
+  text-align: center;
+  font-weight: var(--weight-bold);
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--color-message);
+  text-shadow: var(--shadow-text-message);
+  z-index: 6;
+}
+
+.page:global(.mob) .message {
+  font-size: 17px;
+}
+
+.myCards {
+  position: absolute;
+  display: flex;
+  z-index: 7;
+}
+
+.tiltLeft {
+  transform: rotate(-5deg);
+}
+
+.tiltRight {
+  transform: rotate(5deg);
+}
+
+.myBarDesk {
+  position: absolute;
+  left: 600px;
+  top: 726px;
+  width: 240px;
+  z-index: 8;
+}
+
+/* Bottom */
+.log {
+  position: absolute;
+  left: 28px;
+  bottom: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-log);
+  font-size: 16px;
+  line-height: 1.5;
+  z-index: 15;
+}
+
+.hud {
+  position: absolute;
+  right: 28px;
+  bottom: 20px;
+  width: 456px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 15;
+}
+
+.page:global(.mob) .hud {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: 100%;
+  max-width: 520px;
+  padding: 0 12px 12px;
+  gap: 10px;
+}
+
+.rejected {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-message);
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-height: 520px) {
+  .hud {
+    right: 12px;
+    bottom: 12px;
+    width: 220px;
+  }
+
+  .log {
+    display: none;
+  }
+}

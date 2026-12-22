@@ -1,0 +1,83 @@
+import type { PlayerStatus, RejectReason, Seat } from '../../generated/messages'
+import { formatChips } from '../../shared/format'
+
+/**
+ * Tag above a seat for its last action, or null. "hot" tags are amber.
+ * Fold and all-in stay until the end of the hand; the others only while
+ * their street lasts (design/screens/table.md, "Rótulo da última ação").
+ */
+export function lastActionTag(
+  seat: Seat,
+  thisStreet: boolean,
+): { text: string; hot: boolean } | null {
+  const amount = formatChips(seat.streetBet)
+  if (!thisStreet && seat.lastAction !== 'fold' && seat.lastAction !== 'all_in') return null
+  switch (seat.lastAction) {
+    case 'fold':
+      return { text: 'Desistiu', hot: false }
+    case 'check':
+      return { text: 'Passou', hot: false }
+    case 'call':
+      return { text: `Pagou ${amount}`, hot: false }
+    case 'bet':
+      return { text: `Apostou ${amount}`, hot: true }
+    case 'raise':
+      return { text: `Aumentou para ${amount}`, hot: true }
+    case 'all_in':
+      return { text: 'All-in', hot: true }
+    default:
+      return null
+  }
+}
+
+/** A line of the hand log ("Duda aumentou para 150"). */
+export function historyLine(name: string, type: string, amount: number): string {
+  const v = formatChips(amount)
+  switch (type) {
+    case 'post_small_blind':
+      return `${name} pôs o small blind de ${v}`
+    case 'post_big_blind':
+      return `${name} pôs o big blind de ${v}`
+    case 'fold':
+      return `${name} desistiu`
+    case 'check':
+      return `${name} passou`
+    case 'call':
+      return `${name} pagou ${v}`
+    case 'bet':
+      return `${name} apostou ${v}`
+    case 'raise':
+      return `${name} aumentou para ${v}`
+    case 'all_in':
+      return `${name} foi all-in com ${v}`
+    default:
+      return name
+  }
+}
+
+const REASONS: Record<RejectReason, string> = {
+  stale: 'A mesa mudou antes da sua jogada. Veja e jogue de novo.',
+  not_your_turn: 'Não é a sua vez.',
+  action_not_allowed: 'Essa jogada não vale agora.',
+  amount_too_low: 'Valor abaixo do mínimo.',
+  amount_too_high: 'Valor acima do que você tem.',
+  not_host: 'Só quem criou a mesa pode fazer isso.',
+  invalid_seat: 'Esse lugar não pode ser escolhido.',
+  not_allowed_now: 'Não dá para fazer isso agora.',
+}
+
+export function rejectText(reason: RejectReason): string {
+  return REASONS[reason]
+}
+
+/** Tag of a seat status that is not plain "active". */
+export function statusTag(status: PlayerStatus): string | null {
+  switch (status) {
+    case 'sitting_out':
+      return 'De fora'
+    case 'busted':
+      return 'Sem fichas'
+    default:
+      return null
+  }
+}

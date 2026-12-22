@@ -1,0 +1,49 @@
+.pot {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  transform: translate(-50%, -100%);
+  z-index: 4;
+}
+
+.label {
+  display: block;
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  color: var(--color-felt-label);
+}
+
+.amount {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 44px;
+  line-height: 0.95;
+}
+
+.side {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-weight: var(--weight-semibold);
+  color: var(--color-felt-label);
+  white-space: nowrap;
+}
+
+:global(.mob) .pot {
+  gap: 9px;
+}
+
+:global(.mob) .label {
+  font-size: 14px;
+}
+
+:global(.mob) .amount {
+  font-size: 34px;
+}
+
+:global(.mob) .side {
+  font-size: 12px;
+}

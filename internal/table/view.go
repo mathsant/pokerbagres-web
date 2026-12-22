@@ -1,0 +1,147 @@
+package table
+
+import (
+	"time"
+
+	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/poker"
+	"github.com/mathsant/pokerbagres-web/internal/poker/card"
+	"github.com/mathsant/pokerbagres-web/internal/poker/eval"
+)
+
+// TableView is everything one player may see (contracts/ws-protocol.md). It
+// is built for that player only: the private cards it carries come from
+// poker.Hand.View of their own seat, never from anyone else's.
+type TableView struct {
+	StateSeq   int64
+	Table      TableInfo
+	You        YouView
+	Seats      []*SeatView // len seatCount; nil = empty seat
+	Hand       *HandView   // nil between hands
+	Clock      *ClockView  // nil when no one acts
+	Scoreboard []ScoreRow
+}
+
+// TableInfo is the public description of the table.
+type TableInfo struct {
+	Code       string
+	Name       string
+	SmallBlind int64
+	BigBlind   int64
+	SeatCount  int
+	Phase      Phase
+	HandSeq    int64
+	DealerSeat int
+}
+
+// YouView is the viewer's own state. HoleCards, BestHand and Legal are set
+// only when the viewer is in the hand; Legal only on their turn.
+type YouView struct {
+	Seat      int
+	Status    PlayerStatus
+	IsHost    bool
+	HoleCards []card.Card
+	BestHand  *eval.HandRank
+	Legal     *poker.LegalActions
+}
+
+// SeatView is the public state of one occupied seat.
+type SeatView struct {
+	Seat             int
+	Nickname         string
+	Stack            int64
+	Status           PlayerStatus
+	Connected        bool
+	InHand           bool
+	AllIn            bool
+	StreetBet        int64
+	LastAction       poker.ActionType
+	HoleCards        []card.Card // only the viewer's own, or cards the engine exposed
+	LeavingAfterHand bool
+}
+
+// HandView is the public state of the hand, with the result once it ended.
+type HandView struct {
+	Street   poker.Street
+	Board    []card.Card
+	Pots     []poker.Pot
+	PotTotal int64
+	ToAct    int
+	History  []poker.ActionRecord
+	Result   *poker.HandResult
+}
+
+// ClockView carries remaining durations, not instants, so the client's clock
+// does not matter.
+type ClockView struct {
+	Seat             int
+	TurnRemaining    time.Duration
+	ReserveRemaining time.Duration
+	UsingReserve     bool
+}
+
+// buildView builds what g may see now.
+func (t *Table) buildView(g account.GuestID) TableView {
+	v := TableView{
+		StateSeq: t.stateSeq,
+		Table: TableInfo{
+			Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
+			SeatCount: t.seatCount, Phase: t.phase, HandSeq: t.handSeq, DealerSeat: t.dealerSeat,
+		},
+		You:        YouView{Seat: -1, IsHost: g == t.host},
+		Seats:      make([]*SeatView, t.seatCount),
+		Scoreboard: t.scoreboard(),
+	}
+	me := t.player(g)
+	if me != nil {
+		v.You.Seat, v.You.Status = me.Seat, me.Status
+	}
+
+	var pv *poker.PlayerView
+	if t.hand != nil {
+		viewSeat := poker.Spectator
+		if me != nil && me.Seat >= 0 && t.dealt[me.Seat] {
+			viewSeat = me.Seat
+		}
+		hv := t.hand.View(viewSeat)
+		pv = &hv
+		v.Hand = &HandView{
+			Street: hv.Street, Board: hv.Board, Pots: hv.Pots, PotTotal: hv.PotTotal,
+			ToAct: hv.ToAct, History: hv.History, Result: hv.Result,
+		}
+		if viewSeat != poker.Spectator {
+			v.You.BestHand, v.You.Legal = hv.BestHand, hv.Legal
+		}
+	}
+
+	for s, p := range t.seats {
+		if p == nil {
+			continue
+		}
+		sv := &SeatView{
+			Seat: s, Nickname: p.Nickname, Stack: p.Stack, Status: p.Status,
+			Connected: p.connections > 0, LeavingAfterHand: p.leaveAfterHand,
+		}
+		if pv != nil {
+			for _, ps := range pv.Players {
+				if ps.Seat != s {
+					continue
+				}
+				sv.Stack, sv.StreetBet, sv.LastAction = ps.Stack, ps.StreetBet, ps.LastAction
+				sv.InHand, sv.AllIn, sv.HoleCards = ps.InHand, ps.AllIn, ps.HoleCards
+				if me != nil && s == me.Seat {
+					v.You.HoleCards = ps.HoleCards
+				}
+			}
+		}
+		v.Seats[s] = sv
+	}
+
+	if t.phase == PhasePlaying && t.clock != nil && t.clock.seat >= 0 {
+		turn, reserve := t.clock.remaining()
+		v.Clock = &ClockView{
+			Seat: t.clock.seat, TurnRemaining: turn, ReserveRemaining: reserve, UsingReserve: t.clock.usingReserve,
+		}
+	}
+	return v
+}

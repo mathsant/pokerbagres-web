@@ -1,0 +1,44 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.label {
+  font-weight: var(--weight-semibold);
+}
+
+.input {
+  width: 100%;
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  padding: 0 var(--space-7);
+}
+
+.input::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-accent);
+}
+
+.md {
+  min-height: 52px;
+  font-size: var(--text-lg);
+}
+
+.lg {
+  min-height: 58px;
+  padding: 0 18px;
+  font-size: 20px;
+  font-weight: var(--weight-semibold);
+}
+
+.error {
+  color: var(--color-message);
+  font-weight: var(--weight-semibold);
+}
