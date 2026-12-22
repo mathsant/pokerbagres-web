@@ -157,15 +157,15 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 func (t *Table) start(ctx context.Context) {
 	ctx, t.cancel = context.WithCancel(ctx)
 	go t.run(ctx)
-	t.post(func() {
-		t.resetIdleTimer()
-		t.maybeStartHand()
-	})
 }
 
 func (t *Table) run(ctx context.Context) {
 	defer close(t.done)
 	defer t.stopTimers()
+	// Before any command: a loaded table deals at once, so the first one to
+	// connect after a restart already sees the new hand.
+	t.resetIdleTimer()
+	t.maybeStartHand()
 	for {
 		select {
 		case <-ctx.Done():
