@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/poker/card"
 )
@@ -138,4 +140,23 @@ func act(t *testing.T, tbl *Table, a poker.Action) {
 	if err := tbl.doAction(p, PlayerAction{ActionSeq: tbl.stateSeq, Action: a}); err != nil {
 		t.Fatalf("action %v by seat %d: %v", a, l.Seat, err)
 	}
+}
+
+// makeBot turns the player at seat into a bot of level, as if added by the
+// host before the hand.
+func makeBot(t *testing.T, tbl *Table, seat int, level bot.Level) *Player {
+	t.Helper()
+	p := tbl.seats[seat]
+	if p == nil {
+		t.Fatalf("seat %d is empty", seat)
+	}
+	p.Bot = &BotInfo{Level: level}
+	return p
+}
+
+// addWaiting puts a person in the queue for a bot's seat, without the checks of Sit.
+func addWaiting(tbl *Table, g account.GuestID, nick string) *Player {
+	p := &Player{Guest: g, Nickname: nick, NicknameKey: strings.ToLower(nick), Seat: -1, Status: StatusWaiting}
+	tbl.players = append(tbl.players, p)
+	return p
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 )
@@ -118,4 +120,88 @@ func mustSnapshotPlayers(t *testing.T, store Store, code string) []PlayerRecord 
 		t.Fatal(err)
 	}
 	return s.Players
+}
+
+// TestCrashWithBotChanges kills a table in the middle of a hand in which a bot
+// was removed, another had its level changed and a person waits for a seat.
+// After loading: the hand is annulled, the removed bot left, the new level
+// holds and the person sits in the freed seat (spec 003, RF-027).
+func TestCrashWithBotChanges(t *testing.T) {
+	store := NewPgStore(dbtest.Schema(t, true))
+	ctx := context.Background()
+	reg := NewRegistry(store, DefaultRules(), CryptoShuffle, discardLog)
+	code, err := reg.Create(ctx, guest(0), CreateConfig{Name: "Queda", SmallBlind: 25, BigBlind: 50, Seats: 3, Bots: 2, BotLevel: bot.Medium})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tbl, _ := reg.Get(ctx, code)
+	sit(t, tbl, guest(1), "Ana") // seat 2; the hand starts
+	var removed account.GuestID
+	err = tbl.exec(ctx, func() error {
+		if tbl.phase != PhasePlaying {
+			t.Errorf("phase %s, want a hand", tbl.phase)
+		}
+		removed = tbl.seats[0].Guest
+		if err := tbl.do(guest(0), RemoveBot{ActionSeq: tbl.stateSeq, Seat: 0}); err != nil {
+			return err
+		}
+		return tbl.do(guest(0), SetBotLevel{ActionSeq: tbl.stateSeq, Seat: 1, Level: bot.Hard})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seat, err := tbl.Sit(ctx, guest(2), "Bia"); err != nil || seat != -1 {
+		t.Fatalf("Bia: seat %d, err %v; want to wait", seat, err)
+	}
+
+	tbl.Kill()
+
+	reg2 := NewRegistry(store, DefaultRules(), CryptoShuffle, discardLog)
+	defer reg2.Shutdown(ctx)
+	if err := reg2.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	tbl2, err := reg2.Get(ctx, code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = tbl2.exec(ctx, func() error {
+		if p := tbl2.player(removed); p.Status != StatusLeft || p.Seat != -1 {
+			t.Errorf("removed bot = %+v", p)
+		}
+		if b := tbl2.seats[1]; b == nil || b.Bot == nil || b.Bot.Level != bot.Hard {
+			t.Errorf("seat 1 = %+v, want the bot at hard", b)
+		}
+		if p := tbl2.seats[0]; p == nil || p.Guest != guest(2) || p.Stack != 5000 {
+			t.Errorf("seat 0 = %+v, want Bia", p)
+		}
+		if len(tbl2.waiting) != 0 {
+			t.Errorf("still waiting: %d", len(tbl2.waiting))
+		}
+		// Player stacks change only at the end of a hand, so they balance the
+		// ledger with no pot even if the new hand has started.
+		var stacks []int64
+		for _, p := range tbl2.seats {
+			if p != nil {
+				stacks = append(stacks, p.Stack)
+			}
+		}
+		return checkConservation(stacks, 0, tbl2.ledger)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, _ := store.LoadTable(ctx, code)
+	var outs int
+	for _, e := range snap.Ledger {
+		if e.Guest == removed && e.Kind == CashOut {
+			outs++
+			if e.Amount != 5000 {
+				t.Fatalf("removed bot cashed out %d, want its stack at the start of the hand", e.Amount)
+			}
+		}
+	}
+	if outs != 1 {
+		t.Fatalf("removed bot cash-outs stored = %d", outs)
+	}
 }

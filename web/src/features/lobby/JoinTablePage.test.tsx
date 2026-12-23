@@ -15,10 +15,12 @@ const SUMMARY: TableSummary = {
   startingStack: 5000,
   hostNickname: 'Matheus',
   players: [
-    { seat: 0, nickname: 'Matheus' },
-    { seat: 2, nickname: 'Bia' },
+    { seat: 0, nickname: 'Matheus', isBot: false },
+    { seat: 2, nickname: 'Bia', isBot: false },
   ],
-  you: { isHost: false, seated: false, removed: false },
+  canSit: true,
+  replacesBot: false,
+  you: { isHost: false, seated: false, waiting: false, removed: false },
 }
 
 type Reply = { status?: number; body: unknown }
@@ -77,7 +79,7 @@ describe('JoinTablePage', () => {
   })
 
   it('shows "Mesa cheia" when every seat is taken', async () => {
-    setup({ body: { ...SUMMARY, seatCount: 2, occupied: 2 } })
+    setup({ body: { ...SUMMARY, seatCount: 2, occupied: 2, canSit: false } })
     expect(await screen.findByRole('heading', { name: 'Mesa cheia' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sentar na mesa' })).not.toBeInTheDocument()
   })
@@ -87,6 +89,30 @@ describe('JoinTablePage', () => {
     await userEvent.type(await screen.findByLabelText('Como quer aparecer na mesa?'), 'Duda')
     await userEvent.click(screen.getByRole('button', { name: 'Sentar na mesa' }))
     expect(await screen.findByRole('heading', { name: 'Mesa cheia' })).toBeInTheDocument()
+  })
+
+  it('marks the bots on the table', async () => {
+    setup({
+      body: {
+        ...SUMMARY,
+        players: [...SUMMARY.players, { seat: 3, nickname: 'Dourado', isBot: true }],
+        occupied: 3,
+      },
+    })
+    expect(
+      await screen.findByRole('img', { name: 'Mesa com 3 de 6 lugares ocupados' }),
+    ).toHaveTextContent('Dourado · bot')
+  })
+
+  it('offers the seat of a bot at a full table', async () => {
+    const fetch = setup(
+      { body: { ...SUMMARY, seatCount: 2, occupied: 2, replacesBot: true } },
+      { body: { seat: -1, waiting: true } },
+    )
+    expect(await screen.findByText(/no lugar de um bot/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Como quer aparecer na mesa?'), 'Duda')
+    await userEvent.click(screen.getByRole('button', { name: 'Sentar na próxima mão' }))
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true)
   })
 
   it('shows an invalid invite with the way back home', async () => {

@@ -17,18 +17,22 @@ func canPlay(p *Player) bool {
 }
 
 // maybeStartHand starts a hand when none is running and at least two players
-// can play (RF-012). Otherwise the table waits.
+// can play (RF-012), one of them a person: bots never play alone (spec 003,
+// RF-024). Otherwise the table waits.
 func (t *Table) maybeStartHand() {
 	if t.status != TableOpen || t.phase != PhaseWaiting {
 		return
 	}
-	n := 0
+	n, people := 0, 0
 	for _, p := range t.seats {
 		if canPlay(p) {
 			n++
+			if !p.isBot() {
+				people++
+			}
 		}
 	}
-	if n < 2 {
+	if n < 2 || people == 0 {
 		return
 	}
 	t.startHand()
@@ -53,6 +57,7 @@ func (t *Table) startHand() {
 		if canPlay(p) {
 			stacks[s] = p.Stack
 			t.dealt[s] = true
+			p.Played = true
 		}
 	}
 	dealer := t.nextDealer()
@@ -101,6 +106,14 @@ func (t *Table) endHand() {
 			continue
 		}
 		p.Stack = r.FinalStacks[s]
+		if p.isBot() {
+			// A bot never sits out and buys in again by itself (research B7).
+			if p.Stack == 0 && !p.exitAfterHand {
+				p.Stack = t.rules.BotStack(t.bigBlind)
+				t.addEntry(p.Guest, BuyIn, p.Stack)
+			}
+			continue
+		}
 		switch {
 		case t.handStats.timedOut[p.Guest]:
 			p.TimeoutsInARow++
@@ -122,7 +135,9 @@ func (t *Table) endHand() {
 			t.unseat(p, StatusLeft)
 		}
 	}
+	t.applyBotChanges()
 	t.phase = PhaseShowdownPause
+	t.seatWaiting()
 	t.log.Info("hand finished", "hand_seq", t.handSeq)
 	t.save()
 	t.changed()

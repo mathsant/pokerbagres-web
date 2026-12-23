@@ -42,4 +42,8 @@ type TablePlayer struct {
 	Status         string
 	TimeoutsInARow int16
 	UpdatedAt      pgtype.Timestamptz
+	BotLevel       pgtype.Text
+	SatSeq         int64
+	ExitAfterHand  bool
+	Played         bool
 }

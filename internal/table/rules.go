@@ -25,6 +25,12 @@ type Rules struct {
 	MaxSeats         int
 	TimeoutsToSitOut int
 	IdleClose        time.Duration
+
+	// Bots (spec 003).
+	BotThinkMin time.Duration // a bot acts between these two after its turn starts
+	BotThinkMax time.Duration
+	BotStackBB  int64    // stack of each bot buy-in, in big blinds
+	BotNames    []string // nicknames drawn for new bots
 }
 
 // DefaultRules returns the values of the spec.
@@ -39,6 +45,10 @@ func DefaultRules() Rules {
 		MaxSeats:         6,
 		TimeoutsToSitOut: 2,
 		IdleClose:        30 * time.Minute,
+		BotThinkMin:      1 * time.Second,
+		BotThinkMax:      4 * time.Second,
+		BotStackBB:       100,
+		BotNames:         []string{"Traíra", "Dourado", "Piaba", "Pintado", "Lambari", "Cascudo", "Tucunaré", "Surubim"},
 	}
 }
 
@@ -71,7 +81,40 @@ func (r Rules) Validate() error {
 			return fmt.Errorf("rules: invalid blinds %d/%d", b.Small, b.Big)
 		}
 	}
+	return r.validateBots()
+}
+
+func (r Rules) validateBots() error {
+	switch {
+	case r.BotThinkMin <= 0:
+		return errors.New("rules: bot think min must be positive")
+	case r.BotThinkMin > r.BotThinkMax:
+		return errors.New("rules: bot think min must not exceed max")
+	case r.BotThinkMax >= r.TurnTime:
+		return errors.New("rules: bot think max must be below the turn time")
+	case r.BotStackBB <= 0:
+		return errors.New("rules: bot stack in big blinds must be positive")
+	case len(r.BotNames) < r.MaxSeats:
+		// Every seat may hold a bot or a person using a bot name.
+		return fmt.Errorf("rules: need at least %d bot names, got %d", r.MaxSeats, len(r.BotNames))
+	}
+	keys := make(map[string]bool, len(r.BotNames))
+	for _, n := range r.BotNames {
+		_, key, err := NormalizeNickname(n)
+		if err != nil {
+			return fmt.Errorf("rules: invalid bot name %q", n)
+		}
+		if keys[key] {
+			return fmt.Errorf("rules: bot name %q repeats another", n)
+		}
+		keys[key] = true
+	}
 	return nil
+}
+
+// BotStack is the stack of a bot buy-in at a table with bigBlind.
+func (r Rules) BotStack(bigBlind int64) int64 {
+	return r.BotStackBB * bigBlind
 }
 
 // StartingStack is the stack of a new buy-in at a table with bigBlind.

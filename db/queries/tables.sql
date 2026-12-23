@@ -20,8 +20,9 @@ WHERE id = $1;
 UPDATE table_players SET seat = NULL WHERE table_id = $1 AND seat IS NOT NULL;
 
 -- name: UpsertTablePlayer :exec
-INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row,
+                           bot_level, sat_seq, exit_after_hand, played, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
 ON CONFLICT (table_id, guest_id) DO UPDATE
 SET nickname = excluded.nickname,
     nickname_key = excluded.nickname_key,
@@ -29,6 +30,10 @@ SET nickname = excluded.nickname,
     stack = excluded.stack,
     status = excluded.status,
     timeouts_in_a_row = excluded.timeouts_in_a_row,
+    bot_level = excluded.bot_level,
+    sat_seq = excluded.sat_seq,
+    exit_after_hand = excluded.exit_after_hand,
+    played = excluded.played,
     updated_at = now();
 
 -- name: ListTablePlayers :many

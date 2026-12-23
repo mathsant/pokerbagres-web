@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { ScoreRow, TableSummary } from '../../generated/messages'
 import { ApiError } from '../../shared/api/client'
 import { useSeat, useTableSummary } from '../../shared/api/queries'
+import { BotBadge } from '../../shared/components/BotBadge'
 import { Button } from '../../shared/components/Button'
 import { DataTable } from '../../shared/components/DataTable'
 import { LoadingPage } from '../../shared/components/LoadingPage'
@@ -44,7 +45,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   if (failure === 'table_closed' || failure === 'table_not_found') {
     return <Gone scoreboard={undefined} />
   }
-  const full = summary.occupied >= summary.seatCount || failure === 'table_full'
+  const full = !summary.canSit || failure === 'table_full'
 
   const typed = nickname.trim()
   const seats: (MiniSeat | null)[] = Array.from({ length: summary.seatCount }, () => null)
@@ -52,7 +53,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
     seats[p.seat] = {
       initial: initial(p.nickname),
       color: avatarColor(p.seat),
-      caption: p.nickname,
+      caption: p.isBot ? `${p.nickname} · bot` : p.nickname,
     }
   }
   const free = seats.indexOf(null)
@@ -121,6 +122,11 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
               <p className={layout.lead}>
                 {intro} {blinds}, com {occupancy}.
               </p>
+              {summary.replacesBot && (
+                <p className={layout.lead}>
+                  Os lugares estão ocupados, mas você entra na próxima mão no lugar de um bot.
+                </p>
+              )}
               <TextInput
                 label="Como quer aparecer na mesa?"
                 placeholder="Seu apelido"
@@ -140,7 +146,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                 </p>
               )}
               <Button type="submit" size="xl" fullWidth disabled={seat.isPending}>
-                Sentar na mesa
+                {summary.replacesBot ? 'Sentar na próxima mão' : 'Sentar na mesa'}
               </Button>
               <p className={layout.note}>
                 Você recebe {formatChips(summary.startingStack)} fichas que só valem nesta mesa. Não
@@ -189,7 +195,20 @@ export function FinalScoreboard({ rows }: { rows: ScoreRow[] }) {
         { label: 'Pilha', align: 'right' },
         { label: 'Saldo', align: 'right' },
       ]}
-      rows={rows.map((r) => [r.nickname, r.buyIns, formatChips(r.stack), formatNet(r.net)])}
+      rows={rows.map((r) => [
+        <>
+          {r.nickname}
+          {r.isBot && (
+            <>
+              {' '}
+              <BotBadge />
+            </>
+          )}
+        </>,
+        r.buyIns,
+        formatChips(r.stack),
+        formatNet(r.net),
+      ])}
     />
   )
 }

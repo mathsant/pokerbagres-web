@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
 )
 
@@ -93,5 +94,46 @@ func TestPgStoreRoundTrip(t *testing.T) {
 	}
 	if _, err := store.LoadTable(ctx, "ZZZZZZZZ"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("missing table: %v", err)
+	}
+}
+
+// A bot and a person waiting for its seat come back from the database as they were.
+func TestPgStoreBotsRoundTrip(t *testing.T) {
+	store := NewPgStore(dbtest.Schema(t, true))
+	ctx := context.Background()
+	nt := NewTable{Code: "BCDEFGHJ", Name: "Mesa", SmallBlind: 25, BigBlind: 50, SeatCount: 2, Host: "host"}
+	id, err := store.CreateTable(ctx, nt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Snapshot{
+		Table: TableRecord{ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: 25, BigBlind: 50, SeatCount: 2, Host: "host", Status: TableOpen, DealerSeat: -1},
+		Players: []PlayerRecord{
+			{Guest: "a", Nickname: "Ana", NicknameKey: "ana", Seat: 0, Stack: 5000, Status: StatusActive, SatSeq: 1, Played: true},
+			{
+				Guest: "bot:x", Nickname: "Dourado", NicknameKey: "dourado", Seat: 1, Stack: 5000, Status: StatusActive,
+				BotLevel: bot.Hard, SatSeq: 2, ExitAfterHand: true, Played: true,
+			},
+			{Guest: "w", Nickname: "Wil", NicknameKey: "wil", Seat: -1, Status: StatusWaiting},
+		},
+		Ledger: []LedgerEntry{
+			{Seq: 1, Guest: "a", Kind: BuyIn, Amount: 5000, CreatedAt: time.Now().UTC()},
+			{Seq: 2, Guest: "bot:x", Kind: BuyIn, Amount: 5000, CreatedAt: time.Now().UTC()},
+		},
+	}
+	if err := store.SaveBetweenHands(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.LoadTable(ctx, nt.Code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Players) != len(s.Players) {
+		t.Fatalf("players = %d", len(got.Players))
+	}
+	for i := range s.Players {
+		if got.Players[i] != s.Players[i] {
+			t.Fatalf("player %d = %+v, want %+v", i, got.Players[i], s.Players[i])
+		}
 	}
 }

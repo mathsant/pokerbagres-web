@@ -171,7 +171,7 @@ func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
 }
 
 const listTablePlayers = `-- name: ListTablePlayers :many
-SELECT table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row, updated_at FROM table_players WHERE table_id = $1 ORDER BY guest_id
+SELECT table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row, updated_at, bot_level, sat_seq, exit_after_hand, played FROM table_players WHERE table_id = $1 ORDER BY guest_id
 `
 
 func (q *Queries) ListTablePlayers(ctx context.Context, tableID int64) ([]TablePlayer, error) {
@@ -193,6 +193,10 @@ func (q *Queries) ListTablePlayers(ctx context.Context, tableID int64) ([]TableP
 			&i.Status,
 			&i.TimeoutsInARow,
 			&i.UpdatedAt,
+			&i.BotLevel,
+			&i.SatSeq,
+			&i.ExitAfterHand,
+			&i.Played,
 		); err != nil {
 			return nil, err
 		}
@@ -230,8 +234,9 @@ func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) error 
 }
 
 const upsertTablePlayer = `-- name: UpsertTablePlayer :exec
-INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row,
+                           bot_level, sat_seq, exit_after_hand, played, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
 ON CONFLICT (table_id, guest_id) DO UPDATE
 SET nickname = excluded.nickname,
     nickname_key = excluded.nickname_key,
@@ -239,6 +244,10 @@ SET nickname = excluded.nickname,
     stack = excluded.stack,
     status = excluded.status,
     timeouts_in_a_row = excluded.timeouts_in_a_row,
+    bot_level = excluded.bot_level,
+    sat_seq = excluded.sat_seq,
+    exit_after_hand = excluded.exit_after_hand,
+    played = excluded.played,
     updated_at = now()
 `
 
@@ -251,6 +260,10 @@ type UpsertTablePlayerParams struct {
 	Stack          int64
 	Status         string
 	TimeoutsInARow int16
+	BotLevel       pgtype.Text
+	SatSeq         int64
+	ExitAfterHand  bool
+	Played         bool
 }
 
 func (q *Queries) UpsertTablePlayer(ctx context.Context, arg UpsertTablePlayerParams) error {
@@ -263,6 +276,10 @@ func (q *Queries) UpsertTablePlayer(ctx context.Context, arg UpsertTablePlayerPa
 		arg.Stack,
 		arg.Status,
 		arg.TimeoutsInARow,
+		arg.BotLevel,
+		arg.SatSeq,
+		arg.ExitAfterHand,
+		arg.Played,
 	)
 	return err
 }

@@ -1,8 +1,9 @@
 import type { Clock, Seat } from '../../../generated/messages'
 import { avatarColor, initial } from '../../../shared/components/avatar'
+import { BotBadge } from '../../../shared/components/BotBadge'
 import { formatChips } from '../../../shared/format'
 import type { ClockTotals } from '../clock'
-import { lastActionTag, statusTag } from '../labels'
+import { lastActionTag, levelText, seatBadge } from '../labels'
 import { geometry, type Mode } from '../layout'
 import { TurnClock } from './TurnClock'
 import styles from './seat.module.css'
@@ -22,7 +23,7 @@ interface Props {
   turn?: TurnInfo | undefined
   /** Whether the seat acted in the current street. */
   actedThisStreet?: boolean
-  /** Only for the host: opens "Tirar da mesa". */
+  /** Only for the host: opens "Tirar da mesa", or the bot dialog. */
   onSelect?: (() => void) | undefined
 }
 
@@ -39,16 +40,17 @@ export function PlayerSeat({
   const [x, y, k] = g.plates[position] ?? [0, 0, 1]
   const half = mode === 'desk' ? [98, 34] : [49, 24]
   const tag = lastActionTag(seat, actedThisStreet)
-  const status = statusTag(seat.status)
-  const badge = seat.leavingAfterHand
-    ? 'Sai após a mão'
-    : (status ?? (seat.connected ? null : 'Desconectado'))
+  const badge = seatBadge(seat)
   const out = !seat.inHand
-  const cls = [styles.plate, out && styles.out, !seat.connected && styles.away, turn && styles.turn]
+  const away = !seat.connected && !seat.bot
+  const cls = [styles.plate, out && styles.out, away && styles.away, turn && styles.turn]
     .filter(Boolean)
     .join(' ')
   const stackText = seat.allIn && seat.inHand ? 'All-in' : formatChips(seat.stack)
-  const label = `${seat.nickname}, ${stackText === 'All-in' ? 'all-in' : `${stackText} fichas`}${badge ? `, ${badge.toLowerCase()}` : ''}`
+  const who = seat.bot
+    ? `${seat.nickname}, bot nível ${levelText(seat.bot.level).toLowerCase()}`
+    : seat.nickname
+  const label = `${who}, ${stackText === 'All-in' ? 'all-in' : `${stackText} fichas`}${badge ? `, ${badge.toLowerCase()}` : ''}`
 
   const content = (
     <>
@@ -65,7 +67,10 @@ export function PlayerSeat({
         {initial(seat.nickname)}
       </span>
       <span className={styles.info}>
-        <span className={styles.name}>{seat.nickname}</span>
+        <span className={styles.nameRow}>
+          <span className={styles.name}>{seat.nickname}</span>
+          {seat.bot && <BotBadge />}
+        </span>
         <span className={styles.stack}>{stackText}</span>
       </span>
       {badge && <span className={styles.badge}>{badge}</span>}
@@ -80,7 +85,7 @@ export function PlayerSeat({
         className={cls}
         style={style}
         onClick={onSelect}
-        aria-label={`${label}. Tirar da mesa`}
+        aria-label={`${label}. ${seat.bot ? 'Mudar ou remover' : 'Tirar da mesa'}`}
         data-position={position}
       >
         {content}

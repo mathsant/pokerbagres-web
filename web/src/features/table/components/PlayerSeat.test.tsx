@@ -17,6 +17,8 @@ const seat = (patch: Partial<Seat> = {}): Seat => ({
   lastAction: 'raise',
   holeCards: null,
   leavingAfterHand: false,
+  joiningNextHand: false,
+  bot: null,
   ...patch,
 })
 
@@ -78,11 +80,55 @@ describe('PlayerSeat', () => {
   })
 })
 
+describe('PlayerSeat of a bot', () => {
+  const bot = (patch: Partial<Seat> = {}) =>
+    seat({ nickname: 'Dourado', stack: 5000, connected: false, bot: { level: 'medium' }, ...patch })
+
+  it('shows the badge, the level in the label and no "Desconectado"', () => {
+    render(<PlayerSeat seat={bot()} position={1} mode="mob" />)
+    const plate = screen.getByRole('group', { name: 'Dourado, bot nível médio, 5.000 fichas' })
+    expect(plate).toHaveTextContent('bot')
+    expect(plate).not.toHaveTextContent('Desconectado')
+  })
+
+  it('shows "Entra na próxima" for a bot added during the hand', () => {
+    render(
+      <PlayerSeat seat={bot({ inHand: false, joiningNextHand: true })} position={1} mode="desk" />,
+    )
+    expect(screen.getByText('Entra na próxima')).toBeInTheDocument()
+  })
+
+  it('opens the bot dialog for the host', async () => {
+    const onSelect = vi.fn()
+    render(<PlayerSeat seat={bot()} position={1} mode="desk" onSelect={onSelect} />)
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Dourado, bot nível médio, 5.000 fichas. Mudar ou remover',
+      }),
+    )
+    expect(onSelect).toHaveBeenCalledOnce()
+  })
+})
+
 describe('EmptySeat', () => {
   it('says "Lugar vago" and copies the invite', async () => {
     const onCopy = vi.fn()
     render(<EmptySeat position={4} mode="desk" copied={false} onCopy={onCopy} />)
     await userEvent.click(screen.getByRole('button', { name: 'Lugar vago. Copiar convite' }))
     expect(onCopy).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['desk' as const, 'Adicionar bot'],
+    ['mob' as const, 'Pôr bot'],
+  ])('offers a bot to the host (%s)', async (mode, text) => {
+    const onAddBot = vi.fn()
+    const onCopy = vi.fn()
+    render(
+      <EmptySeat position={4} mode={mode} copied={false} onCopy={onCopy} onAddBot={onAddBot} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: text }))
+    expect(onAddBot).toHaveBeenCalledOnce()
+    expect(onCopy).not.toHaveBeenCalled()
   })
 })

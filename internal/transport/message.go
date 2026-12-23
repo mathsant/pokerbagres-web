@@ -25,6 +25,8 @@ type TableStateMessage struct {
 	Hand       *Hand      `json:"hand" tstype:"Hand | null"`
 	Clock      *Clock     `json:"clock" tstype:"Clock | null"`
 	Scoreboard []ScoreRow `json:"scoreboard"`
+	// WaitingCount is how many people wait for a bot's seat.
+	WaitingCount int `json:"waitingCount"`
 }
 
 type TableInfo struct {
@@ -72,6 +74,13 @@ type Seat struct {
 	LastAction       string   `json:"lastAction"`
 	HoleCards        []string `json:"holeCards" tstype:"string[] | null"`
 	LeavingAfterHand bool     `json:"leavingAfterHand"`
+	JoiningNextHand  bool     `json:"joiningNextHand"`
+	Bot              *BotSeat `json:"bot" tstype:"BotSeat | null"`
+}
+
+// BotSeat marks a bot; Level is the one of the running hand.
+type BotSeat struct {
+	Level string `json:"level" tstype:"BotLevel"`
 }
 
 type Hand struct {
@@ -138,6 +147,7 @@ type ScoreRow struct {
 	Stack    int64  `json:"stack"`
 	Net      int64  `json:"net"`
 	Seated   bool   `json:"seated"`
+	IsBot    bool   `json:"isBot"`
 }
 
 // ActionRejectedMessage goes only to the sender; the state did not change.
@@ -159,13 +169,15 @@ type RemovedMessage struct {
 }
 
 // ClientMessage is any command from the client. Action and Amount are for
-// player_action; Seat is for remove_player.
+// player_action; Seat is for remove_player and the bot commands; Level for
+// add_bot and set_bot_level.
 type ClientMessage struct {
-	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\""`
+	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\" | \"add_bot\" | \"set_bot_level\" | \"remove_bot\" | \"keep_bot\""`
 	ActionSeq int64  `json:"actionSeq"`
 	Action    string `json:"action,omitempty" tstype:"ActionType"`
 	Amount    int64  `json:"amount,omitempty"`
 	Seat      int    `json:"seat,omitempty"`
+	Level     string `json:"level,omitempty" tstype:"BotLevel"`
 }
 
 // TableSummary is the answer of GET /api/tables/{code}.
@@ -178,6 +190,8 @@ type TableSummary struct {
 	Occupied      int           `json:"occupied"`
 	StartingStack int64         `json:"startingStack"`
 	HostNickname  *string       `json:"hostNickname" tstype:"string | null"`
+	CanSit        bool          `json:"canSit"`
+	ReplacesBot   bool          `json:"replacesBot"`
 	Players       []SummarySeat `json:"players"`
 	You           SummaryYou    `json:"you"`
 }
@@ -185,11 +199,13 @@ type TableSummary struct {
 type SummarySeat struct {
 	Seat     int    `json:"seat"`
 	Nickname string `json:"nickname"`
+	IsBot    bool   `json:"isBot"`
 }
 
 type SummaryYou struct {
 	IsHost  bool `json:"isHost"`
 	Seated  bool `json:"seated"`
+	Waiting bool `json:"waiting"`
 	Removed bool `json:"removed"`
 }
 
@@ -204,6 +220,8 @@ type ConfigResponse struct {
 	MinSeats        int           `json:"minSeats"`
 	MaxSeats        int           `json:"maxSeats"`
 	StartingStackBB int64         `json:"startingStackBB"`
+	BotLevels       []string      `json:"botLevels" tstype:"BotLevel[]"`
+	BotStackBB      int64         `json:"botStackBB"`
 }
 
 type CreateTableRequest struct {
@@ -211,6 +229,8 @@ type CreateTableRequest struct {
 	SmallBlind int64  `json:"smallBlind"`
 	BigBlind   int64  `json:"bigBlind"`
 	Seats      int    `json:"seats"`
+	Bots       int    `json:"bots,omitempty"`
+	BotLevel   string `json:"botLevel,omitempty" tstype:"BotLevel"`
 }
 
 type CreateTableResponse struct {
@@ -223,7 +243,8 @@ type SeatRequest struct {
 }
 
 type SeatResponse struct {
-	Seat int `json:"seat"`
+	Seat    int  `json:"seat"`
+	Waiting bool `json:"waiting"`
 }
 
 // ErrorResponse is every HTTP error. Scoreboard comes only with table_closed.
@@ -247,8 +268,9 @@ func toTableState(v table.TableView) TableStateMessage {
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
 			HoleCards: cards(v.You.HoleCards), BestHand: handRank(v.You.BestHand),
 		},
-		Seats:      make([]*Seat, len(v.Seats)),
-		Scoreboard: scoreRows(v.Scoreboard),
+		Seats:        make([]*Seat, len(v.Seats)),
+		Scoreboard:   scoreRows(v.Scoreboard),
+		WaitingCount: v.WaitingCount,
 	}
 	if l := v.You.Legal; l != nil {
 		m.You.Legal = &Legal{Types: actionTypes(l.Types), CallAmount: l.CallAmount, MinTo: l.MinTo, MaxTo: l.MaxTo}
@@ -261,6 +283,10 @@ func toTableState(v table.TableView) TableStateMessage {
 			Seat: s.Seat, Nickname: s.Nickname, Stack: s.Stack, Status: string(s.Status), Connected: s.Connected,
 			InHand: s.InHand, AllIn: s.AllIn, StreetBet: s.StreetBet, LastAction: string(s.LastAction),
 			HoleCards: cards(s.HoleCards), LeavingAfterHand: s.LeavingAfterHand,
+			JoiningNextHand: s.JoiningNextHand,
+		}
+		if s.Bot != nil {
+			m.Seats[i].Bot = &BotSeat{Level: string(s.Bot.Level)}
 		}
 	}
 	if h := v.Hand; h != nil {
@@ -322,7 +348,7 @@ func handRank(r *eval.HandRank) *HandRank {
 func scoreRows(rows []table.ScoreRow) []ScoreRow {
 	out := make([]ScoreRow, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated})
+		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot})
 	}
 	return out
 }

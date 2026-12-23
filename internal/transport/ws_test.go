@@ -263,3 +263,86 @@ func TestWriteLoopClosesOnDroppedQueue(t *testing.T) {
 	}
 	<-done
 }
+
+func TestSocketBotCommands(t *testing.T) {
+	rules := fastRules()
+	rules.BotThinkMin, rules.BotThinkMax = 10*time.Second, 10*time.Second // bots stay still
+	s := newTestServerWith(t, rules)
+	ana, bia, caio := s.client(t), s.client(t), s.client(t)
+	var created CreateTableResponse
+	call(t, ana, "POST", s.URL+"/api/tables", CreateTableRequest{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 3, Bots: 1, BotLevel: "medium"}, &created)
+	code := created.Code
+	seatAt(t, s, ana, code, "Ana") // seat 1; the hand starts with the bot
+	wa := dial(t, s, ana, code)
+	m, _ := wa.read()
+	seatOf := func(m map[string]any, i int) map[string]any {
+		s, _ := m["seats"].([]any)[i].(map[string]any)
+		return s
+	}
+	botOf := func(m map[string]any, i int) string {
+		b, _ := seatOf(m, i)["bot"].(map[string]any)
+		if b == nil {
+			return ""
+		}
+		return b["level"].(string)
+	}
+	if botOf(m, 0) != "medium" {
+		t.Fatalf("seat 0 = %v", seatOf(m, 0))
+	}
+
+	steps := []struct {
+		msg   ClientMessage
+		check func(m map[string]any) bool
+	}{
+		{ClientMessage{Type: "add_bot", Seat: 2, Level: "hard"}, func(m map[string]any) bool {
+			return botOf(m, 2) == "hard" && seatOf(m, 2)["joiningNextHand"] == true
+		}},
+		{ClientMessage{Type: "set_bot_level", Seat: 0, Level: "easy"}, func(m map[string]any) bool {
+			return botOf(m, 0) == "medium" // the change waits for the next hand
+		}},
+		{ClientMessage{Type: "remove_bot", Seat: 0}, func(m map[string]any) bool { return seatOf(m, 0)["leavingAfterHand"] == true }},
+		{ClientMessage{Type: "keep_bot", Seat: 0}, func(m map[string]any) bool { return seatOf(m, 0)["leavingAfterHand"] == false }},
+	}
+	for _, st := range steps {
+		st.msg.ActionSeq = seq(m)
+		wa.send(st.msg)
+		m = wa.readType("table_state")
+		if !st.check(m) {
+			t.Fatalf("%s: state %v", st.msg.Type, m["seats"])
+		}
+	}
+	wa.send(ClientMessage{Type: "set_bot_level", ActionSeq: seq(m), Seat: 2, Level: "expert"})
+	if rej := wa.readType("action_rejected"); rej["reason"] != "invalid_level" {
+		t.Fatalf("reason %v", rej["reason"])
+	}
+
+	// The table is full. Bia takes at once the seat of the bot added during
+	// the hand; Caio waits for the bot that is in the hand, and connects.
+	var seat SeatResponse
+	call(t, bia, "POST", s.URL+"/api/tables/"+code+"/seat", SeatRequest{Nickname: "Bia"}, &seat)
+	if seat.Seat != 2 || seat.Waiting {
+		t.Fatalf("Bia = %+v, want the seat of the bot out of the hand", seat)
+	}
+	call(t, caio, "POST", s.URL+"/api/tables/"+code+"/seat", SeatRequest{Nickname: "Caio"}, &seat)
+	if !seat.Waiting {
+		t.Fatalf("Caio = %+v", seat)
+	}
+	wb := dial(t, s, caio, code)
+	mb, js := wb.read()
+	you := mb["you"].(map[string]any)
+	if you["status"] != "waiting" || you["seat"].(float64) != -1 || mb["waitingCount"].(float64) != 1 || strings.Contains(js, `"holeCards":["`) {
+		t.Fatalf("waiting state: %s", js)
+	}
+	for _, c := range []ClientMessage{
+		{Type: "add_bot", Seat: 2, Level: "easy"},
+		{Type: "set_bot_level", Seat: 0, Level: "hard"},
+		{Type: "remove_bot", Seat: 0},
+		{Type: "keep_bot", Seat: 0},
+	} {
+		c.ActionSeq = seq(mb)
+		wb.send(c)
+		if rej := wb.readType("action_rejected"); rej["reason"] != "not_host" {
+			t.Fatalf("%s by Caio: %v", c.Type, rej["reason"])
+		}
+	}
+}

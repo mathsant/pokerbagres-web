@@ -13,7 +13,8 @@ export function TableRoute() {
   const code = codeFromInvite(params.code ?? '') ?? ''
   const summary = useTableSummary(code)
   if (summary.isPending) return <LoadingPage />
-  if (summary.data?.you.seated) return <TablePage code={code} />
+  // Someone waiting for a bot's seat already watches the table (spec 003).
+  if (summary.data?.you.seated || summary.data?.you.waiting) return <TablePage code={code} />
   return <JoinTablePage code={code} />
 }
 

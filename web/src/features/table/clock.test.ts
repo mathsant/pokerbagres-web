@@ -77,6 +77,7 @@ describe('nextTotals', () => {
       },
       clock: clock(turn, 30000),
       scoreboard: [],
+      waitingCount: 0,
     }
   }
 

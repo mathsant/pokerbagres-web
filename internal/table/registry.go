@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 )
 
 // Errors of Registry.Create.
@@ -18,6 +19,7 @@ var (
 	ErrInvalidName   = errors.New("table: invalid name")
 	ErrInvalidBlinds = errors.New("table: invalid blinds")
 	ErrInvalidSeats  = errors.New("table: invalid seat count")
+	ErrInvalidBots   = errors.New("table: invalid bot count")
 )
 
 const (
@@ -31,6 +33,8 @@ type CreateConfig struct {
 	SmallBlind int64
 	BigBlind   int64
 	Seats      int
+	Bots       int       // 0..Seats-1, seated in the first seats
+	BotLevel   bot.Level // required when Bots > 0
 }
 
 // Summary is what an invite shows (contracts/http-api.md). For a closed table
@@ -44,6 +48,8 @@ type Summary struct {
 	Occupied      int
 	StartingStack int64
 	HostNickname  *string // nil when the host is not seated
+	CanSit        bool    // a seat is free, or a bot can give one up
+	ReplacesBot   bool    // CanSit with no free seat: sits in a bot's place
 	Players       []SummaryPlayer
 	You           SummaryYou
 	Closed        bool
@@ -54,12 +60,14 @@ type Summary struct {
 type SummaryPlayer struct {
 	Seat     int
 	Nickname string
+	IsBot    bool
 }
 
 // SummaryYou tells the client whether to show the join page or the table.
 type SummaryYou struct {
 	IsHost  bool
 	Seated  bool
+	Waiting bool
 	Removed bool
 }
 
@@ -111,6 +119,14 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 	if cfg.Seats < r.rules.MinSeats || cfg.Seats > r.rules.MaxSeats {
 		return "", ErrInvalidSeats
 	}
+	if cfg.Bots < 0 || cfg.Bots >= cfg.Seats {
+		return "", ErrInvalidBots
+	}
+	if cfg.Bots > 0 {
+		if _, err := bot.ParseLevel(string(cfg.BotLevel)); err != nil {
+			return "", err
+		}
+	}
 	for range createAttempts {
 		nt := NewTable{
 			Code: r.newCode(), Name: name, SmallBlind: cfg.SmallBlind, BigBlind: cfg.BigBlind,
@@ -123,10 +139,25 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 		if err != nil {
 			return "", err
 		}
-		r.run(Snapshot{Table: TableRecord{
+		t := r.run(Snapshot{Table: TableRecord{
 			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: nt.SmallBlind, BigBlind: nt.BigBlind,
 			SeatCount: nt.SeatCount, Host: host, Status: TableOpen, DealerSeat: -1,
 		}})
+		if cfg.Bots > 0 {
+			// The bots sit through the table goroutine, before the code is
+			// returned: the first summary already shows them.
+			err := t.exec(ctx, func() error {
+				for seat := range cfg.Bots {
+					t.seatBot(seat, cfg.BotLevel)
+				}
+				t.save()
+				t.changed()
+				return nil
+			})
+			if err != nil {
+				return "", err
+			}
+		}
 		return nt.Code, nil
 	}
 	return "", errors.New("table: could not draw a free invite code")
@@ -134,13 +165,14 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 
 // run starts the goroutine of a table and adds it to the map. Tables live
 // until they close or Shutdown, not as long as a request.
-func (r *Registry) run(s Snapshot) {
+func (r *Registry) run(s Snapshot) *Table {
 	t := newTable(s, r.rules, r.shuffle, r.store, r.log)
 	t.onClosed = r.forget
 	r.mu.Lock()
 	r.tables[t.code] = t
 	r.mu.Unlock()
 	t.start(context.Background())
+	return t
 }
 
 // forget drops a closed table from the map. It runs on the table goroutine.
@@ -216,7 +248,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 			continue
 		}
 		s.Occupied++
-		s.Players = append(s.Players, SummaryPlayer{Seat: seat, Nickname: p.Nickname})
+		s.Players = append(s.Players, SummaryPlayer{Seat: seat, Nickname: p.Nickname, IsBot: p.isBot()})
 		if p.Guest == t.host {
 			nick := p.Nickname
 			s.HostNickname = &nick
@@ -224,8 +256,12 @@ func (t *Table) summary(you account.GuestID) Summary {
 	}
 	if p := t.player(you); p != nil {
 		s.You.Seated = p.Seat >= 0
+		s.You.Waiting = p.Status == StatusWaiting
 		s.You.Removed = p.Status == StatusRemoved
 	}
+	free := s.Occupied < t.seatCount
+	s.CanSit = free || t.canWait()
+	s.ReplacesBot = !free && s.CanSit
 	return s
 }
 

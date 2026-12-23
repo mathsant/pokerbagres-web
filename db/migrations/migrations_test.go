@@ -4,6 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+
+	"github.com/mathsant/pokerbagres-web/db/migrations"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
 )
 
@@ -57,5 +61,49 @@ func TestMigrationsChecks(t *testing.T) {
 				t.Fatal("insert accepted, want a check violation")
 			}
 		})
+	}
+}
+
+func TestMigrationBotsChecks(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	ctx := context.Background()
+	var id int64
+	err := pool.QueryRow(ctx, `INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status)
+		VALUES ('ABCDEFGH', 'ok', 10, 20, 6, 'g', 'open') RETURNING id`).Scan(&id)
+	if err != nil {
+		t.Fatalf("valid insert: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, bot_level, sat_seq, played)
+		VALUES ($1, 'bot:a', 'Dourado', 'dourado', 0, 100, 'active', 'medium', 1, true)`, id); err != nil {
+		t.Fatalf("bot insert: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status)
+		VALUES ($1, 'g', 'Ana', 'ana', NULL, 0, 'waiting')`, id); err != nil {
+		t.Fatalf("waiting insert: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, bot_level)
+		VALUES ($1, 'bot:b', 'Piaba', 'piaba', 1, 100, 'active', 'expert')`, id); err == nil {
+		t.Fatal("bot_level 'expert' accepted, want a check violation")
+	}
+
+	// Rolling 00002 back drops the waiting row and the bot columns.
+	db := stdlib.OpenDBFromPool(pool)
+	defer func() { _ = db.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 1); err != nil {
+		t.Fatalf("down to 1: %v", err)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM table_players WHERE status = 'waiting'").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("down kept %d waiting rows", n)
+	}
+	if _, err := pool.Exec(ctx, "SELECT bot_level FROM table_players"); err == nil {
+		t.Fatal("bot_level still exists after down")
 	}
 }

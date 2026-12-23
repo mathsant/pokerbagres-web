@@ -3,6 +3,7 @@ package table
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
@@ -94,22 +95,19 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	if p != nil && p.Seat >= 0 {
 		return p.Seat, nil
 	}
+	if p != nil && p.Status == StatusWaiting {
+		return -1, nil
+	}
 	nick, key, err := NormalizeNickname(nickname)
 	if err != nil {
 		return 0, err
 	}
-	seat := -1
-	for i, s := range t.seats {
-		if s == nil {
-			seat = i
-			break
-		}
-	}
-	if seat < 0 {
+	seat := slices.Index(t.seats, nil)
+	if seat < 0 && !t.canWait() {
 		return 0, ErrTableFull
 	}
-	for _, s := range t.seats {
-		if s != nil && s.NicknameKey == key {
+	for _, s := range t.players {
+		if (s.Seat >= 0 || s.Status == StatusWaiting) && s.NicknameKey == key {
 			return 0, ErrNicknameTaken
 		}
 	}
@@ -118,14 +116,26 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 		t.players = append(t.players, p)
 	}
 	p.Nickname, p.NicknameKey = nick, key
-	p.Seat, p.Status, p.TimeoutsInARow = seat, StatusActive, 0
-	p.Stack = t.rules.StartingStack(t.bigBlind)
-	t.seats[seat] = p
-	t.addEntry(g, BuyIn, p.Stack)
+	if seat >= 0 {
+		t.seatPerson(p, seat)
+	} else {
+		// Full, with bots: wait for a bot's seat (spec 003, RF-021).
+		t.enqueue(p)
+		t.seatWaiting()
+	}
 	t.save()
 	t.changed()
 	t.maybeStartHand()
-	return seat, nil
+	return p.Seat, nil
+}
+
+// seatPerson gives p the empty seat with a new stack.
+func (t *Table) seatPerson(p *Player, seat int) {
+	p.Seat, p.Status, p.TimeoutsInARow = seat, StatusActive, 0
+	p.Stack = t.rules.StartingStack(t.bigBlind)
+	t.seats[seat] = p
+	t.addEntry(p.Guest, BuyIn, p.Stack)
+	p.SatSeq = t.entrySeq
 }
 
 // Connect registers a connection of g. The first message on the channel is
@@ -138,7 +148,7 @@ func (t *Table) Connect(ctx context.Context, g account.GuestID) (<-chan Outbound
 		switch {
 		case p != nil && p.Status == StatusRemoved:
 			return ErrRemoved
-		case p == nil || p.Seat < 0:
+		case p == nil || (p.Seat < 0 && p.Status != StatusWaiting):
 			return ErrNotSeated
 		}
 		c = &conn{guest: g, out: make(chan Outbound, outboundBuffer)}
@@ -190,13 +200,16 @@ func (t *Table) do(g account.GuestID, c Command) error {
 	// The host keeps their powers after leaving (spec, edge cases).
 	hostCommand := false
 	switch c.(type) {
-	case RemovePlayer, CloseTable:
+	case RemovePlayer, CloseTable, AddBot, SetBotLevel, RemoveBot, KeepBot:
 		hostCommand = true
 	}
 	if hostCommand && g != t.host {
 		return ErrNotHost
 	}
-	if !hostCommand && (p == nil || p.Seat < 0) {
+	// Someone waiting for a bot's seat may only leave the queue.
+	_, leave := c.(Leave)
+	waitingLeaves := leave && p != nil && p.Status == StatusWaiting
+	if !hostCommand && !waitingLeaves && (p == nil || p.Seat < 0) {
 		return ErrNotSeated
 	}
 	if c.actionSeq() != t.stateSeq {
@@ -216,6 +229,14 @@ func (t *Table) do(g account.GuestID, c Command) error {
 	case CloseTable:
 		t.closeTable()
 		return nil
+	case AddBot:
+		return t.doAddBot(c)
+	case SetBotLevel:
+		return t.doSetBotLevel(c)
+	case RemoveBot:
+		return t.doRemoveBot(c)
+	case KeepBot:
+		return t.doKeepBot(c)
 	}
 	return ErrNotAllowedNow
 }
@@ -260,6 +281,13 @@ func (t *Table) doSitBack(p *Player) error {
 // doLeave frees the seat now, or at the end of the hand if p is in it; in
 // that case p folds as soon as it is their turn.
 func (t *Table) doLeave(p *Player) error {
+	if p.Status == StatusWaiting {
+		t.dequeue(p)
+		p.Status = StatusLeft
+		t.save()
+		t.changed()
+		return nil
+	}
 	if p.leaveAfterHand {
 		return ErrNotAllowedNow
 	}
@@ -273,8 +301,10 @@ func (t *Table) doLeave(p *Player) error {
 		return nil
 	}
 	t.unseat(p, StatusLeft)
+	t.seatWaiting()
 	t.save()
 	t.changed()
+	t.maybeStartHand()
 	return nil
 }
 
@@ -283,7 +313,7 @@ func (t *Table) doRemove(seat int) error {
 		return ErrInvalidSeat
 	}
 	p := t.seats[seat]
-	if p.Guest == t.host || p.removeAfterHand {
+	if p.Guest == t.host || p.removeAfterHand || p.isBot() { // a bot goes by RemoveBot
 		return ErrInvalidSeat
 	}
 	if t.inRunningHand(p) {
@@ -296,8 +326,10 @@ func (t *Table) doRemove(seat int) error {
 		return nil
 	}
 	t.unseat(p, StatusRemoved)
+	t.seatWaiting()
 	t.save()
 	t.changed()
+	t.maybeStartHand()
 	return nil
 }
 
@@ -307,7 +339,7 @@ func (t *Table) unseat(p *Player, status PlayerStatus) {
 	t.addEntry(p.Guest, CashOut, p.Stack)
 	t.seats[p.Seat] = nil
 	p.Seat, p.Stack, p.Status = -1, 0, status
-	p.leaveAfterHand, p.removeAfterHand = false, false
+	p.leaveAfterHand, p.removeAfterHand, p.exitAfterHand = false, false, false
 	if status == StatusRemoved {
 		for c := range t.conns {
 			if c.guest == p.Guest {

@@ -77,6 +77,9 @@ func (t *Table) startTurn() {
 	}
 	seq := c.turnSeq
 	c.timer = t.afterFunc(t.rules.TurnTime, func() { t.onTurnTimer(c, seq) })
+	if p := t.seats[l.Seat]; p != nil && p.isBot() {
+		t.runBot(p, c, seq)
+	}
 }
 
 // onTurnTimer moves the turn to the reserve. It is not a visible change: the

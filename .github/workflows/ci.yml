@@ -28,6 +28,8 @@ jobs:
           go-version-file: go.mod
       - name: Test
         run: go test -race ./...
+      - name: Bot simulation, full size (no -race; research B15)
+        run: BOT_SIM=full go test ./internal/bot -run Sim -v
       - name: Lint
         uses: golangci/golangci-lint-action@v8
         with:

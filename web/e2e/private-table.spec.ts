@@ -95,7 +95,7 @@ test('private table from creation to close', async ({ page: host, browser }) => 
   await expect(host.getByRole('heading', { name: 'Tem um lugar para você' })).toBeVisible()
   await expect(host.getByText(/Você criou a/)).toBeVisible()
   await sit(host, 'Ana')
-  await expect(host.getByText(/Esperando jogadores/)).toBeVisible()
+  await expect(host.getByText('Adicione um bot para jogar')).toBeVisible()
 
   // The guest comes in by the link, on a phone; a repeated nickname is refused.
   const net: Network = { offline: false, sockets: [] }

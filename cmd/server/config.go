@@ -50,6 +50,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"RESERVE_TIME", &r.ReserveTime},
 		{"SHOWDOWN_PAUSE", &r.ShowdownPause},
 		{"IDLE_CLOSE", &r.IdleClose},
+		{"BOT_THINK_MIN", &r.BotThinkMin},
+		{"BOT_THINK_MAX", &r.BotThinkMax},
 	}
 	for _, d := range durations {
 		if v := getenv(d.key); v != "" {
@@ -75,12 +77,27 @@ func loadConfig(getenv func(string) string) (config, error) {
 			*i.dst = n
 		}
 	}
-	if v := getenv("STARTING_STACK_BB"); v != "" {
-		n, err := strconv.ParseInt(v, 10, 64)
-		if err != nil {
-			return config{}, fmt.Errorf("config: STARTING_STACK_BB=%q is not a whole number", v)
+	int64s := []struct {
+		key string
+		dst *int64
+	}{
+		{"STARTING_STACK_BB", &r.StartingStackBB}, {"BOT_STACK_BB", &r.BotStackBB},
+	}
+	for _, i := range int64s {
+		if v := getenv(i.key); v != "" {
+			n, err := strconv.ParseInt(v, 10, 64)
+			if err != nil {
+				return config{}, fmt.Errorf("config: %s=%q is not a whole number", i.key, v)
+			}
+			*i.dst = n
 		}
-		r.StartingStackBB = n
+	}
+	if v := getenv("BOT_NAMES"); v != "" {
+		var names []string
+		for n := range strings.SplitSeq(v, ",") {
+			names = append(names, strings.TrimSpace(n))
+		}
+		r.BotNames = names
 	}
 	if v := getenv("BLIND_OPTIONS"); v != "" {
 		blinds, err := parseBlinds(v)

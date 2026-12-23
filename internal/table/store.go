@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 )
 
 // Store keeps the between-hands state of tables (R3). The hand in progress is
@@ -60,7 +61,7 @@ type TableRecord struct {
 }
 
 // PlayerRecord is the stored row of one player of a table. Seat is -1 when
-// the player left or was removed.
+// the player left, was removed or is waiting.
 type PlayerRecord struct {
 	Guest          account.GuestID
 	Nickname       string
@@ -69,4 +70,8 @@ type PlayerRecord struct {
 	Stack          int64
 	Status         PlayerStatus
 	TimeoutsInARow int
+	BotLevel       bot.Level // "" for a person
+	SatSeq         int64
+	ExitAfterHand  bool
+	Played         bool
 }

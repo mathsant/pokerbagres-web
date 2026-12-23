@@ -21,6 +21,7 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
     hand: null,
     clock: null,
     scoreboard: [],
+    waitingCount: 0,
     ...patch,
   }
 }
@@ -67,11 +68,11 @@ describe('tableStore', () => {
     s.receive(state(1))
     s.receive({
       type: 'table_closed',
-      scoreboard: [{ nickname: 'Bia', buyIns: 1, stack: 0, net: 0, seated: false }],
+      scoreboard: [{ nickname: 'Bia', buyIns: 1, stack: 0, net: 0, seated: false, isBot: false }],
     })
     expect(useTableStore.getState().ending).toEqual({
       kind: 'closed',
-      scoreboard: [{ nickname: 'Bia', buyIns: 1, stack: 0, net: 0, seated: false }],
+      scoreboard: [{ nickname: 'Bia', buyIns: 1, stack: 0, net: 0, seated: false, isBot: false }],
     })
     s.reset()
     s.receive({ type: 'removed' })
