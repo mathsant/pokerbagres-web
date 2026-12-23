@@ -16,6 +16,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | 4 | `feat/table-experience` | Fichas, cartas, animações, sons e reações | 2, 3 | G | em spec |
 | 5 | `feat/public-tables` | Mesas públicas | 2, 3 | M | em implementação |
 | 6 | `feat/accounts-wallet` | Conta, carteira e recarga | 2 | G | em implementação |
+| 6.1 | `feat/email-password-login` | Entrada com e-mail e senha (`specs/007-email-password-login`) | 6 | M | em implementação |
 | 7 | `feat/sit-and-go` | Sit & Go | 2, 6 | M | não iniciada |
 | 8 | `feat/leagues` | Ligas | 6, 7 | M | não iniciada |
 
@@ -464,7 +465,7 @@ O jogador passa a poder entrar com Google, receber 15.000 fichas, coletar a reca
 **Fica fora**:
 
 - Compra, venda, transferência, saque e prêmio. Nunca, pelo princípio 5.
-- Outros provedores de login.
+- Outros provedores de login. A entrada com e-mail e senha veio depois, no complemento 6.1 (`specs/007-email-password-login`).
 - Perfil público.
 - Sit & Go e liga (7 e 8).
 - Convidado que vira conta levando as fichas da mesa: as fichas não se misturam.

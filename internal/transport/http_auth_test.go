@@ -24,13 +24,32 @@ import (
 // Google. Refills and sessions follow its clock.
 type accountServer struct {
 	*testServer
-	pool   *pgxpool.Pool
-	store  *lossyStore
-	google *googletest.Issuer
-	logs   *syncBuffer
+	pool      *pgxpool.Pool
+	store     *lossyStore
+	google    *googletest.Issuer
+	mail      *outbox
+	passwords *account.Passwords
+	logs      *syncBuffer
 
-	mu  sync.Mutex
-	now time.Time
+	mu      sync.Mutex
+	now     time.Time
+	deps    Deps
+	handler http.Handler
+}
+
+// passwordsOff is a restart without email and password.
+func (s *accountServer) passwordsOff() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.deps.Passwords = nil
+	s.handler = Router(s.deps)
+}
+
+func (s *accountServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	h := s.handler
+	s.mu.Unlock()
+	h.ServeHTTP(w, r)
 }
 
 func (s *accountServer) advance(d time.Duration) {
@@ -87,7 +106,7 @@ func accountRules() table.Rules {
 
 func newAccountServer(t *testing.T) *accountServer {
 	t.Helper()
-	s := &accountServer{pool: dbtest.Schema(t, true), now: time.Now(), logs: &syncBuffer{}}
+	s := &accountServer{pool: dbtest.Schema(t, true), now: time.Now(), logs: &syncBuffer{}, mail: &outbox{}}
 	log := slog.New(slog.NewJSONHandler(s.logs, nil))
 	now := func() time.Time {
 		s.mu.Lock()
@@ -105,17 +124,23 @@ func newAccountServer(t *testing.T) *accountServer {
 	reg := table.NewRegistry(s.store, rules, table.CryptoShuffle, log)
 	srv := httptest.NewUnstartedServer(nil)
 	sessions := account.NewSessions(s.pool, 30*24*time.Hour, now)
-	srv.Config.Handler = Router(Deps{
+	accounts := account.NewService(s.pool, sessions, rules.AccountNickname, 15000, now)
+	s.passwords = account.NewPasswords(accounts, s.mail, account.DefaultPasswordConfig(), testSecret, log)
+	t.Cleanup(s.passwords.Wait)
+	s.deps = Deps{
 		Registry: reg, Rules: rules, CookieSecret: testSecret, Log: log,
-		Ping:     func(context.Context) error { return nil },
-		Sessions: sessions,
-		Accounts: account.NewService(s.pool, sessions, rules.AccountNickname, 15000, now),
+		Ping:      func(context.Context) error { return nil },
+		Sessions:  sessions,
+		Accounts:  accounts,
+		Passwords: s.passwords,
 		Google: account.NewGoogle(account.GoogleConfig{
 			ClientID: "me", ClientSecret: "client-secret", Issuer: s.google.URL,
 			RedirectURL: "http://" + srv.Listener.Addr().String() + "/api/auth/google/callback",
 		}),
 		Wallets: wallet.NewService(s.pool, wallet.DefaultConfig(), now),
-	})
+	}
+	s.handler = Router(s.deps)
+	srv.Config.Handler = s
 	srv.Start()
 	t.Cleanup(func() {
 		srv.Close()
@@ -217,7 +242,7 @@ func TestLogin(t *testing.T) {
 	if to := s.signIn(t, other, "ana", "/wallet"); to != "/wallet" {
 		t.Fatalf("known: %q", to)
 	}
-	if me := s.me(t, other); me.Account != (AccountInfo{Nickname: "Ana", Email: "ana@example.com"}) || me.Balance != 15000 {
+	if me := s.me(t, other); me.Account != (AccountInfo{Nickname: "Ana", Email: "ana@example.com", HasGoogle: true}) || me.Balance != 15000 {
 		t.Fatalf("me = %+v", me)
 	}
 	if to := s.signIn(t, other, "ana", "https://evil.example/"); to != "/" {

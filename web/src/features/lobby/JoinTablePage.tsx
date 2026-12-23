@@ -6,9 +6,9 @@ import { useConfig, useMe, useSeat, useTableSummary } from '../../shared/api/que
 import { BotBadge } from '../../shared/components/BotBadge'
 import { Button } from '../../shared/components/Button'
 import { DataTable } from '../../shared/components/DataTable'
-import { GoogleButton } from '../../shared/components/GoogleButton'
 import { LoadingPage } from '../../shared/components/LoadingPage'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
+import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor, initial } from '../../shared/components/avatar'
@@ -224,7 +224,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                     Não precisa de conta.
                   </p>
                   {config.data?.accounts && me.data?.account === null && (
-                    <GoogleButton size="md">Já tenho conta: entrar com Google</GoogleButton>
+                    <SignInButtons size="md" googleText="Já tenho conta: entrar com Google" />
                   )}
                 </>
               )}
@@ -263,9 +263,7 @@ function WalletAction(props: {
     return (
       <>
         <p>Esta mesa é só para contas e usa as fichas da carteira.</p>
-        <GoogleButton size="xl" variant="primary" fullWidth>
-          Entrar com Google
-        </GoogleButton>
+        <SignInButtons size="xl" variant="primary" fullWidth />
       </>
     )
   }

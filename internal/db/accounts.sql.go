@@ -21,14 +21,16 @@ func (q *Queries) AnonymizeAccountPlayers(ctx context.Context, accountID pgtype.
 }
 
 const createAccount = `-- name: CreateAccount :one
-INSERT INTO accounts (google_subject, email, nickname, nickname_key, created_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id
 `
 
 type CreateAccountParams struct {
 	GoogleSubject pgtype.Text
+	PasswordHash  pgtype.Text
 	Email         pgtype.Text
+	EmailKey      pgtype.Text
 	Nickname      pgtype.Text
 	NicknameKey   pgtype.Text
 	CreatedAt     pgtype.Timestamptz
@@ -37,7 +39,9 @@ type CreateAccountParams struct {
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createAccount,
 		arg.GoogleSubject,
+		arg.PasswordHash,
 		arg.Email,
+		arg.EmailKey,
 		arg.Nickname,
 		arg.NicknameKey,
 		arg.CreatedAt,
@@ -107,6 +111,35 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context, arg DeleteExpiredSe
 	return err
 }
 
+const deleteOtherSessions = `-- name: DeleteOtherSessions :many
+DELETE FROM sessions WHERE account_id = $1 AND token_hash <> $2 RETURNING token_hash
+`
+
+type DeleteOtherSessionsParams struct {
+	AccountID int64
+	TokenHash []byte
+}
+
+func (q *Queries) DeleteOtherSessions(ctx context.Context, arg DeleteOtherSessionsParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, deleteOtherSessions, arg.AccountID, arg.TokenHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items [][]byte
+	for rows.Next() {
+		var token_hash []byte
+		if err := rows.Scan(&token_hash); err != nil {
+			return nil, err
+		}
+		items = append(items, token_hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = $1
 `
@@ -118,7 +151,7 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 
 const eraseAccount = `-- name: EraseAccount :exec
 UPDATE accounts
-SET google_subject = NULL, email = NULL, nickname = NULL, nickname_key = NULL, deleted_at = $2
+SET google_subject = NULL, password_hash = NULL, email = NULL, email_key = NULL, nickname = NULL, nickname_key = NULL, deleted_at = $2
 WHERE id = $1
 `
 
@@ -133,7 +166,7 @@ func (q *Queries) EraseAccount(ctx context.Context, arg EraseAccountParams) erro
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at FROM accounts WHERE id = $1
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE id = $1
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id int64) (Account, error) {
@@ -147,12 +180,35 @@ func (q *Queries) GetAccount(ctx context.Context, id int64) (Account, error) {
 		&i.NicknameKey,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.EmailKey,
+		&i.PasswordHash,
+	)
+	return i, err
+}
+
+const getAccountByEmailKey = `-- name: GetAccountByEmailKey :one
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE email_key = $1
+`
+
+func (q *Queries) GetAccountByEmailKey(ctx context.Context, emailKey pgtype.Text) (Account, error) {
+	row := q.db.QueryRow(ctx, getAccountByEmailKey, emailKey)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.GoogleSubject,
+		&i.Email,
+		&i.Nickname,
+		&i.NicknameKey,
+		&i.CreatedAt,
+		&i.DeletedAt,
+		&i.EmailKey,
+		&i.PasswordHash,
 	)
 	return i, err
 }
 
 const getAccountByGoogleSubject = `-- name: GetAccountByGoogleSubject :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at FROM accounts WHERE google_subject = $1
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE google_subject = $1
 `
 
 func (q *Queries) GetAccountByGoogleSubject(ctx context.Context, googleSubject pgtype.Text) (Account, error) {
@@ -166,6 +222,8 @@ func (q *Queries) GetAccountByGoogleSubject(ctx context.Context, googleSubject p
 		&i.NicknameKey,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.EmailKey,
+		&i.PasswordHash,
 	)
 	return i, err
 }
@@ -191,17 +249,20 @@ func (q *Queries) GetAccountSeat(ctx context.Context, accountID pgtype.Int8) (Ge
 }
 
 const getSession = `-- name: GetSession :one
-SELECT s.last_used_at, s.expires_at, s.account_id, a.email, a.nickname
+SELECT s.last_used_at, s.expires_at, s.account_id, a.email, a.nickname,
+    (a.google_subject IS NOT NULL)::boolean AS has_google, (a.password_hash IS NOT NULL)::boolean AS has_password
 FROM sessions s JOIN accounts a ON a.id = s.account_id
 WHERE s.token_hash = $1
 `
 
 type GetSessionRow struct {
-	LastUsedAt pgtype.Timestamptz
-	ExpiresAt  pgtype.Timestamptz
-	AccountID  int64
-	Email      pgtype.Text
-	Nickname   pgtype.Text
+	LastUsedAt  pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
+	AccountID   int64
+	Email       pgtype.Text
+	Nickname    pgtype.Text
+	HasGoogle   bool
+	HasPassword bool
 }
 
 func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionRow, error) {
@@ -213,12 +274,32 @@ func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionR
 		&i.AccountID,
 		&i.Email,
 		&i.Nickname,
+		&i.HasGoogle,
+		&i.HasPassword,
 	)
 	return i, err
 }
 
+const linkGoogle = `-- name: LinkGoogle :execrows
+UPDATE accounts SET google_subject = $2 WHERE id = $1 AND google_subject IS NULL
+`
+
+type LinkGoogleParams struct {
+	ID            int64
+	GoogleSubject pgtype.Text
+}
+
+// LinkGoogle never replaces the Google of an account.
+func (q *Queries) LinkGoogle(ctx context.Context, arg LinkGoogleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, linkGoogle, arg.ID, arg.GoogleSubject)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const lockAccount = `-- name: LockAccount :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at FROM accounts WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // LockAccount is taken before anything that depends on the state of an
@@ -234,6 +315,8 @@ func (q *Queries) LockAccount(ctx context.Context, id int64) (Account, error) {
 		&i.NicknameKey,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.EmailKey,
+		&i.PasswordHash,
 	)
 	return i, err
 }
@@ -250,6 +333,20 @@ type RenameAccountParams struct {
 
 func (q *Queries) RenameAccount(ctx context.Context, arg RenameAccountParams) error {
 	_, err := q.db.Exec(ctx, renameAccount, arg.ID, arg.Nickname, arg.NicknameKey)
+	return err
+}
+
+const setPassword = `-- name: SetPassword :exec
+UPDATE accounts SET password_hash = $2 WHERE id = $1
+`
+
+type SetPasswordParams struct {
+	ID           int64
+	PasswordHash pgtype.Text
+}
+
+func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error {
+	_, err := q.db.Exec(ctx, setPassword, arg.ID, arg.PasswordHash)
 	return err
 }
 

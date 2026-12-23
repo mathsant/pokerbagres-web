@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { ME } from '../../../test/account'
 import { mockFetch, renderPage } from '../../../test/render'
 import { AccountSettings } from './AccountSettings'
@@ -8,9 +8,14 @@ import { AccountSettings } from './AccountSettings'
 const SEATED = { error: 'seated', table: { code: '7K2QM9XA', name: 'Mesa de terça' } }
 
 function setup(reply: { status?: number; body: unknown }) {
-  const fetch = mockFetch(() => reply)
+  const requests = vi.fn()
+  mockFetch((url, init) => {
+    if (url === '/api/config') return { body: { accounts: true, passwordLogin: false } }
+    requests(url, init)
+    return reply
+  })
   renderPage(<AccountSettings account={ME.account} />)
-  return fetch
+  return requests as Mock<(url: string, init?: RequestInit) => void>
 }
 
 const field = () => screen.getByLabelText('Apelido da conta')

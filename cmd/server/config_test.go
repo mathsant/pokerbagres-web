@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
@@ -150,6 +151,37 @@ func TestLoadConfigAccounts(t *testing.T) {
 	}
 }
 
+func TestLoadConfigPasswordLogin(t *testing.T) {
+	cfg, err := loadConfig(env(base()))
+	if err != nil || cfg.PasswordLogin || cfg.Passwords != account.DefaultPasswordConfig() {
+		t.Fatalf("defaults = %+v, %v", cfg, err)
+	}
+	m := base()
+	m["PASSWORD_LOGIN"] = "true"
+	if cfg, err := loadConfig(env(m)); err != nil || cfg.PasswordLogin {
+		t.Fatalf("with accounts off: %v, %v", cfg.PasswordLogin, err)
+	}
+	m["ACCOUNTS"] = "true"
+	m["GOOGLE_CLIENT_ID"], m["GOOGLE_CLIENT_SECRET"] = "id", "secret"
+	m["GOOGLE_REDIRECT_URL"] = "https://site.example/api/auth/google/callback"
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "SMTP_ADDR") {
+		t.Fatalf("no mail service: %v", err)
+	}
+	maps.Copy(m, map[string]string{
+		"SMTP_ADDR": "smtp.example.com:587", "SMTP_USER": "u", "SMTP_PASSWORD": "p", "MAIL_FROM": "PokerBagres <no-reply@example.com>",
+		"EMAIL_CODE_TTL": "1m", "EMAIL_CODE_INTERVAL": "2s", "SIGNUP_TTL": "3m", "LOGIN_LOCK": "4m", "EMAIL_CODE_ATTEMPTS": "5",
+		"EMAIL_CODES_PER_EMAIL": "6", "EMAIL_CODES_PER_ADDRESS": "7", "SIGNUPS_PER_ADDRESS": "8", "LOGIN_ATTEMPTS": "9",
+	})
+	cfg, err = loadConfig(env(m))
+	want := account.PasswordConfig{
+		CodeTTL: time.Minute, CodeInterval: 2 * time.Second, SignupTTL: 3 * time.Minute, LoginLock: 4 * time.Minute,
+		CodeAttempts: 5, CodesPerEmail: 6, CodesPerAddress: 7, SignupsPerAddress: 8, LoginAttempts: 9,
+	}
+	if err != nil || !cfg.PasswordLogin || cfg.Passwords != want || cfg.Mail.Addr != "smtp.example.com:587" {
+		t.Fatalf("cfg = %+v, %v", cfg, err)
+	}
+}
+
 func TestLoadConfigErrors(t *testing.T) {
 	tests := []struct {
 		key, value, want string
@@ -180,6 +212,9 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"REFILL_CHIPS", "x", "REFILL_CHIPS"},
 		{"REFILL_INTERVAL", "4", "REFILL_INTERVAL"},
 		{"SESSION_DURATION", "0s", "SESSION_DURATION"},
+		{"PASSWORD_LOGIN", "yes", "PASSWORD_LOGIN"},
+		{"EMAIL_CODE_TTL", "2h", "email code ttl"},
+		{"SIGNUPS_PER_ADDRESS", "0", "signups per address"},
 	}
 	for _, tt := range tests {
 		m := base()

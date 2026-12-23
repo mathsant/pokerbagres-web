@@ -17,6 +17,7 @@ import (
 
 	"github.com/mathsant/pokerbagres-web/db/migrations"
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/mail"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/transport"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
@@ -67,6 +68,15 @@ func run(log *slog.Logger) error {
 		deps.Google = account.NewGoogle(cfg.Google)
 		deps.Wallets = wallet.NewService(pool, cfg.Wallet, time.Now)
 	}
+	if cfg.PasswordLogin {
+		mailer, err := mail.NewSMTP(cfg.Mail)
+		if err != nil {
+			return err
+		}
+		deps.Passwords = account.NewPasswords(deps.Accounts, mailer, cfg.Passwords, cfg.CookieSecret, log)
+		defer deps.Passwords.Wait()
+	}
+	go cleanFlows(ctx, pool, log)
 	srv := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           transport.Router(deps),
@@ -94,4 +104,21 @@ func run(log *slog.Logger) error {
 		return nil
 	}
 	return err
+}
+
+// cleanFlows erases unfinished sign-ups now and every hour. It runs with every
+// way in turned off too: no abandoned one may stay for a day (spec 007).
+func cleanFlows(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) {
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	for {
+		if err := account.DeleteExpiredFlows(ctx, pool, time.Now()); err != nil && ctx.Err() == nil {
+			log.Error("delete expired email flows", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
 }

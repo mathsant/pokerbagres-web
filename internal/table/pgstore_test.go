@@ -188,8 +188,8 @@ func TestPgStorePublicTable(t *testing.T) {
 func newTestAccount(t *testing.T, pool *pgxpool.Pool, nick string, chips int64) wallet.AccountID {
 	t.Helper()
 	var id int64
-	if err := pool.QueryRow(t.Context(), `INSERT INTO accounts (google_subject, email, nickname, nickname_key)
-		VALUES ($1, 'x@example.com', $1, lower($1)) RETURNING id`, nick).Scan(&id); err != nil {
+	if err := pool.QueryRow(t.Context(), `INSERT INTO accounts (google_subject, email, email_key, nickname, nickname_key)
+		VALUES ($1, $1 || '@example.com', lower($1) || '@example.com', $1, lower($1)) RETURNING id`, nick).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	if err := wallet.PostWelcome(t.Context(), db.New(pool), wallet.AccountID(id), chips, time.Now()); err != nil {

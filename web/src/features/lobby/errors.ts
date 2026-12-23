@@ -1,4 +1,5 @@
 import { ApiError } from '../../shared/api/client'
+import { formatWait } from '../../shared/format'
 
 const MESSAGES: Record<string, string> = {
   invalid_name: 'Dê à mesa um nome de 1 a 24 caracteres.',
@@ -18,15 +19,32 @@ const MESSAGES: Record<string, string> = {
     'Há mesas públicas demais abertas da sua rede. Tente mais tarde ou crie uma mesa só com o link.',
   invalid_chip_kind: 'Escolha quem pode entrar na mesa.',
   bots_not_allowed: 'Mesa só para contas não aceita bots.',
-  account_required: 'Entre com o Google para jogar com as fichas da carteira.',
+  account_required: 'Entre na sua conta para jogar com as fichas da carteira.',
   accounts_disabled: 'As contas estão desligadas. Crie uma mesa só com o link.',
   invalid_buy_in: 'Esse valor não vale nesta mesa.',
   insufficient_funds: 'Seu saldo não chega a esse valor.',
   return_stack: 'Você saiu desta mesa há pouco e precisa voltar com a pilha que levou.',
   try_again: 'A mesa ainda não confirmou. Toque de novo: nada é cobrado duas vezes.',
   signed_out: 'Sua conta não está mais aberta neste navegador. Entre de novo.',
-  signup_expired: 'O tempo para escolher o apelido acabou. Entre com o Google de novo.',
+  signup_expired: 'O tempo para escolher o apelido acabou. Entre de novo.',
   nickname_in_use: 'Esse apelido já é de outra conta.',
+  email_in_use:
+    'Esse e-mail é de uma conta com outro Google. Entre com a senha ou use “Esqueci minha senha”.',
+  email_unverified: 'O Google ainda não verificou esse e-mail.',
+  password_login_disabled: 'A entrada com e-mail e senha está desligada.',
+  invalid_email: 'Confira o e-mail: ele precisa ser como nome@exemplo.com.',
+  invalid_password: 'Use uma senha de 8 a 128 caracteres.',
+  common_password: 'Essa senha é fácil de adivinhar. Escolha outra.',
+  wrong_credentials: 'E-mail ou senha incorretos.',
+  wrong_password: 'A senha atual não confere.',
+  invalid_code: 'Código incorreto. Confira os 6 números.',
+  code_expired: 'Esse código não vale mais. Peça outro.',
+  code_limit: 'Foram códigos demais em pouco tempo. Tente de novo mais tarde.',
+  signup_limit: 'Já foram criadas contas demais nesta rede hoje. Tente mais tarde.',
+  email_flow_expired: 'O pedido venceu. Comece de novo.',
+  email_unavailable: 'Não deu para enviar o e-mail. Tente de novo.',
+  password_exists: 'Sua conta já tem uma senha.',
+  no_password: 'Sua conta ainda não tem uma senha.',
   refill_not_ready: 'A recarga ainda não está pronta.',
   seated: 'Você está sentado numa mesa. Saia dela antes.',
   public_tables_disabled: 'As mesas públicas estão desligadas. Crie uma mesa só com o link.',
@@ -35,6 +53,12 @@ const MESSAGES: Record<string, string> = {
 /** pt-BR text for an error of the HTTP API. */
 export function errorText(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.code === 'login_locked') {
+      return `Foram muitas senhas erradas. Tente de novo em ${formatWait(err.forMs ?? 0)} ou use “Esqueci minha senha”.`
+    }
+    if (err.code === 'code_too_soon') {
+      return `Acabamos de enviar um código. Espere ${Math.ceil((err.forMs ?? 0) / 1000)}s para pedir outro.`
+    }
     return MESSAGES[err.code] ?? 'Algo deu errado. Tente de novo.'
   }
   return 'Sem conexão com o servidor. Tente de novo.'

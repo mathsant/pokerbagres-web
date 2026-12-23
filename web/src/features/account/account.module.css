@@ -29,3 +29,22 @@
   margin: 0;
   padding-left: 1.2em;
 }
+
+.problem {
+  color: var(--color-message);
+  font-weight: var(--weight-semibold);
+}
+
+.sent {
+  overflow-wrap: anywhere;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.choices > * {
+  flex: 1 1 200px;
+}

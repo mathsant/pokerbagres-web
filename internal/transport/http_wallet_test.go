@@ -66,6 +66,8 @@ func TestEntriesPages(t *testing.T) {
 func TestRoutes(t *testing.T) {
 	want := []string{
 		"DELETE /api/account",
+		"DELETE /api/auth/email",
+		"GET /api/auth/email",
 		"GET /api/auth/google",
 		"GET /api/auth/google/callback",
 		"GET /api/config",
@@ -77,10 +79,17 @@ func TestRoutes(t *testing.T) {
 		"GET /ws/tables/{code}",
 		"PATCH /api/account",
 		"POST /api/account",
+		"POST /api/auth/email/confirm",
+		"POST /api/auth/email/create-password",
+		"POST /api/auth/email/resend",
+		"POST /api/auth/email/reset",
+		"POST /api/auth/email/signup",
 		"POST /api/auth/logout",
+		"POST /api/auth/password",
 		"POST /api/tables",
 		"POST /api/tables/{code}/seat",
 		"POST /api/wallet/refill",
+		"PUT /api/account/password",
 	}
 	h := Router(Deps{Rules: table.DefaultRules(), Log: discard})
 	var got []string

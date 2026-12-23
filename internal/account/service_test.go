@@ -18,6 +18,9 @@ import (
 var errBadNickname = errors.New("bad nickname")
 
 type fixture struct {
+	passwords *Passwords
+	mail      *outbox
+
 	pool     *pgxpool.Pool
 	sessions *Sessions
 	accounts *Service
@@ -35,11 +38,15 @@ func setup(t *testing.T) *fixture {
 		}
 		return s, strings.ToLower(s), nil
 	}, 15000, now)
+	f.mail = &outbox{}
+	f.passwords = NewPasswords(f.accounts, f.mail, DefaultPasswordConfig(), []byte("secret"), slog.New(slog.DiscardHandler))
 	f.wallets = wallet.NewService(f.pool, wallet.DefaultConfig(), now)
 	return f
 }
 
-func who(name string) Identity { return Identity{Subject: "sub-" + name, Email: name + "@example.com"} }
+func who(name string) Identity {
+	return Identity{Subject: "sub-" + name, Email: name + "@example.com", Verified: true}
+}
 
 func (f *fixture) create(t *testing.T, name string) (string, Account) {
 	t.Helper()
@@ -215,5 +222,52 @@ func TestLogHasNoPersonalData(t *testing.T) {
 	log.Info("x", "account", Account{ID: 7, Email: "ana@example.com", Nickname: "Ana"}, "who", who("Ana"))
 	if s := buf.String(); strings.Contains(s, "example.com") || strings.Contains(s, "sub-") || !strings.Contains(s, "7") {
 		t.Fatal(s)
+	}
+}
+
+func TestGoogleByEmail(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	unverified := who("Ana")
+	unverified.Verified = false
+	if _, _, err := f.accounts.SignIn(ctx, unverified); !errors.Is(err, ErrEmailUnverified) {
+		t.Fatalf("sign in: %v", err)
+	}
+	if _, _, err := f.accounts.Create(ctx, unverified, "Ana"); !errors.Is(err, ErrEmailUnverified) || f.count(t, "SELECT count(*) FROM accounts") != 0 {
+		t.Fatalf("create: %v", err)
+	}
+	_, ana := f.create(t, "Ana")
+	if _, ok, err := f.accounts.SignIn(ctx, unverified); !ok || err != nil {
+		t.Fatalf("a Google that already has an account: %v, %v", ok, err)
+	}
+
+	// The email of an account that has another Google.
+	other := Identity{Subject: "sub-other", Email: "ANA@example.com", Verified: true}
+	if _, _, err := f.accounts.SignIn(ctx, other); !errors.Is(err, ErrEmailInUse) {
+		t.Fatalf("second Google: %v", err)
+	}
+
+	// With only a password, it opens the same account, once verified.
+	if _, err := f.pool.Exec(ctx, "UPDATE accounts SET google_subject = NULL, password_hash = 'h'"); err != nil {
+		t.Fatal(err)
+	}
+	other.Verified = false
+	if _, _, err := f.accounts.SignIn(ctx, other); !errors.Is(err, ErrEmailUnverified) {
+		t.Fatalf("link an unverified email: %v", err)
+	}
+	other.Verified = true
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			if token, ok, err := f.accounts.SignIn(ctx, other); !ok || err != nil {
+				t.Errorf("link: %v, %v", ok, err)
+			} else if a := f.find(t, token); a.ID != ana.ID || !a.HasGoogle || !a.HasPassword {
+				t.Errorf("account = %+v", a)
+			}
+		})
+	}
+	wg.Wait()
+	if n := f.count(t, "SELECT count(*) FROM wallet_entries"); n != 1 {
+		t.Fatalf("%d entries", n)
 	}
 }

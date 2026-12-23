@@ -24,7 +24,7 @@ Versões estáveis conferidas em 2026-12-22 nos registros oficiais (proxy.golang
 | Driver | `github.com/jackc/pgx/v5` | v5.13.0 |
 | Consultas | `sqlc` (gera Go a partir de SQL) | v1.31.1 |
 | Migrations | `github.com/pressly/goose/v3`, numeração sequencial | v3.30.2 |
-| Login | Google (OpenID Connect): `github.com/coreos/go-oidc/v3` + `golang.org/x/oauth2`; sessão em cookie `HttpOnly`; convidado recebe cookie assinado próprio | v3.22.0 / v0.38.0 |
+| Login | Google (OpenID Connect): `github.com/coreos/go-oidc/v3` + `golang.org/x/oauth2`; e-mail e senha: Argon2id de `golang.org/x/crypto`, códigos por `net/smtp`; sessão em cookie `HttpOnly`; convidado recebe cookie assinado próprio | v3.22.0 / v0.38.0 / v0.62.0 |
 | Tipos do front | `tygo`, gerados das structs Go; o CI falha se estiverem desatualizados | v0.2.21 |
 | Lint/format Go | `golangci-lint` v2 + `gofumpt` | v2.16.0 / v0.12.0 |
 | Runtime do front | Node LTS | 26.15.1 |
@@ -64,7 +64,8 @@ internal/bot/            decisão dos bots por nível
 internal/tournament/     Sit & Go
 internal/league/         liga e pontuação
 internal/wallet/         livro de lançamentos imutáveis e recarga
-internal/account/        login Google e sessão de convidado
+internal/account/        login com Google ou e-mail e senha, e sessão de convidado
+internal/mail/           envio de e-mail por SMTP
 internal/transport/      handlers HTTP, WebSocket e envelope das mensagens
 internal/db/             código gerado pelo sqlc (não editar à mão)
 db/migrations/           migrations goose (Up e Down)
@@ -107,7 +108,8 @@ Módulo Go: `github.com/mathsant/pokerbagres-web`.
 | Sit & Go | `internal/tournament/` | `internal/tournament/sitgo.go` |
 | Liga | `internal/league/` | `internal/league/scoring.go` |
 | Carteira e recarga | `internal/wallet/` | `internal/wallet/ledger.go` |
-| Conta, login Google e sessão de convidado | `internal/account/` | `internal/account/google.go`, `internal/account/guest.go` |
+| Conta, login (Google, e-mail e senha) e sessão de convidado | `internal/account/` | `internal/account/google.go`, `internal/account/email_login.go`, `internal/account/guest.go` |
+| Envio de e-mail | `internal/mail/` | `internal/mail/smtp.go` |
 | Handlers HTTP | `internal/transport/` | `internal/transport/http_tables.go` |
 | WebSocket | `internal/transport/` | `internal/transport/ws.go` |
 | Envelope e tipos das mensagens WebSocket | `internal/transport/` | `internal/transport/message.go` |

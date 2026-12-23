@@ -50,6 +50,7 @@ test('two accounts play with the chips of the wallet', async ({ page: ana, brows
 
   // Ana (computer) signs up from the home page and gets the welcome chips.
   await ana.goto('/')
+  await ana.getByRole('link', { name: 'Entrar', exact: true }).click()
   await ana.getByRole('link', { name: 'Entrar com Google' }).click()
   await signUp(ana, 'ana', anaName)
   await expect(topBalance(ana)).toHaveText('15.000')

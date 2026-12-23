@@ -21,8 +21,8 @@ var t0 = time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
 func newAccount(t *testing.T, pool *pgxpool.Pool, n int) AccountID {
 	t.Helper()
 	var id int64
-	err := pool.QueryRow(t.Context(), `INSERT INTO accounts (google_subject, email, nickname, nickname_key)
-		VALUES ($1, 'x@example.com', $1, $1) RETURNING id`, fmt.Sprintf("p%d", n)).Scan(&id)
+	err := pool.QueryRow(t.Context(), `INSERT INTO accounts (google_subject, email, email_key, nickname, nickname_key)
+		VALUES ($1, $1 || '@example.com', $1 || '@example.com', $1, $1) RETURNING id`, fmt.Sprintf("p%d", n)).Scan(&id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestPost(t *testing.T) {
 	if err := inTx(ctx, pool, Posting{Account: 999, Kind: Welcome, Amount: 1, Key: "x", At: t0}); !errors.Is(err, ErrAccountGone) {
 		t.Fatalf("unknown account: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE accounts SET deleted_at = now(), google_subject = NULL, email = NULL, nickname = NULL, nickname_key = NULL`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE accounts SET deleted_at = now(), google_subject = NULL, email = NULL, email_key = NULL, nickname = NULL, nickname_key = NULL`); err != nil {
 		t.Fatal(err)
 	}
 	if err := inTx(ctx, pool, Posting{Account: id, Kind: Refill, Amount: 1, Key: "y", At: t0}); !errors.Is(err, ErrAccountGone) {

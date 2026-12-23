@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useConfig } from '../../shared/api/queries'
 import { TopBar } from '../../shared/components/TopBar'
 import layout from '../lobby/lobby.module.css'
 import styles from './account.module.css'
@@ -6,9 +7,11 @@ import styles from './account.module.css'
 // Fill in before turning accounts on in production
 // (specs/006-accounts-wallet/quickstart.md, "Antes de ligar em produção").
 const CONTACT = '[contato do responsável: preencher antes de ligar as contas]'
+const MAIL_SERVICE = '[serviço de e-mail: preencher antes de ligar a entrada com senha]'
 
 /** What an account keeps, why, for how long and how to delete it (RF-012). */
 export function PrivacyPage() {
+  const byEmail = useConfig().data?.passwordLogin
   return (
     <div className="page-root">
       <TopBar active="none" />
@@ -22,10 +25,15 @@ export function PrivacyPage() {
           <section>
             <h2>O que fica guardado na conta</h2>
             <ul>
-              <li>O identificador da sua conta do Google, para reconhecer você ao entrar.</li>
               <li>
-                O e-mail do Google, para você saber com qual conta entrou. Só você vê, na Carteira.
+                O identificador da sua conta do Google, se você entra com ela, para reconhecer você.
               </li>
+              <li>Seu e-mail, para reconhecer sua conta. Só você vê, na Carteira.</li>
+              {byEmail && (
+                <li>
+                  Sua senha, se você criar uma, embaralhada de um jeito que ninguém consegue ler.
+                </li>
+              )}
               <li>O apelido que você escolheu, que os outros jogadores veem.</li>
               <li>Suas fichas fictícias: saldo, recargas, e entradas e saídas das mesas.</li>
             </ul>
@@ -34,19 +42,40 @@ export function PrivacyPage() {
               para anúncios.
             </p>
           </section>
+          {byEmail && (
+            <section>
+              <h2>Entrada com e-mail e senha</h2>
+              <ul>
+                <li>
+                  Enviamos e-mail só com o código para confirmar o cadastro ou para criar ou trocar
+                  a senha. A entrega é feita por {MAIL_SERVICE}, que recebe seu endereço para isso.
+                </li>
+                <li>
+                  Um cadastro que você não termina, com o e-mail e a senha embaralhada, é apagado em
+                  menos de 24 horas.
+                </li>
+                <li>
+                  Para evitar abuso, contamos por até 24 horas os cadastros e códigos de cada
+                  endereço de rede e e-mail, e as senhas erradas. Essa contagem não vai para o banco
+                  de dados.
+                </li>
+              </ul>
+            </section>
+          )}
           <section>
             <h2>Cookies</h2>
             <p>
               Um cookie mantém sua conta aberta neste navegador por 30 dias desde o último uso.
-              Outro reconhece o convidado na mesa. Não há cookies de publicidade.
+              Outro reconhece o convidado na mesa. Durante a entrada, um cookie guarda por pouco
+              tempo em que etapa você está. Não há cookies de publicidade.
             </p>
           </section>
           <section>
             <h2>Por quanto tempo e como apagar</h2>
             <p>
               Os dados ficam enquanto a conta existir. Em <Link to="/wallet">Carteira</Link>,
-              “Apagar conta” remove na hora o identificador, o e-mail e o apelido. Os movimentos de
-              fichas continuam no registro, sem ligação com você.
+              “Apagar conta” remove na hora o identificador, o e-mail, a senha e o apelido. Os
+              movimentos de fichas continuam no registro, sem ligação com você.
             </p>
           </section>
           <section>

@@ -13,6 +13,7 @@ packages:
       export type Visibility = 'private' | 'public'
       export type ChipKind = 'table' | 'wallet'
       export type WalletEntryKind = 'welcome' | 'refill' | 'table_buy_in' | 'table_cash_out' | 'account_closed'
+      export type EmailPurpose = '' | 'signup' | 'reset_password' | 'create_password'
       export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
       export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
       export type RejectReason =

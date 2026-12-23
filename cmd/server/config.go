@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/mail"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
@@ -28,6 +29,12 @@ type config struct {
 	Wallet          wallet.Config
 	SessionDuration time.Duration
 	Google          account.GoogleConfig
+
+	// PasswordLogin lets people sign in with email and password too. It has no
+	// effect with accounts off.
+	PasswordLogin bool
+	Passwords     account.PasswordConfig
+	Mail          mail.Config
 }
 
 const minSecretLen = 32
@@ -48,6 +55,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		Google: account.GoogleConfig{
 			ClientID: getenv("GOOGLE_CLIENT_ID"), ClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 			RedirectURL: getenv("GOOGLE_REDIRECT_URL"), Issuer: getenv("OIDC_ISSUER"),
+		},
+		Passwords: account.DefaultPasswordConfig(),
+		Mail: mail.Config{
+			Addr: getenv("SMTP_ADDR"), User: getenv("SMTP_USER"), Password: getenv("SMTP_PASSWORD"), From: getenv("MAIL_FROM"),
 		},
 	}
 	if cfg.Addr == "" {
@@ -81,6 +92,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"WALLET_ABSENCE_LIMIT", &r.WalletAbsenceLimit},
 		{"REFILL_INTERVAL", &cfg.Wallet.RefillInterval},
 		{"SESSION_DURATION", &cfg.SessionDuration},
+		{"EMAIL_CODE_TTL", &cfg.Passwords.CodeTTL},
+		{"EMAIL_CODE_INTERVAL", &cfg.Passwords.CodeInterval},
+		{"SIGNUP_TTL", &cfg.Passwords.SignupTTL},
+		{"LOGIN_LOCK", &cfg.Passwords.LoginLock},
 	}
 	for _, d := range durations {
 		if v := getenv(d.key); v != "" {
@@ -100,6 +115,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"TIMEOUTS_TO_SIT_OUT", &r.TimeoutsToSitOut},
 		{"PUBLIC_TABLES_PER_GUEST", &r.PublicTablesPerGuest},
 		{"PUBLIC_TABLES_PER_ADDRESS", &r.PublicTablesPerAddress},
+		{"EMAIL_CODE_ATTEMPTS", &cfg.Passwords.CodeAttempts},
+		{"EMAIL_CODES_PER_EMAIL", &cfg.Passwords.CodesPerEmail},
+		{"EMAIL_CODES_PER_ADDRESS", &cfg.Passwords.CodesPerAddress},
+		{"SIGNUPS_PER_ADDRESS", &cfg.Passwords.SignupsPerAddress},
+		{"LOGIN_ATTEMPTS", &cfg.Passwords.LoginAttempts},
 	}
 	for _, i := range ints {
 		if v := getenv(i.key); v != "" {
@@ -130,7 +150,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 			*i.dst = n
 		}
 	}
-	for key, dst := range map[string]*bool{"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts} {
+	for key, dst := range map[string]*bool{
+		"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts, "PASSWORD_LOGIN": &cfg.PasswordLogin,
+	} {
 		switch v := getenv(key); v {
 		case "", "false":
 		case "true":
@@ -157,6 +179,15 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	if err := cfg.Wallet.Validate(); err != nil {
 		return config{}, fmt.Errorf("config: %w", err)
+	}
+	if err := cfg.Passwords.Validate(); err != nil {
+		return config{}, fmt.Errorf("config: %w", err)
+	}
+	cfg.PasswordLogin = cfg.PasswordLogin && r.Accounts
+	if cfg.PasswordLogin {
+		if _, err := mail.NewSMTP(cfg.Mail); err != nil {
+			return config{}, fmt.Errorf("config: PASSWORD_LOGIN=true needs a mail service: %w", err)
+		}
 	}
 	if cfg.SessionDuration <= 0 {
 		return config{}, errors.New("config: SESSION_DURATION must be positive")

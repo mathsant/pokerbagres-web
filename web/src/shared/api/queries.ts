@@ -5,8 +5,14 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
-import type { CreateTableRequest, Guest, Me, SeatRequest } from '../../generated/messages'
-import { api } from './client'
+import type {
+  CreateTableRequest,
+  EmailStep,
+  Guest,
+  Me,
+  SeatRequest,
+} from '../../generated/messages'
+import { api, ApiError } from './client'
 
 export function useConfig() {
   return useQuery({ queryKey: ['config'], queryFn: api.config, staleTime: Infinity })
@@ -98,6 +104,7 @@ export function useCreateAccount() {
     mutationFn: api.createAccount,
     onSuccess: (me) => {
       signedAs(client, me)
+      client.setQueryData(EMAIL_STEP, NO_STEP)
     },
   })
 }
@@ -142,5 +149,99 @@ export function useCollectRefill() {
     // Collected in another tab, or signed out: show what is true now.
     onError: () => client.invalidateQueries({ queryKey: ME }),
     onSettled: () => client.invalidateQueries({ queryKey: ENTRIES }),
+  })
+}
+
+const EMAIL_STEP = ['email-step'] as const
+const NO_STEP: EmailStep = { purpose: '', email: '', confirmed: false, resendInMs: 0 }
+
+/**
+ * The request for a code of this browser, which survives a reload. Asked only
+ * with email turned on.
+ */
+export function useEmailStep() {
+  const config = useConfig()
+  return useQuery({
+    queryKey: EMAIL_STEP,
+    queryFn: api.emailStep,
+    enabled: config.data?.passwordLogin === true,
+  })
+}
+
+/** After asking for a code, or for another one: the answer is the new step. */
+function followStep(client: QueryClient) {
+  return {
+    onSuccess: (step: EmailStep) => {
+      client.setQueryData(EMAIL_STEP, step)
+    },
+    onError: (err: Error) => forgetExpired(client, err),
+  }
+}
+
+/** The request is gone: the page goes back to its first step. */
+function forgetExpired(client: QueryClient, err: Error) {
+  if (err instanceof ApiError && err.code === 'email_flow_expired') {
+    return client.invalidateQueries({ queryKey: EMAIL_STEP })
+  }
+  return undefined
+}
+
+export function useEmailSignup() {
+  return useMutation({ mutationFn: api.emailSignup, ...followStep(useQueryClient()) })
+}
+
+export function useEmailReset() {
+  return useMutation({ mutationFn: api.emailReset, ...followStep(useQueryClient()) })
+}
+
+export function useEmailCreatePassword() {
+  return useMutation({ mutationFn: api.emailCreatePassword, ...followStep(useQueryClient()) })
+}
+
+export function useResendCode() {
+  return useMutation({ mutationFn: api.resendCode, ...followStep(useQueryClient()) })
+}
+
+export function useCancelEmail() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.cancelEmail,
+    onSuccess: () => {
+      client.setQueryData(EMAIL_STEP, NO_STEP)
+    },
+  })
+}
+
+export function useConfirmCode() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.confirmCode,
+    onSuccess: ({ me }) => {
+      if (me) signedAs(client, me)
+      client.setQueryData(EMAIL_STEP, (step: EmailStep | undefined) =>
+        me ? NO_STEP : { ...(step ?? NO_STEP), confirmed: true },
+      )
+    },
+    onError: (err) => forgetExpired(client, err),
+  })
+}
+
+export function usePasswordLogin() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.passwordLogin,
+    onSuccess: (me) => {
+      signedAs(client, me)
+    },
+  })
+}
+
+export function useChangePassword() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.changePassword,
+    onSuccess: (me) => {
+      client.setQueryData(ME, me)
+    },
   })
 }

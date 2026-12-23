@@ -5,6 +5,9 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 8090
 // The fake Google, fixed in e2e/fakegoogle.
 const GOOGLE_PORT = 8091
+// The fake mail server, fixed in e2e/fakemail: messages over HTTP, and SMTP.
+const MAIL_PORT = 8092
+const SMTP_PORT = 8093
 const database =
   process.env.TEST_DATABASE_URL ??
   'postgres://pokerbagres:pokerbagres@localhost:5432/pokerbagres?sslmode=disable'
@@ -26,6 +29,13 @@ export default defineConfig({
       command: 'go run ./web/e2e/fakegoogle',
       cwd: '..',
       url: `http://127.0.0.1:${GOOGLE_PORT}/.well-known/openid-configuration`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      command: 'go run ./web/e2e/fakemail',
+      cwd: '..',
+      url: `http://127.0.0.1:${MAIL_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
@@ -58,6 +68,13 @@ export default defineConfig({
         GOOGLE_CLIENT_SECRET: 'e2e',
         GOOGLE_REDIRECT_URL: `http://127.0.0.1:${PORT}/api/auth/google/callback`,
         REFILL_INTERVAL: '20s',
+        PASSWORD_LOGIN: 'true',
+        SMTP_ADDR: `127.0.0.1:${SMTP_PORT}`,
+        MAIL_FROM: 'PokerBagres <no-reply@localhost>',
+        EMAIL_CODE_INTERVAL: '1s',
+        // Every run comes from this computer.
+        SIGNUPS_PER_ADDRESS: '1000',
+        EMAIL_CODES_PER_ADDRESS: '1000',
       },
     },
   ],

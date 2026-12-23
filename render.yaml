@@ -10,6 +10,9 @@
 # on needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URL (the
 # secret only in the dashboard), and every item of "Antes de ligar em produção"
 # in specs/006-accounts-wallet/quickstart.md, the lawyer's answer included.
+# PASSWORD_LOGIN is left out as well: it needs SMTP_ADDR, SMTP_USER,
+# SMTP_PASSWORD (only in the dashboard) and MAIL_FROM, a paid plan (the free one
+# blocks SMTP), and the same list in specs/007-email-password-login/quickstart.md.
 services:
   - type: web
     name: pokerbagres-staging

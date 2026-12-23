@@ -3,8 +3,8 @@ import type { Me } from '../../generated/messages'
 import { useConfig, useMe } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
 import { ChipStack } from '../../shared/components/ChipStack'
-import { GoogleButton } from '../../shared/components/GoogleButton'
 import { Panel } from '../../shared/components/Panel'
+import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TopBar } from '../../shared/components/TopBar'
 import { formatChips } from '../../shared/format'
 import { LoginNotice } from '../account/LoginNotice'
@@ -54,10 +54,8 @@ export function WalletPage() {
         <p className={layout.lead}>
           Com uma conta, suas fichas ficam guardadas e você ganha recargas grátis.
         </p>
-        <div>
-          <GoogleButton size="xl" variant="primary">
-            Entrar com Google
-          </GoogleButton>
+        <div className={styles.waysIn}>
+          <SignInButtons size="xl" variant="primary" />
         </div>
       </div>
     )
