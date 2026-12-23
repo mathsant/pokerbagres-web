@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TableStateMessage } from '../../generated/messages'
 import { after, allInRunout, dealt, entry } from '../../test/tableStates'
+import { CLOSE_SIGNED_OUT } from '../../shared/api/socket'
 import { useTableStore } from './tableStore'
 
 function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateMessage {
@@ -17,6 +18,9 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
       handSeq: 1,
       dealerSeat: 0,
       visibility: 'private',
+      chipKind: 'table',
+      closing: false,
+      saving: false,
     },
     you: { seat: 0, status: 'active', isHost: true },
     seats: [null, null],
@@ -70,11 +74,31 @@ describe('tableStore', () => {
     s.receive(state(1))
     s.receive({
       type: 'table_closed',
-      scoreboard: [{ nickname: 'Bia', buyIns: 1, stack: 0, net: 0, seated: false, isBot: false }],
+      scoreboard: [
+        {
+          nickname: 'Bia',
+          buyIns: 1,
+          stack: 0,
+          net: 0,
+          seated: false,
+          isBot: false,
+          isDeleted: false,
+        },
+      ],
     })
     expect(useTableStore.getState().ending).toEqual({
       kind: 'closed',
-      scoreboard: [{ nickname: 'Bia', buyIns: 1, stack: 0, net: 0, seated: false, isBot: false }],
+      scoreboard: [
+        {
+          nickname: 'Bia',
+          buyIns: 1,
+          stack: 0,
+          net: 0,
+          seated: false,
+          isBot: false,
+          isDeleted: false,
+        },
+      ],
     })
     s.reset()
     s.receive({ type: 'removed' })
@@ -295,5 +319,29 @@ describe('public tables', () => {
       receive(at(2, true))
       expect(receive(at(3, false))).toBe(false)
     })
+  })
+})
+
+describe('wallet tables', () => {
+  it('stops without an ending when the session is over, so the join page takes over', () => {
+    const s = useTableStore.getState()
+    s.receive(state(1))
+    s.setStatus('closed', CLOSE_SIGNED_OUT)
+    expect(useTableStore.getState()).toMatchObject({
+      status: 'closed',
+      closeCode: 4401,
+      ending: null,
+    })
+  })
+
+  it('has no notice of who cares for the bots', () => {
+    const at = (seq: number, isHost: boolean): TableStateMessage => {
+      const m = state(seq)
+      const table = { ...m.table, visibility: 'public' as const, chipKind: 'wallet' as const }
+      return { ...m, table, you: { ...m.you, isHost } }
+    }
+    useTableStore.getState().receive(at(1, false))
+    useTableStore.getState().receive(at(2, true))
+    expect(useTableStore.getState().becameHost).toBe(false)
   })
 })

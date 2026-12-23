@@ -15,14 +15,14 @@ type handStats struct {
 
 // canPlay reports whether p is dealt into the next hand (data-model, "Aptos").
 func canPlay(p *Player) bool {
-	return p != nil && p.Seat >= 0 && p.Status == StatusActive && p.Stack > 0
+	return p != nil && p.Seat >= 0 && p.Status == StatusActive && p.Stack > 0 && !p.unconfirmed
 }
 
 // maybeStartHand starts a hand when none is running and at least two players
 // can play (RF-012), one of them a person: bots never play alone (spec 003,
 // RF-024). Otherwise the table waits.
 func (t *Table) maybeStartHand() {
-	if t.status != TableOpen || t.phase != PhaseWaiting {
+	if t.status != TableOpen || t.phase != PhaseWaiting || t.unsaved || t.closing {
 		return
 	}
 	n, people := 0, 0
@@ -179,6 +179,10 @@ func (t *Table) endPause(seq int64) {
 	}
 	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
 	t.phase = PhaseWaiting
+	if t.closing {
+		t.requestClose()
+		return
+	}
 	t.maybeStartHand()
 	if t.phase == PhaseWaiting {
 		t.changed()
@@ -193,11 +197,22 @@ func (t *Table) closeTable() {
 	if t.public {
 		t.closePublic()
 	}
+	if t.wallet {
+		t.index.setListing(t.code, nil)
+	}
 	board := t.scoreboard()
 	for c := range t.conns {
 		t.send(c, Closed{Scoreboard: board})
 		t.dropConn(c)
 	}
+	if t.unsaved {
+		return // the chips are not back in the wallets yet: retrySave goes on
+	}
+	t.finishClose()
+}
+
+// finishClose runs once the closed table is stored.
+func (t *Table) finishClose() {
 	t.log.Info("table closed", "hand_seq", t.handSeq)
 	if t.onClosed != nil {
 		t.onClosed(t.code)
@@ -223,8 +238,11 @@ func (t *Table) settleClose() {
 // (RF-034), and stops it otherwise. Public tables have their own rule.
 func (t *Table) resetIdleTimer() {
 	if t.public {
-		t.syncPublic()
+		t.syncPresence()
 		return
+	}
+	if t.wallet {
+		t.syncPresence()
 	}
 	t.stopIdleTimer()
 	if t.status != TableOpen || len(t.conns) > 0 {
@@ -233,7 +251,7 @@ func (t *Table) resetIdleTimer() {
 	seq := t.idleSeq
 	t.idleTimer = t.afterFunc(t.rules.IdleClose, func() {
 		if seq == t.idleSeq && len(t.conns) == 0 && t.status == TableOpen {
-			t.closeTable()
+			t.requestClose()
 		}
 	})
 }

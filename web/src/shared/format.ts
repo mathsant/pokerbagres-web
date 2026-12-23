@@ -5,6 +5,9 @@ export function formatChips(n: number): string {
   return chips.format(n)
 }
 
+/** Stands for the nickname in the scoreboard of who deleted the account. */
+export const DELETED_ACCOUNT = 'Conta apagada'
+
 /** Signed chips for the scoreboard: +2.000, −500, 0. */
 export function formatNet(n: number): string {
   if (n > 0) return `+${formatChips(n)}`
@@ -27,4 +30,27 @@ export function codeFromInvite(input: string): string | null {
 
 export function inviteUrl(code: string): string {
   return `${window.location.origin}/m/${code}`
+}
+
+/** A wait in hours and minutes, rounded up: 3h 59min, 12min. */
+export function formatWait(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000))
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m}min`
+  return m === 0 ? `${h}h` : `${h}h ${m}min`
+}
+
+/** Local time of an instant: 17h30. */
+export function formatTime(at: number): string {
+  const d = new Date(at)
+  return `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+const MONTHS = 'jan fev mar abr mai jun jul ago set out nov dez'.split(' ')
+
+/** Local day of an instant: 22 dez. */
+export function formatDay(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
 }

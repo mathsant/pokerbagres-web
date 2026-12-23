@@ -9,7 +9,9 @@ export default defineConfig({
   server: {
     host: true,
     proxy: {
-      '/api': 'http://localhost:8080',
+      // As objects, so the Host stays that of the browser: the server refuses
+      // writes whose Origin is another site.
+      '/api': { target: 'http://localhost:8080' },
       '/ws': { target: 'ws://localhost:8080', ws: true },
     },
   },

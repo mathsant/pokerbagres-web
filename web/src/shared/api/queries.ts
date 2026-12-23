@@ -1,5 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CreateTableRequest } from '../../generated/messages'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
+import type { CreateTableRequest, Guest, Me, SeatRequest } from '../../generated/messages'
 import { api } from './client'
 
 export function useConfig() {
@@ -39,7 +45,102 @@ export function useTableSummary(code: string) {
 export function useSeat(code: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (nickname: string) => api.seat(code, { nickname }),
-    onSuccess: () => client.invalidateQueries({ queryKey: tableQueryKey(code) }),
+    mutationFn: (req: SeatRequest) => api.seat(code, req),
+    // Sitting at a wallet table moves chips, and a refusal means that the
+    // balance or the limits on screen were old.
+    onSettled: (_data, error, req) => {
+      if (error && req.amount === undefined) return
+      if (req.amount !== undefined) void client.invalidateQueries({ queryKey: ME })
+      return client.invalidateQueries({ queryKey: tableQueryKey(code) })
+    },
+  })
+}
+
+export const ME = ['me'] as const
+const ENTRIES = ['wallet-entries'] as const
+
+/**
+ * Who is signed in, only with accounts on. Asked again when the tab is shown,
+ * so a balance changed elsewhere does not stay old.
+ */
+export function useMe() {
+  const config = useConfig()
+  return useQuery({
+    queryKey: ME,
+    queryFn: api.me,
+    enabled: config.data?.accounts === true,
+    refetchOnWindowFocus: true,
+  })
+}
+
+/** The statement, newest first, a page at a time (RF-020). */
+export function useWalletEntries() {
+  return useInfiniteQuery({
+    queryKey: ENTRIES,
+    queryFn: ({ pageParam }) => api.walletEntries(pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.nextBefore ?? null,
+    refetchOnWindowFocus: true,
+  })
+}
+
+/** The person changed: nothing of the previous one may stay on screen. */
+function signedAs(client: QueryClient, me: Me | Guest) {
+  client.removeQueries({ queryKey: ENTRIES })
+  client.setQueryData(ME, me)
+  // "you" of each table is another one now.
+  void client.invalidateQueries({ queryKey: ['table'] })
+}
+
+export function useCreateAccount() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.createAccount,
+    onSuccess: (me) => {
+      signedAs(client, me)
+    },
+  })
+}
+
+export function useRenameAccount() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.renameAccount,
+    onSuccess: (me) => {
+      client.setQueryData(ME, me)
+    },
+  })
+}
+
+export function useSignOut() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.signOut,
+    onSuccess: () => {
+      signedAs(client, { account: null })
+    },
+  })
+}
+
+export function useDeleteAccount() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.deleteAccount,
+    onSuccess: () => {
+      signedAs(client, { account: null })
+    },
+  })
+}
+
+export function useCollectRefill() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.collectRefill,
+    onSuccess: (me) => {
+      client.setQueryData(ME, me)
+    },
+    // Collected in another tab, or signed out: show what is true now.
+    onError: () => client.invalidateQueries({ queryKey: ME }),
+    onSettled: () => client.invalidateQueries({ queryKey: ENTRIES }),
   })
 }

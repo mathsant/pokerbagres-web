@@ -1,6 +1,8 @@
 import { screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Guest, Me } from '../../generated/messages'
+import { ME } from '../../test/account'
 import { mockFetch, renderPage } from '../../test/render'
 import { CreateTablePage } from './CreateTablePage'
 
@@ -154,5 +156,79 @@ describe('CreateTablePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Qualquer pessoa' }))
     await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
+  })
+
+  describe('Só contas', () => {
+    function draw(publicTables: boolean, me: Me | Guest) {
+      const fetch = mockFetch((url) => {
+        if (url === '/api/config') return { body: { ...CONFIG, publicTables, accounts: true } }
+        if (url === '/api/me') return { body: me }
+        return { body: { code: '7K2QM9XA', inviteUrl: 'http://x/m/7K2QM9XA' } }
+      })
+      renderPage(<CreateTablePage />, '/new', '/new')
+      return () => {
+        const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
+        return JSON.parse(call?.[1]?.body as string) as unknown
+      }
+    }
+    const pick = async (name: string) => {
+      await userEvent.click(await screen.findByRole('button', { name }))
+    }
+
+    it('trades the bots for the notice and creates by the link', async () => {
+      const sent = draw(false, ME)
+      await screen.findByRole('link', { name: /Carteira/ })
+      await pick('Mais um bot')
+      expect(screen.queryByRole('button', { name: 'Qualquer pessoa' })).not.toBeInTheDocument()
+      await pick('Só contas')
+      expect(
+        screen.getByText('Mesas só para contas usam as fichas da carteira e não aceitam bots.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Bots para completar')).not.toBeInTheDocument()
+      expect(screen.queryByText('Nível dos bots')).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cada um começa com/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Em Mesas abertas' })).not.toBeInTheDocument()
+      await pick('Criar mesa')
+      await screen.findByText('Mesa pronta. Chame o pessoal')
+      expect(sent()).toEqual({
+        name: '',
+        smallBlind: 25,
+        bigBlind: 50,
+        seats: 6,
+        chipKind: 'wallet',
+      })
+    })
+
+    it('can be listed when public tables are on', async () => {
+      const sent = draw(true, ME)
+      await screen.findByRole('link', { name: /Carteira/ })
+      await pick('Só contas')
+      await pick('Em Mesas abertas')
+      await pick('Criar mesa')
+      await screen.findByText('Mesa pronta. Chame o pessoal')
+      expect(sent()).toMatchObject({ chipKind: 'wallet', visibility: 'public' })
+    })
+
+    it('forgets the list when the choice goes back to the link', async () => {
+      const sent = draw(true, ME)
+      await screen.findByRole('link', { name: /Carteira/ })
+      await pick('Só contas')
+      await pick('Em Mesas abertas')
+      await pick('Só com o link')
+      await pick('Criar mesa')
+      await screen.findByText('Mesa pronta. Chame o pessoal')
+      expect(sent()).not.toHaveProperty('visibility')
+      expect(sent()).not.toHaveProperty('chipKind')
+    })
+
+    it('sends a guest to Google, and back here', async () => {
+      draw(false, { account: null })
+      await pick('Só contas')
+      expect(screen.getByText(/entre com a sua/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Criar mesa' })).not.toBeInTheDocument()
+      for (const link of screen.getAllByRole('link', { name: 'Entrar com Google' })) {
+        expect(link).toHaveAttribute('href', '/api/auth/google?returnTo=%2Fnew')
+      }
+    })
   })
 })

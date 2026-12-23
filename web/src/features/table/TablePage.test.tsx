@@ -1,9 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Seat, TableStateMessage } from '../../generated/messages'
-import { TableScreen } from './TablePage'
+import { TopBar } from '../../shared/components/TopBar'
+import { ME } from '../../test/account'
+import { mockFetch, renderPage } from '../../test/render'
+import { TablePage, TableScreen } from './TablePage'
 import { useTableStore } from './tableStore'
 
 const seat = (i: number, nickname: string, patch: Partial<Seat> = {}): Seat => ({
@@ -38,6 +41,9 @@ function preflop(): TableStateMessage {
       handSeq: 3,
       dealerSeat: 2,
       visibility: 'private',
+      chipKind: 'table',
+      closing: false,
+      saving: false,
     },
     you: {
       seat: 1,
@@ -79,8 +85,24 @@ function preflop(): TableStateMessage {
     },
     waitingCount: 0,
     scoreboard: [
-      { nickname: 'Bia', buyIns: 1, stack: 5000, net: 0, seated: true, isBot: false },
-      { nickname: 'Você', buyIns: 1, stack: 5000, net: 0, seated: true, isBot: false },
+      {
+        nickname: 'Bia',
+        buyIns: 1,
+        stack: 5000,
+        net: 0,
+        seated: true,
+        isBot: false,
+        isDeleted: false,
+      },
+      {
+        nickname: 'Você',
+        buyIns: 1,
+        stack: 5000,
+        net: 0,
+        seated: true,
+        isBot: false,
+        isDeleted: false,
+      },
     ],
   }
 }
@@ -401,4 +423,99 @@ describe('TableScreen', () => {
       expect(screen.queryByText(/Agora você cuida dos bots/)).not.toBeInTheDocument()
     })
   })
+
+  describe('wallet table', () => {
+    const wallet = (patch: Partial<TableStateMessage['table']> = {}): TableStateMessage => {
+      const v = preflop()
+      return {
+        ...v,
+        table: { ...v.table, chipKind: 'wallet', ...patch },
+        you: { ...v.you, isHost: true },
+      }
+    }
+
+    it('has no way to add bots, not even for the host', () => {
+      draw(wallet({ phase: 'waiting' }))
+      expect(screen.queryByRole('button', { name: /bot/i })).not.toBeInTheDocument()
+      expect(screen.queryByText('Adicione um bot para jogar')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Lugar vago. Copiar convite' })).toBeInTheDocument()
+    })
+
+    it('tells that it closes when the hand ends, and does not ask twice', () => {
+      draw(wallet({ closing: true }))
+      expect(screen.getByText('A mesa fecha ao fim desta mão')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Fechar mesa' })).not.toBeInTheDocument()
+      // The hand goes on.
+      expect(screen.getByRole('button', { name: 'Pagar 50' })).toBeEnabled()
+    })
+
+    it('tells that it is saving', () => {
+      draw(wallet({ saving: true }))
+      expect(screen.getByText(/Salvando a mesa/)).toBeInTheDocument()
+    })
+
+    it('says none of it at a common table', () => {
+      draw(preflop())
+      expect(screen.queryByText(/fecha ao fim|Salvando/)).not.toBeInTheDocument()
+    })
+  })
+})
+
+describe('TablePage', () => {
+  class FakeSocket {
+    close() {}
+  }
+
+  function open() {
+    vi.stubGlobal('WebSocket', FakeSocket)
+    const fetch = mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true } : url === '/api/me' ? ME : {},
+    }))
+    renderPage(
+      <>
+        <TopBar />
+        <TablePage code="7K2QM9XA" />
+      </>,
+    )
+    return () => fetch.mock.calls.filter(([url]) => url === '/api/me').length
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 30))
+  const receive = async (view: TableStateMessage) => {
+    act(() => {
+      useTableStore.getState().receive(view)
+    })
+    await act(settle)
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    useTableStore.getState().reset()
+  })
+
+  it.each([
+    ['wallet', true],
+    ['table', false],
+  ] as const)(
+    'at a %s table, asks for the balance again when chips move: %s',
+    async (kind, yes) => {
+      const asked = open()
+      await screen.findByRole('link', { name: /Carteira/ })
+      const view = preflop()
+      const table = { ...view.table, chipKind: kind }
+      await receive({ ...view, table })
+      const seated = asked()
+      await receive({ ...view, stateSeq: 13, table, you: { ...view.you, status: 'sitting_out' } })
+      const moved = asked()
+      expect(moved > seated).toBe(yes)
+      // Nothing moves: no new question.
+      await receive({ ...view, stateSeq: 14, table, you: { ...view.you, status: 'sitting_out' } })
+      expect(asked()).toBe(moved)
+      act(() => {
+        useTableStore.getState().receive({ type: 'table_closed', scoreboard: [] })
+      })
+      await act(settle)
+      // The notice has the top bar, with the balance, at any table.
+      expect(asked()).toBeGreaterThan(moved)
+    },
+  )
 })

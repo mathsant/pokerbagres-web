@@ -5,7 +5,7 @@ import { ScoreboardTable } from './ScoreboardPanel'
 import styles from './panels.module.css'
 
 type Props =
-  | { kind: 'closed'; scoreboard: ScoreRow[]; me?: string | undefined }
+  | { kind: 'closed'; scoreboard: ScoreRow[]; me?: string | undefined; wallet?: boolean }
   | { kind: 'removed' }
   | { kind: 'seat_lost' }
 
@@ -27,7 +27,11 @@ export function ClosedNotice(props: Props) {
         <h1 className={styles.noticeTitle}>{TITLES[props.kind]}</h1>
         {props.kind === 'closed' && (
           <>
-            <p className={styles.text}>As fichas desta mesa deixaram de existir. O placar final:</p>
+            <p className={styles.text}>
+              {props.wallet
+                ? 'Cada pilha voltou para a carteira. O placar final:'
+                : 'As fichas desta mesa deixaram de existir. O placar final:'}
+            </p>
             <ScoreboardTable rows={props.scoreboard} me={props.me} label="Placar final" />
           </>
         )}

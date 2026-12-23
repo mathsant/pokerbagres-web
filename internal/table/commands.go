@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
@@ -39,7 +40,11 @@ type PlayerAction struct {
 type SitBack struct{ ActionSeq int64 }
 
 // Rebuy gives a busted player a new starting stack.
-type Rebuy struct{ ActionSeq int64 }
+// Amount is what a wallet table takes from the wallet; others ignore it.
+type Rebuy struct {
+	ActionSeq int64
+	Amount    int64
+}
 
 // Leave frees the seat; during a hand the player folds on their turn.
 type Leave struct{ ActionSeq int64 }
@@ -88,6 +93,9 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	if t.status == TableClosed {
 		return 0, ErrClosed
 	}
+	if t.wallet {
+		return 0, ErrAccountRequired
+	}
 	p := t.player(g)
 	if p != nil && p.Status == StatusRemoved {
 		return 0, ErrRemoved
@@ -116,7 +124,7 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	}
 	if t.public {
 		// Last check: from here on nothing refuses the seat.
-		if err := t.index.claimSeat(g, t.code, t.name); err != nil {
+		if err := t.index.claimSeat(g, t.code, t.name, t.public); err != nil {
 			return 0, err
 		}
 	}
@@ -126,7 +134,7 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	}
 	p.Nickname, p.NicknameKey = nick, key
 	if seat >= 0 {
-		t.seatPerson(p, seat)
+		t.seatPerson(p, seat, t.rules.StartingStack(t.bigBlind))
 	} else {
 		// Full, with bots: wait for a bot's seat (spec 003, RF-021).
 		t.enqueue(p)
@@ -139,9 +147,9 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 }
 
 // seatPerson gives p the empty seat with a new stack.
-func (t *Table) seatPerson(p *Player, seat int) {
+func (t *Table) seatPerson(p *Player, seat int, stack int64) {
 	p.Seat, p.Status, p.TimeoutsInARow = seat, StatusActive, 0
-	p.Stack = t.rules.StartingStack(t.bigBlind)
+	p.Stack = stack
 	t.seats[seat] = p
 	t.addEntry(p.Guest, BuyIn, p.Stack)
 	p.SatSeq = t.entrySeq
@@ -210,6 +218,12 @@ func (t *Table) do(g account.GuestID, c Command) error {
 		return ErrClosed
 	}
 	p := t.player(g)
+	if t.wallet {
+		switch c.(type) {
+		case AddBot, SetBotLevel, RemoveBot, KeepBot:
+			return ErrBotsNotAllowed
+		}
+	}
 	if t.public {
 		switch c.(type) {
 		case RemovePlayer, CloseTable:
@@ -240,13 +254,16 @@ func (t *Table) do(g account.GuestID, c Command) error {
 	case SitBack:
 		return t.doSitBack(p)
 	case Rebuy:
+		if t.wallet {
+			return t.doWalletRebuy(p, c.Amount)
+		}
 		return t.doRebuy(p)
 	case Leave:
 		return t.doLeave(p)
 	case RemovePlayer:
 		return t.doRemove(c.Seat)
 	case CloseTable:
-		t.closeTable()
+		t.requestClose()
 		return nil
 	case AddBot:
 		return t.doAddBot(c)
@@ -310,6 +327,9 @@ func (t *Table) doLeave(p *Player) error {
 		t.changed()
 		return nil
 	}
+	if p.unconfirmed {
+		return ErrTryAgain
+	}
 	if p.leaveAfterHand {
 		return ErrNotAllowedNow
 	}
@@ -338,6 +358,16 @@ func (t *Table) doRemove(seat int) error {
 	if p.Guest == t.host || p.removeAfterHand || p.isBot() { // a bot goes by RemoveBot
 		return ErrInvalidSeat
 	}
+	if p.unconfirmed {
+		return ErrTryAgain
+	}
+	if t.wallet && t.inRunningHand(p) {
+		// Folding them could win the host a pot of chips that last: they play
+		// the hand out (spec 006, RF-035).
+		p.removeAfterHand = true
+		t.changed()
+		return nil
+	}
 	if t.inRunningHand(p) {
 		p.leaveAfterHand, p.removeAfterHand = true, true
 		if t.clock != nil && t.clock.seat == p.Seat {
@@ -359,14 +389,17 @@ func (t *Table) doRemove(seat int) error {
 // are told and disconnected.
 func (t *Table) unseat(p *Player, status PlayerStatus) {
 	t.addEntry(p.Guest, CashOut, p.Stack)
+	if t.wallet {
+		p.leftAt, p.leftStack = time.Now().UTC().Truncate(time.Microsecond), p.Stack
+	}
 	t.seats[p.Seat] = nil
 	p.Seat, p.Stack, p.Status = -1, 0, status
 	p.leaveAfterHand, p.removeAfterHand, p.exitAfterHand = false, false, false
 	if status == StatusRemoved {
 		t.endConns(p, Removed{})
 	}
-	if t.public && !p.isBot() {
-		t.leavePublic(p)
+	if (t.public || t.wallet) && !p.isBot() {
+		t.leftSeat(p)
 	}
 }
 

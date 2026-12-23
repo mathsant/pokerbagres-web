@@ -39,6 +39,11 @@ type TableInfo struct {
 	HandSeq    int64  `json:"handSeq"`
 	DealerSeat int    `json:"dealerSeat"`
 	Visibility string `json:"visibility" tstype:"Visibility"`
+	ChipKind   string `json:"chipKind" tstype:"ChipKind"`
+	// Closing: the table closes when the running hand ends.
+	Closing bool `json:"closing"`
+	// Saving: no hand starts until the database answers.
+	Saving bool `json:"saving"`
 }
 
 type You struct {
@@ -155,6 +160,8 @@ type ScoreRow struct {
 	Net      int64  `json:"net"`
 	Seated   bool   `json:"seated"`
 	IsBot    bool   `json:"isBot"`
+	// IsDeleted: the account was deleted, and nickname is empty.
+	IsDeleted bool `json:"isDeleted"`
 }
 
 // ActionRejectedMessage goes only to the sender; the state did not change.
@@ -175,8 +182,8 @@ type RemovedMessage struct {
 	Type string `json:"type" tstype:"\"removed\""`
 }
 
-// SeatLostMessage goes to someone who lost the seat at a public table for
-// being absent.
+// SeatLostMessage goes to someone who lost the seat at a public or wallet
+// table for being absent.
 type SeatLostMessage struct {
 	Type   string `json:"type" tstype:"\"seat_lost\""`
 	Reason string `json:"reason" tstype:"\"absent\""`
@@ -190,7 +197,7 @@ type ReactionMessage struct {
 }
 
 // ClientMessage is any command from the client. Action and Amount are for
-// player_action; Seat is for remove_player and the bot commands; Level for
+// player_action, and Amount also for rebuy at a wallet table; Seat is for remove_player and the bot commands; Level for
 // add_bot and set_bot_level; Reaction for react, which ignores ActionSeq.
 type ClientMessage struct {
 	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\" | \"add_bot\" | \"set_bot_level\" | \"remove_bot\" | \"keep_bot\" | \"react\""`
@@ -212,12 +219,23 @@ type TableSummary struct {
 	Occupied      int    `json:"occupied"`
 	StartingStack int64  `json:"startingStack"`
 	Visibility    string `json:"visibility" tstype:"Visibility"`
+	ChipKind      string `json:"chipKind" tstype:"ChipKind"`
+	// BuyIn comes only at wallet tables.
+	BuyIn *BuyIn `json:"buyIn,omitempty"`
 	// HostNickname is always null at public tables: no one invited anyone.
 	HostNickname *string       `json:"hostNickname" tstype:"string | null"`
 	CanSit       bool          `json:"canSit"`
 	ReplacesBot  bool          `json:"replacesBot"`
 	Players      []SummarySeat `json:"players"`
 	You          SummaryYou    `json:"you"`
+}
+
+// BuyIn is how much the reader may bring to a wallet table now.
+type BuyIn struct {
+	Min int64 `json:"min"`
+	Max int64 `json:"max"`
+	// ReturnForMs above zero: Min is the stack they left with, for this long.
+	ReturnForMs int64 `json:"returnForMs"`
 }
 
 type SummarySeat struct {
@@ -250,6 +268,7 @@ type OpenTable struct {
 	People     int    `json:"people"`
 	Bots       int    `json:"bots"`
 	CanSit     bool   `json:"canSit"`
+	ChipKind   string `json:"chipKind" tstype:"ChipKind"`
 }
 
 type BlindOption struct {
@@ -268,6 +287,7 @@ type ConfigResponse struct {
 	// ReactionIntervalMs is the least time between two reactions of a person.
 	ReactionIntervalMs int64 `json:"reactionIntervalMs"`
 	PublicTables       bool  `json:"publicTables"`
+	Accounts           bool  `json:"accounts"`
 }
 
 type CreateTableRequest struct {
@@ -279,6 +299,8 @@ type CreateTableRequest struct {
 	BotLevel   string `json:"botLevel,omitempty" tstype:"BotLevel"`
 	// Visibility is private when missing.
 	Visibility string `json:"visibility,omitempty" tstype:"Visibility"`
+	// ChipKind is table when missing.
+	ChipKind string `json:"chipKind,omitempty" tstype:"ChipKind"`
 }
 
 type CreateTableResponse struct {
@@ -286,8 +308,11 @@ type CreateTableResponse struct {
 	InviteURL string `json:"inviteUrl"`
 }
 
+// SeatRequest has a nickname at a table with table chips, and an amount at a
+// wallet table, where the nickname is the one of the account.
 type SeatRequest struct {
-	Nickname string `json:"nickname"`
+	Nickname string `json:"nickname,omitempty"`
+	Amount   int64  `json:"amount,omitempty"`
 }
 
 type SeatResponse struct {
@@ -296,11 +321,70 @@ type SeatResponse struct {
 }
 
 // ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
-// and Table, the public table the person is at, with seated_elsewhere.
+// Table, where the person is, with seated_elsewhere and seated, and Min and
+// ForMs with return_stack.
 type ErrorResponse struct {
 	Error      string     `json:"error"`
 	Scoreboard []ScoreRow `json:"scoreboard,omitempty"`
 	Table      *TableRef  `json:"table,omitempty"`
+	Min        int64      `json:"min,omitempty"`
+	ForMs      int64      `json:"forMs,omitempty"`
+}
+
+// Me is the answer of GET /api/me for who is signed in, and only for them.
+type Me struct {
+	Account AccountInfo `json:"account"`
+	Balance int64       `json:"balance"`
+	Refill  RefillInfo  `json:"refill"`
+	InPlay  *InPlay     `json:"inPlay" tstype:"InPlay | null"`
+}
+
+// Guest is the answer of GET /api/me for who is not signed in.
+type Guest struct {
+	Account any `json:"account" tstype:"null"`
+}
+
+type AccountInfo struct {
+	Nickname string `json:"nickname"`
+	Email    string `json:"email"`
+}
+
+type RefillInfo struct {
+	Amount int64 `json:"amount"`
+	// AvailableInMs is 0 when the refill can be collected.
+	AvailableInMs int64 `json:"availableInMs"`
+	IntervalMs    int64 `json:"intervalMs"`
+}
+
+// InPlay is the wallet table where the account sits, with the last saved stack.
+type InPlay struct {
+	Code  string `json:"code"`
+	Name  string `json:"name"`
+	Stack int64  `json:"stack"`
+}
+
+// NicknameRequest creates an account or changes its nickname.
+type NicknameRequest struct {
+	Nickname string `json:"nickname"`
+}
+
+type DeleteAccountRequest struct {
+	Confirm bool `json:"confirm"`
+}
+
+// WalletEntriesResponse is a page of the statement, newest first.
+type WalletEntriesResponse struct {
+	Entries    []WalletEntry `json:"entries"`
+	NextBefore *int64        `json:"nextBefore" tstype:"number | null"`
+}
+
+type WalletEntry struct {
+	Seq          int64     `json:"seq"`
+	Kind         string    `json:"kind" tstype:"WalletEntryKind"`
+	Amount       int64     `json:"amount"`
+	BalanceAfter int64     `json:"balanceAfter"`
+	TableName    string    `json:"tableName,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
 }
 
 // TableRef points to a table.
@@ -312,6 +396,9 @@ type TableRef struct {
 const (
 	visibilityPrivate = "private"
 	visibilityPublic  = "public"
+
+	chipsTable  = "table"
+	chipsWallet = "wallet"
 )
 
 func visibility(public bool) string {
@@ -319,6 +406,13 @@ func visibility(public bool) string {
 		return visibilityPublic
 	}
 	return visibilityPrivate
+}
+
+func chipKind(wallet bool) string {
+	if wallet {
+		return chipsWallet
+	}
+	return chipsTable
 }
 
 // toTableState converts a view. It copies only what the view holds: the view
@@ -331,6 +425,7 @@ func toTableState(v table.TableView) TableStateMessage {
 			Code: v.Table.Code, Name: v.Table.Name, SmallBlind: v.Table.SmallBlind, BigBlind: v.Table.BigBlind,
 			SeatCount: v.Table.SeatCount, Phase: string(v.Table.Phase), HandSeq: v.Table.HandSeq,
 			DealerSeat: v.Table.DealerSeat, Visibility: visibility(v.Table.Public),
+			ChipKind: chipKind(v.Table.Wallet), Closing: v.Table.Closing, Saving: v.Table.Saving,
 		},
 		You: You{
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
@@ -416,7 +511,7 @@ func handRank(r *eval.HandRank) *HandRank {
 func scoreRows(rows []table.ScoreRow) []ScoreRow {
 	out := make([]ScoreRow, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot})
+		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot, IsDeleted: r.Deleted})
 	}
 	return out
 }
@@ -446,6 +541,9 @@ func actionTypes(ts []poker.ActionType) []string {
 }
 
 func ms(d time.Duration) int64 { return d.Milliseconds() }
+
+// msCeil never says 0 while there is still time to wait.
+func msCeil(d time.Duration) int64 { return ms(d + time.Millisecond - 1) }
 
 // outboundMessage converts what the table sends to a connection.
 func outboundMessage(o table.Outbound) any {

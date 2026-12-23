@@ -1,0 +1,42 @@
+.track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-felt-dark);
+}
+
+.fill {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--color-accent);
+}
+
+.message {
+  color: var(--color-message);
+  font-weight: var(--weight-semibold);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.row > :first-child {
+  flex: 1 1 180px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.buttons > * {
+  flex: 1 1 130px;
+}
+
+.soft {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}

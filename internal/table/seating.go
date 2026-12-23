@@ -51,7 +51,7 @@ func (t *Table) seatWaiting() {
 		}
 		p := t.waiting[0]
 		t.waiting = t.waiting[1:]
-		t.seatPerson(p, seat)
+		t.seatPerson(p, seat, t.rules.StartingStack(t.bigBlind))
 	}
 }
 

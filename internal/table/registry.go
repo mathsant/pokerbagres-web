@@ -36,6 +36,7 @@ type CreateConfig struct {
 	Bots       int       // 0..Seats-1, seated in the first seats
 	BotLevel   bot.Level // required when Bots > 0
 	Public     bool      // open to anyone, on the list of public tables
+	Wallet     bool      // played with wallet chips, by accounts only
 	Address    string    // of who creates a public table; "" is not limited
 }
 
@@ -50,9 +51,11 @@ type Summary struct {
 	Occupied      int
 	StartingStack int64
 	Public        bool
-	HostNickname  *string // nil when the host is not seated, and at public tables
-	CanSit        bool    // a seat is free, or a bot can give one up
-	ReplacesBot   bool    // CanSit with no free seat: sits in a bot's place
+	Wallet        bool
+	BuyIn         BuyInLimits // of you, at a wallet table
+	HostNickname  *string     // nil when the host is not seated, and at public tables
+	CanSit        bool        // a seat is free, or a bot can give one up
+	ReplacesBot   bool        // CanSit with no free seat: sits in a bot's place
 	Players       []SummaryPlayer
 	You           SummaryYou
 	Closed        bool
@@ -107,18 +110,29 @@ func (r *Registry) Load(ctx context.Context) error {
 		return fmt.Errorf("load tables: %w", err)
 	}
 	for _, s := range snaps {
-		if s.Table.Public && !r.rules.PublicTables {
-			if err := r.closeStored(ctx, s); err != nil {
+		why := ""
+		switch {
+		case s.Table.Public && !r.rules.PublicTables:
+			why = "public tables are off"
+		case s.Table.Wallet && !r.rules.Accounts:
+			why = "accounts are off"
+		case s.Table.Closing:
+			why = "closing was asked before the restart"
+		}
+		if why != "" {
+			if err := r.closeStored(ctx, s, why); err != nil {
 				return err
 			}
 			continue
 		}
 		if s.Table.Public {
 			r.index.add(s.Table.Creator, s.Table.CreatorAddress)
+		}
+		if s.Table.Public || s.Table.Wallet {
 			for _, p := range s.Players {
 				if p.BotLevel == "" && (p.Seat >= 0 || p.Status == StatusWaiting) {
 					// Never refused: sit already kept each person at one table.
-					_ = r.index.claimSeat(p.Guest, s.Table.Code, s.Table.Name)
+					_ = r.index.claimSeat(p.Guest, s.Table.Code, s.Table.Name, s.Table.Public)
 				}
 			}
 		}
@@ -128,16 +142,17 @@ func (r *Registry) Load(ctx context.Context) error {
 	return nil
 }
 
-// closeStored closes a table that is not running: public tables were turned
-// off (RF-003). Unlike closeTable it reports a failed write, because going on
-// would leave the table open in the store.
-func (r *Registry) closeStored(ctx context.Context, s Snapshot) error {
+// closeStored closes a table that is not running, before the server listens:
+// its kind was turned off, or its host had asked for it. Unlike closeTable it
+// reports a failed write, because going on would leave the table open in the
+// store.
+func (r *Registry) closeStored(ctx context.Context, s Snapshot, why string) error {
 	t := newTable(s, r.rules, r.shuffle, r.store, r.log)
 	t.settleClose()
 	if err := r.store.SaveBetweenHands(ctx, t.snapshot()); err != nil {
-		return fmt.Errorf("close public table: %w", err)
+		return fmt.Errorf("close stored table: %w", err)
 	}
-	t.log.Info("table closed: public tables are off")
+	t.log.Info("table closed at start", "why", why)
 	return nil
 }
 
@@ -170,6 +185,17 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 			return "", err
 		}
 	}
+	if cfg.Wallet {
+		if !r.rules.Accounts {
+			return "", ErrAccountsDisabled
+		}
+		if _, ok := accountOf(host); !ok {
+			return "", ErrAccountRequired
+		}
+		if cfg.Bots > 0 {
+			return "", ErrBotsNotAllowed
+		}
+	}
 	address := ""
 	if cfg.Public {
 		if !r.rules.PublicTables {
@@ -197,7 +223,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 		nt := NewTable{
 			Code: r.newCode(), Name: name, SmallBlind: cfg.SmallBlind, BigBlind: cfg.BigBlind,
 			SeatCount: cfg.Seats, Host: host,
-			Creator: host, Public: cfg.Public, CreatorAddress: address,
+			Creator: host, Public: cfg.Public, Wallet: cfg.Wallet, CreatorAddress: address,
 		}
 		id, err := r.store.CreateTable(ctx, nt)
 		if errors.Is(err, ErrCodeTaken) {
@@ -209,7 +235,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 		t := r.run(Snapshot{Table: TableRecord{
 			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: nt.SmallBlind, BigBlind: nt.BigBlind,
 			SeatCount: nt.SeatCount, Host: host, Status: TableOpen, DealerSeat: -1,
-			Creator: host, Public: nt.Public, CreatorAddress: nt.CreatorAddress,
+			Creator: host, Public: nt.Public, Wallet: nt.Wallet, CreatorAddress: nt.CreatorAddress,
 		}})
 		if cfg.Bots > 0 {
 			// The bots sit through the table goroutine, before the code is
@@ -269,15 +295,20 @@ func (r *Registry) Get(ctx context.Context, code string) (*Table, error) {
 	return nil, ErrNotFound
 }
 
-// Summary describes the table for you. It works for closed tables too.
+// Summary describes the table for a guest. It works for closed tables too.
 func (r *Registry) Summary(ctx context.Context, code string, you account.GuestID) (Summary, error) {
+	return r.SummaryFor(ctx, code, Visitor{Guest: you})
+}
+
+// SummaryFor is Summary for someone who may have an account.
+func (r *Registry) SummaryFor(ctx context.Context, code string, v Visitor) (Summary, error) {
 	r.mu.Lock()
 	t, ok := r.tables[code]
 	r.mu.Unlock()
 	if ok {
 		var s Summary
 		err := t.exec(ctx, func() error {
-			s = t.summary(you)
+			s = t.summary(t.WhoIs(v))
 			return nil
 		})
 		if !errors.Is(err, ErrClosed) {
@@ -288,7 +319,7 @@ func (r *Registry) Summary(ctx context.Context, code string, you account.GuestID
 	if err != nil {
 		return Summary{}, err
 	}
-	return storedSummary(snap, you, r.rules), nil
+	return storedSummary(snap, v, r.rules), nil
 }
 
 // Shutdown stops every table goroutine without touching what is stored.
@@ -310,8 +341,8 @@ func (t *Table) summary(you account.GuestID) Summary {
 	s := Summary{
 		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(t.bigBlind),
-		Public: t.public,
-		You:    SummaryYou{IsHost: you == t.host},
+		Public: t.public, Wallet: t.wallet,
+		You: SummaryYou{IsHost: you == t.host},
 	}
 	for seat, p := range t.seats {
 		if p == nil {
@@ -330,18 +361,20 @@ func (t *Table) summary(you account.GuestID) Summary {
 		s.You.Removed = p.Status == StatusRemoved
 		s.You.LostSeat = p.lostSeat && p.Status == StatusLeft
 	}
-	s.CanSit = t.canSit()
+	if t.wallet {
+		s.BuyIn = t.buyInLimits(t.player(you))
+	}
+	s.CanSit = t.canSit() && !t.closing
 	s.ReplacesBot = s.CanSit && s.Occupied == t.seatCount
-	return s
-}
-
-// storedSummary describes a table from the store (a closed one).
-func storedSummary(snap Snapshot, you account.GuestID, rules Rules) Summary {
-	t := newTable(snap, rules, nil, nil, slog.New(slog.DiscardHandler))
-	s := t.summary(you)
 	if t.status == TableClosed {
 		s.Closed = true
 		s.Scoreboard = t.scoreboard()
 	}
 	return s
+}
+
+// storedSummary describes a table from the store (a closed one).
+func storedSummary(snap Snapshot, v Visitor, rules Rules) Summary {
+	t := newTable(snap, rules, nil, nil, slog.New(slog.DiscardHandler))
+	return t.summary(t.WhoIs(v))
 }

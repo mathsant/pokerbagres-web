@@ -4,6 +4,8 @@
 export type PlayerStatus = 'active' | 'sitting_out' | 'busted' | 'left' | 'removed' | 'waiting'
 export type BotLevel = 'easy' | 'medium' | 'hard'
 export type Visibility = 'private' | 'public'
+export type ChipKind = 'table' | 'wallet'
+export type WalletEntryKind = 'welcome' | 'refill' | 'table_buy_in' | 'table_cash_out' | 'account_closed'
 export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
 export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
 export type RejectReason =
@@ -18,6 +20,10 @@ export type RejectReason =
   | 'invalid_reaction'
   | 'reaction_limit'
   | 'not_allowed_in_public'
+  | 'bots_not_allowed'
+  | 'invalid_buy_in'
+  | 'insufficient_funds'
+  | 'try_again'
   | 'not_allowed_now'
 
 //////////
@@ -54,6 +60,15 @@ export interface TableInfo {
   handSeq: number /* int64 */;
   dealerSeat: number /* int */;
   visibility: Visibility;
+  chipKind: ChipKind;
+  /**
+   * Closing: the table closes when the running hand ends.
+   */
+  closing: boolean;
+  /**
+   * Saving: no hand starts until the database answers.
+   */
+  saving: boolean;
 }
 export interface You {
   seat: number /* int */;
@@ -163,6 +178,10 @@ export interface ScoreRow {
   net: number /* int64 */;
   seated: boolean;
   isBot: boolean;
+  /**
+   * IsDeleted: the account was deleted, and nickname is empty.
+   */
+  isDeleted: boolean;
 }
 /**
  * ActionRejectedMessage goes only to the sender; the state did not change.
@@ -186,8 +205,8 @@ export interface RemovedMessage {
   type: "removed";
 }
 /**
- * SeatLostMessage goes to someone who lost the seat at a public table for
- * being absent.
+ * SeatLostMessage goes to someone who lost the seat at a public or wallet
+ * table for being absent.
  */
 export interface SeatLostMessage {
   type: "seat_lost";
@@ -203,7 +222,7 @@ export interface ReactionMessage {
 }
 /**
  * ClientMessage is any command from the client. Action and Amount are for
- * player_action; Seat is for remove_player and the bot commands; Level for
+ * player_action, and Amount also for rebuy at a wallet table; Seat is for remove_player and the bot commands; Level for
  * add_bot and set_bot_level; Reaction for react, which ignores ActionSeq.
  */
 export interface ClientMessage {
@@ -227,6 +246,11 @@ export interface TableSummary {
   occupied: number /* int */;
   startingStack: number /* int64 */;
   visibility: Visibility;
+  chipKind: ChipKind;
+  /**
+   * BuyIn comes only at wallet tables.
+   */
+  buyIn?: BuyIn;
   /**
    * HostNickname is always null at public tables: no one invited anyone.
    */
@@ -235,6 +259,17 @@ export interface TableSummary {
   replacesBot: boolean;
   players: SummarySeat[];
   you: SummaryYou;
+}
+/**
+ * BuyIn is how much the reader may bring to a wallet table now.
+ */
+export interface BuyIn {
+  min: number /* int64 */;
+  max: number /* int64 */;
+  /**
+   * ReturnForMs above zero: Min is the stack they left with, for this long.
+   */
+  returnForMs: number /* int64 */;
 }
 export interface SummarySeat {
   seat: number /* int */;
@@ -269,6 +304,7 @@ export interface OpenTable {
   people: number /* int */;
   bots: number /* int */;
   canSit: boolean;
+  chipKind: ChipKind;
 }
 export interface BlindOption {
   small: number /* int64 */;
@@ -289,6 +325,7 @@ export interface ConfigResponse {
    */
   reactionIntervalMs: number /* int64 */;
   publicTables: boolean;
+  accounts: boolean;
 }
 export interface CreateTableRequest {
   name: string;
@@ -301,13 +338,22 @@ export interface CreateTableRequest {
    * Visibility is private when missing.
    */
   visibility?: Visibility;
+  /**
+   * ChipKind is table when missing.
+   */
+  chipKind?: ChipKind;
 }
 export interface CreateTableResponse {
   code: string;
   inviteUrl: string;
 }
+/**
+ * SeatRequest has a nickname at a table with table chips, and an amount at a
+ * wallet table, where the nickname is the one of the account.
+ */
 export interface SeatRequest {
-  nickname: string;
+  nickname?: string;
+  amount?: number /* int64 */;
 }
 export interface SeatResponse {
   seat: number /* int */;
@@ -315,12 +361,74 @@ export interface SeatResponse {
 }
 /**
  * ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
- * and Table, the public table the person is at, with seated_elsewhere.
+ * Table, where the person is, with seated_elsewhere and seated, and Min and
+ * ForMs with return_stack.
  */
 export interface ErrorResponse {
   error: string;
   scoreboard?: ScoreRow[];
   table?: TableRef;
+  min?: number /* int64 */;
+  forMs?: number /* int64 */;
+}
+/**
+ * Me is the answer of GET /api/me for who is signed in, and only for them.
+ */
+export interface Me {
+  account: AccountInfo;
+  balance: number /* int64 */;
+  refill: RefillInfo;
+  inPlay?: InPlay | null;
+}
+/**
+ * Guest is the answer of GET /api/me for who is not signed in.
+ */
+export interface Guest {
+  account: null;
+}
+export interface AccountInfo {
+  nickname: string;
+  email: string;
+}
+export interface RefillInfo {
+  amount: number /* int64 */;
+  /**
+   * AvailableInMs is 0 when the refill can be collected.
+   */
+  availableInMs: number /* int64 */;
+  intervalMs: number /* int64 */;
+}
+/**
+ * InPlay is the wallet table where the account sits, with the last saved stack.
+ */
+export interface InPlay {
+  code: string;
+  name: string;
+  stack: number /* int64 */;
+}
+/**
+ * NicknameRequest creates an account or changes its nickname.
+ */
+export interface NicknameRequest {
+  nickname: string;
+}
+export interface DeleteAccountRequest {
+  confirm: boolean;
+}
+/**
+ * WalletEntriesResponse is a page of the statement, newest first.
+ */
+export interface WalletEntriesResponse {
+  entries: WalletEntry[];
+  nextBefore?: number | null;
+}
+export interface WalletEntry {
+  seq: number /* int64 */;
+  kind: WalletEntryKind;
+  amount: number /* int64 */;
+  balanceAfter: number /* int64 */;
+  tableName?: string;
+  createdAt: string;
 }
 /**
  * TableRef points to a table.

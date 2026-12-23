@@ -2,16 +2,20 @@ import { useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import type { ScoreRow, TableSummary } from '../../generated/messages'
 import { ApiError } from '../../shared/api/client'
-import { useSeat, useTableSummary } from '../../shared/api/queries'
+import { useConfig, useMe, useSeat, useTableSummary } from '../../shared/api/queries'
 import { BotBadge } from '../../shared/components/BotBadge'
 import { Button } from '../../shared/components/Button'
 import { DataTable } from '../../shared/components/DataTable'
+import { GoogleButton } from '../../shared/components/GoogleButton'
 import { LoadingPage } from '../../shared/components/LoadingPage'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor, initial } from '../../shared/components/avatar'
-import { formatChips, formatNet } from '../../shared/format'
+import { DELETED_ACCOUNT, formatChips, formatNet } from '../../shared/format'
+import { LoginNotice } from '../account/LoginNotice'
+import { buyInRange, parseBuyIn, type BuyInRange } from './buyIn'
+import { BuyInField } from './components/BuyInField'
 import { errorText } from './errors'
 import layout from './lobby.module.css'
 import styles from './JoinTablePage.module.css'
@@ -21,7 +25,8 @@ const MAX_NICKNAME = 12
 /**
  * Join a table from an invite (design/screens/join-table.md), with the
  * states the design lacks: full, invalid or closed, removed and taken
- * nickname. It is also where the host picks a nickname.
+ * nickname. It is also where the host picks a nickname. At a wallet table the
+ * nickname is the one of the account, and the person picks how much to bring.
  */
 export function JoinTablePage({ code }: { code: string }) {
   const summary = useTableSummary(code)
@@ -36,7 +41,12 @@ export function JoinTablePage({ code }: { code: string }) {
 
 function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   const seat = useSeat(code)
-  const [nickname, setNickname] = useState('')
+  const config = useConfig()
+  const me = useMe()
+  const account = me.data?.account ?? null
+  // Null until typed: the one of the account comes filled in.
+  const [ownNickname, setNickname] = useState<string | null>(null)
+  const [amountText, setAmountText] = useState<string | null>(null)
 
   const failure = seat.error instanceof ApiError ? seat.error.code : undefined
   if (summary.you.removed || failure === 'removed') {
@@ -45,6 +55,8 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   if (failure === 'table_closed' || failure === 'table_not_found') {
     return <Gone scoreboard={undefined} />
   }
+  const buyIn = summary.chipKind === 'wallet' ? summary.buyIn : undefined
+  const nickname = ownNickname ?? account?.nickname ?? ''
   const full = !summary.canSit || failure === 'table_full'
 
   const typed = nickname.trim()
@@ -95,9 +107,18 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
     )
   }
 
+  // The wallet of who is signed in, at a wallet table.
+  const wallet = buyIn && me.data?.account ? me.data : null
+  const range = buyIn && wallet ? buyInRange(buyIn, wallet.balance) : null
+  const amount = range && (amountText === null ? range.min : parseBuyIn(amountText, range))
+
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    seat.mutate(nickname)
+    if (!buyIn) {
+      seat.mutate({ nickname })
+    } else if (amount !== null) {
+      seat.mutate({ amount })
+    }
   }
 
   const fieldError =
@@ -108,7 +129,9 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   const lostSeat = summary.you.lostSeat && (
     <p role="status" className={styles.error}>
       Você ficou ausente e perdeu o lugar.
-      {!full && ' Se quiser voltar, sente de novo com fichas novas.'}
+      {buyIn
+        ? ' Suas fichas voltaram para a carteira.'
+        : !full && ' Se quiser voltar, sente de novo com fichas novas.'}
     </p>
   )
 
@@ -116,6 +139,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
     <div className="page-root">
       <TopBar active="none" />
       <main className={layout.main}>
+        <LoginNotice />
         <div className={[layout.columns, styles.columns].join(' ')}>
           <MiniTable seats={seats} />
           {full ? (
@@ -142,22 +166,44 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                   Os lugares estão ocupados, mas você entra na próxima mão no lugar de um bot.
                 </p>
               )}
-              <TextInput
-                label="Como quer aparecer na mesa?"
-                placeholder="Seu apelido"
-                size="lg"
-                maxLength={MAX_NICKNAME}
-                value={nickname}
-                error={fieldError}
-                autoComplete="nickname"
-                onChange={(e) => {
-                  setNickname(e.target.value)
-                  seat.reset()
-                }}
-              />
+              {!buyIn && (
+                <TextInput
+                  label="Como quer aparecer na mesa?"
+                  placeholder="Seu apelido"
+                  size="lg"
+                  maxLength={MAX_NICKNAME}
+                  value={nickname}
+                  error={fieldError}
+                  autoComplete="nickname"
+                  onChange={(e) => {
+                    setNickname(e.target.value)
+                    seat.reset()
+                  }}
+                />
+              )}
+              {buyIn && wallet && (
+                <>
+                  <p>
+                    Você aparece como <strong>{wallet.account.nickname}</strong>.
+                  </p>
+                  <BuyInField
+                    buyIn={buyIn}
+                    bigBlind={summary.bigBlind}
+                    me={wallet}
+                    value={amountText}
+                    onChange={(v) => {
+                      setAmountText(v)
+                      seat.reset()
+                    }}
+                  />
+                </>
+              )}
               {elsewhere && (
                 <p role="alert" className={styles.error}>
-                  Você já está na {elsewhere.name}. Saia dela para sentar em outra mesa pública.{' '}
+                  Você já está na {elsewhere.name}.{' '}
+                  {buyIn
+                    ? 'Saia dela antes de sentar aqui.'
+                    : 'Saia dela para sentar em outra mesa pública.'}{' '}
                   <Link to={`/m/${elsewhere.code}`}>Voltar para a {elsewhere.name}</Link>
                 </p>
               )}
@@ -166,19 +212,81 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                   {errorText(seat.error)}
                 </p>
               )}
-              <Button type="submit" size="xl" fullWidth disabled={seat.isPending}>
-                {summary.replacesBot ? 'Sentar na próxima mão' : 'Sentar na mesa'}
-              </Button>
-              <p className={layout.note}>
-                Você recebe {formatChips(summary.startingStack)} fichas que só valem nesta mesa. Não
-                precisa de conta.
-              </p>
+              {buyIn ? (
+                <WalletAction me={me} range={range} disabled={seat.isPending || amount === null} />
+              ) : (
+                <>
+                  <Button type="submit" size="xl" fullWidth disabled={seat.isPending}>
+                    {summary.replacesBot ? 'Sentar na próxima mão' : 'Sentar na mesa'}
+                  </Button>
+                  <p className={layout.note}>
+                    Você recebe {formatChips(summary.startingStack)} fichas que só valem nesta mesa.
+                    Não precisa de conta.
+                  </p>
+                  {config.data?.accounts && me.data?.account === null && (
+                    <GoogleButton size="md">Já tenho conta: entrar com Google</GoogleButton>
+                  )}
+                </>
+              )}
             </form>
           )}
         </div>
       </main>
     </div>
   )
+}
+
+/** Under the amount: sit, or what is missing to be able to. */
+function WalletAction(props: {
+  me: ReturnType<typeof useMe>
+  range: BuyInRange | null
+  disabled: boolean
+}) {
+  const { me, range, disabled } = props
+  if (range) {
+    return range.enough ? (
+      <>
+        <Button type="submit" size="xl" fullWidth disabled={disabled}>
+          Sentar na mesa
+        </Button>
+        <p className={layout.note}>
+          As fichas saem da sua carteira e voltam para ela quando você sair da mesa.
+        </p>
+      </>
+    ) : (
+      <Button to="/wallet" size="xl" fullWidth>
+        Ir para a Carteira
+      </Button>
+    )
+  }
+  if (me.data) {
+    return (
+      <>
+        <p>Esta mesa é só para contas e usa as fichas da carteira.</p>
+        <GoogleButton size="xl" variant="primary" fullWidth>
+          Entrar com Google
+        </GoogleButton>
+      </>
+    )
+  }
+  if (me.isError) {
+    return (
+      <>
+        <p role="alert" className={styles.error}>
+          Não deu para carregar seu saldo.
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void me.refetch()
+          }}
+        >
+          Tentar de novo
+        </Button>
+      </>
+    )
+  }
+  return <p role="status">Carregando seu saldo…</p>
 }
 
 function Gone({ scoreboard }: { scoreboard: ScoreRow[] | undefined }) {
@@ -218,7 +326,7 @@ export function FinalScoreboard({ rows }: { rows: ScoreRow[] }) {
       ]}
       rows={rows.map((r) => [
         <>
-          {r.nickname}
+          {r.isDeleted ? DELETED_ACCOUNT : r.nickname}
           {r.isBot && (
             <>
               {' '}

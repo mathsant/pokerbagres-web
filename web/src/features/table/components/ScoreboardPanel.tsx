@@ -2,7 +2,7 @@ import type { ScoreRow } from '../../../generated/messages'
 import { BotBadge } from '../../../shared/components/BotBadge'
 import { Button } from '../../../shared/components/Button'
 import { DataTable } from '../../../shared/components/DataTable'
-import { formatChips, formatNet } from '../../../shared/format'
+import { DELETED_ACCOUNT, formatChips, formatNet } from '../../../shared/format'
 import { Dialog } from './Dialog'
 
 /** Scoreboard rows as a table, with the player's own row highlighted. */
@@ -15,7 +15,7 @@ export function ScoreboardTable({
   me?: string | undefined
   label: string
 }) {
-  const mine = me === undefined ? -1 : rows.findIndex((r) => r.nickname === me)
+  const mine = me === undefined ? -1 : rows.findIndex((r) => !r.isDeleted && r.nickname === me)
   return (
     <DataTable
       ariaLabel={label}
@@ -27,7 +27,7 @@ export function ScoreboardTable({
       ]}
       rows={rows.map((r) => [
         <>
-          {r.seated ? r.nickname : `${r.nickname} (saiu)`}
+          {r.isDeleted ? DELETED_ACCOUNT : r.seated ? r.nickname : `${r.nickname} (saiu)`}
           {r.isBot && (
             <>
               {' '}

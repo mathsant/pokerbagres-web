@@ -1,5 +1,5 @@
-// Package account holds player identity. In this delivery that is only the
-// guest identity: a random id kept in a signed cookie, with no account.
+// Package account holds player identity: guests, known by a random id in a signed
+// cookie, and accounts, which sign in with Google and have sessions.
 package account
 
 import (

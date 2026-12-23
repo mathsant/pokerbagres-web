@@ -11,13 +11,20 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 // Deps is what the handlers need.
 type Deps struct {
-	Registry     *table.Registry
-	Rules        table.Rules
+	Registry *table.Registry
+	Rules    table.Rules
+	// These four are nil when Rules.Accounts is off.
+	Accounts     *account.Service
+	Sessions     *account.Sessions
+	Google       *account.Google
+	Wallets      *wallet.Service
 	CookieSecret []byte
 	SecureCookie bool
 	// ClientIPHeader is where the proxy puts the client address; "" uses the
@@ -30,21 +37,41 @@ type Deps struct {
 	Static fs.FS
 }
 
-type server struct{ Deps }
+type server struct {
+	Deps
+	sockets sockets
+}
 
 // Router returns the whole HTTP handler: /api, /ws, /healthz and the SPA.
 func Router(d Deps) http.Handler {
-	s := &server{d}
+	s := &server{Deps: d}
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 
 	r.Get("/healthz", s.healthz)
 	r.Route("/api", func(r chi.Router) {
+		sameSite := http.NewCrossOriginProtection()
+		sameSite.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, http.StatusForbidden, ErrorResponse{Error: "cross_origin"})
+		}))
+		r.Use(sameSite.Handler)
 		r.Get("/config", s.getConfig)
 		r.Get("/tables", s.listTables)
 		r.Post("/tables", s.createTable)
 		r.Get("/tables/{code}", s.getTable)
 		r.Post("/tables/{code}/seat", s.seat)
+		r.Group(func(r chi.Router) {
+			r.Use(s.needAccounts)
+			r.Get("/auth/google", s.beginLogin)
+			r.Get("/auth/google/callback", s.finishLogin)
+			r.Post("/auth/logout", s.logout)
+			r.Get("/me", s.getMe)
+			r.Post("/account", s.createAccount)
+			r.Patch("/account", s.renameAccount)
+			r.Delete("/account", s.deleteAccount)
+			r.Post("/wallet/refill", s.collectRefill)
+			r.Get("/wallet/entries", s.listEntries)
+		})
 		r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, http.StatusNotFound, ErrorResponse{Error: "not_found"})
 		})

@@ -17,6 +17,9 @@ type Store interface {
 	CreateTable(ctx context.Context, t NewTable) (id int64, err error)
 	// SaveBetweenHands writes the whole snapshot in one transaction: table
 	// row, every player row and the pending ledger entries (idempotent by seq).
+	// At a wallet table the same transaction moves the chips of the entries
+	// between the seats and the wallets; a new buy-in may then be refused with
+	// one of the errors of isRefusal, and nothing is written.
 	SaveBetweenHands(ctx context.Context, s Snapshot) error
 	LoadOpenTables(ctx context.Context) ([]Snapshot, error)
 	// LoadTable loads one table, closed ones too (final scoreboard). It
@@ -37,6 +40,7 @@ type NewTable struct {
 	Host       account.GuestID
 	Creator    account.GuestID
 	Public     bool
+	Wallet     bool // played with wallet chips, by accounts only
 	// CreatorAddress is kept only while a public table is open, for the limit
 	// of tables per address. It is never logged nor sent to anyone.
 	CreatorAddress string
@@ -61,6 +65,8 @@ type TableRecord struct {
 	Host       account.GuestID // who manages the bots now; changes only at public tables
 	Creator    account.GuestID
 	Public     bool
+	Wallet     bool
+	Closing    bool // closes when the running hand ends
 	Status     TableStatus
 	DealerSeat int
 	HandSeq    int64
@@ -83,4 +89,7 @@ type PlayerRecord struct {
 	SatSeq         int64
 	ExitAfterHand  bool
 	Played         bool
+	LeftAt         time.Time // last time a seat was freed; zero = never
+	LeftStack      int64     // stack taken then
+	Anonymized     bool      // the account was deleted
 }

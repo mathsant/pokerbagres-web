@@ -4,9 +4,11 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 // httpErrors maps table errors to the HTTP status and stable code of
@@ -32,6 +34,17 @@ var httpErrors = []struct {
 	{table.ErrBlockedName, http.StatusBadRequest, "blocked_name"},
 	{table.ErrBlockedNickname, http.StatusBadRequest, "blocked_nickname"},
 	{table.ErrGuestTableLimit, http.StatusConflict, "guest_table_limit"},
+	{table.ErrBotsNotAllowed, http.StatusBadRequest, "bots_not_allowed"},
+	{table.ErrInvalidBuyIn, http.StatusBadRequest, "invalid_buy_in"},
+	{table.ErrAccountRequired, http.StatusUnauthorized, "account_required"},
+	{table.ErrAccountsDisabled, http.StatusForbidden, "accounts_disabled"},
+	{table.ErrTryAgain, http.StatusServiceUnavailable, "try_again"},
+	{wallet.ErrInsufficientFunds, http.StatusConflict, "insufficient_funds"},
+	{wallet.ErrRefillNotReady, http.StatusConflict, "refill_not_ready"},
+	{wallet.ErrAccountGone, http.StatusUnauthorized, "signed_out"},
+	{account.ErrSignedOut, http.StatusUnauthorized, "signed_out"},
+	{account.ErrInvalidSeal, http.StatusUnauthorized, "signup_expired"},
+	{account.ErrNicknameInUse, http.StatusConflict, "nickname_in_use"},
 	{table.ErrAddressTableLimit, http.StatusTooManyRequests, "address_table_limit"},
 }
 
@@ -43,6 +56,14 @@ func errorResponse(err error) (int, ErrorResponse) {
 		return http.StatusConflict, ErrorResponse{
 			Error: "seated_elsewhere", Table: &TableRef{Code: elsewhere.Code, Name: elsewhere.Name},
 		}
+	}
+	var seated account.SeatedError
+	if errors.As(err, &seated) {
+		return http.StatusConflict, ErrorResponse{Error: "seated", Table: &TableRef{Code: seated.Code, Name: seated.Name}}
+	}
+	var back table.ReturnStackError
+	if errors.As(err, &back) {
+		return http.StatusConflict, ErrorResponse{Error: "return_stack", Min: back.Min, ForMs: msCeil(back.For)}
 	}
 	for _, e := range httpErrors {
 		if errors.Is(err, e.err) {
@@ -68,6 +89,10 @@ var wsReasons = []struct {
 	{table.ErrInvalidReaction, "invalid_reaction"},
 	{table.ErrReactionLimit, "reaction_limit"},
 	{table.ErrNotAllowedInPublic, "not_allowed_in_public"},
+	{table.ErrBotsNotAllowed, "bots_not_allowed"},
+	{table.ErrInvalidBuyIn, "invalid_buy_in"},
+	{wallet.ErrInsufficientFunds, "insufficient_funds"},
+	{table.ErrTryAgain, "try_again"},
 }
 
 func rejectReason(err error) string {

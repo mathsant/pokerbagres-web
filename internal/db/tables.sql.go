@@ -24,8 +24,8 @@ func (q *Queries) ClearTableSeats(ctx context.Context, tableID int64) error {
 
 const createTable = `-- name: CreateTable :one
 INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status,
-                    visibility, creator_guest_id, creator_address)
-VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9)
+                    visibility, creator_guest_id, creator_address, chip_kind)
+VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9, $10)
 RETURNING id
 `
 
@@ -39,6 +39,7 @@ type CreateTableParams struct {
 	Visibility     string
 	CreatorGuestID string
 	CreatorAddress pgtype.Text
+	ChipKind       string
 }
 
 func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64, error) {
@@ -52,6 +53,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64
 		arg.Visibility,
 		arg.CreatorGuestID,
 		arg.CreatorAddress,
+		arg.ChipKind,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -59,7 +61,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64
 }
 
 const getTableByCode = `-- name: GetTableByCode :one
-SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address FROM tables WHERE code = $1
+SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address, chip_kind, closing FROM tables WHERE code = $1
 `
 
 func (q *Queries) GetTableByCode(ctx context.Context, code string) (Table, error) {
@@ -81,6 +83,8 @@ func (q *Queries) GetTableByCode(ctx context.Context, code string) (Table, error
 		&i.Visibility,
 		&i.CreatorGuestID,
 		&i.CreatorAddress,
+		&i.ChipKind,
+		&i.Closing,
 	)
 	return i, err
 }
@@ -144,7 +148,7 @@ func (q *Queries) ListLedgerEntries(ctx context.Context, tableID int64) ([]Table
 }
 
 const listOpenTables = `-- name: ListOpenTables :many
-SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address FROM tables WHERE status = 'open' ORDER BY id
+SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address, chip_kind, closing FROM tables WHERE status = 'open' ORDER BY id
 `
 
 func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
@@ -172,6 +176,8 @@ func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
 			&i.Visibility,
 			&i.CreatorGuestID,
 			&i.CreatorAddress,
+			&i.ChipKind,
+			&i.Closing,
 		); err != nil {
 			return nil, err
 		}
@@ -184,7 +190,7 @@ func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
 }
 
 const listTablePlayers = `-- name: ListTablePlayers :many
-SELECT table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row, updated_at, bot_level, sat_seq, exit_after_hand, played FROM table_players WHERE table_id = $1 ORDER BY guest_id
+SELECT table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row, updated_at, bot_level, sat_seq, exit_after_hand, played, account_id, left_at, left_stack, anonymized FROM table_players WHERE table_id = $1 ORDER BY guest_id
 `
 
 func (q *Queries) ListTablePlayers(ctx context.Context, tableID int64) ([]TablePlayer, error) {
@@ -210,6 +216,10 @@ func (q *Queries) ListTablePlayers(ctx context.Context, tableID int64) ([]TableP
 			&i.SatSeq,
 			&i.ExitAfterHand,
 			&i.Played,
+			&i.AccountID,
+			&i.LeftAt,
+			&i.LeftStack,
+			&i.Anonymized,
 		); err != nil {
 			return nil, err
 		}
@@ -223,7 +233,7 @@ func (q *Queries) ListTablePlayers(ctx context.Context, tableID int64) ([]TableP
 
 const updateTable = `-- name: UpdateTable :exec
 UPDATE tables
-SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5, host_guest_id = $6,
+SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5, host_guest_id = $6, closing = $7,
     creator_address = CASE WHEN $4 = 'closed' THEN NULL ELSE creator_address END
 WHERE id = $1
 `
@@ -235,6 +245,7 @@ type UpdateTableParams struct {
 	Status      string
 	ClosedAt    pgtype.Timestamptz
 	HostGuestID string
+	Closing     bool
 }
 
 // UpdateTable also erases the address of the creator when the table closes.
@@ -246,17 +257,18 @@ func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) error 
 		arg.Status,
 		arg.ClosedAt,
 		arg.HostGuestID,
+		arg.Closing,
 	)
 	return err
 }
 
 const upsertTablePlayer = `-- name: UpsertTablePlayer :exec
 INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row,
-                           bot_level, sat_seq, exit_after_hand, played, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
+                           bot_level, sat_seq, exit_after_hand, played, account_id, left_at, left_stack, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, now())
 ON CONFLICT (table_id, guest_id) DO UPDATE
-SET nickname = excluded.nickname,
-    nickname_key = excluded.nickname_key,
+SET nickname = CASE WHEN table_players.anonymized THEN table_players.nickname ELSE excluded.nickname END,
+    nickname_key = CASE WHEN table_players.anonymized THEN table_players.nickname_key ELSE excluded.nickname_key END,
     seat = excluded.seat,
     stack = excluded.stack,
     status = excluded.status,
@@ -265,6 +277,8 @@ SET nickname = excluded.nickname,
     sat_seq = excluded.sat_seq,
     exit_after_hand = excluded.exit_after_hand,
     played = excluded.played,
+    left_at = excluded.left_at,
+    left_stack = excluded.left_stack,
     updated_at = now()
 `
 
@@ -281,8 +295,12 @@ type UpsertTablePlayerParams struct {
 	SatSeq         int64
 	ExitAfterHand  bool
 	Played         bool
+	AccountID      pgtype.Int8
+	LeftAt         pgtype.Timestamptz
+	LeftStack      int64
 }
 
+// UpsertTablePlayer never gives a nickname back to a deleted account.
 func (q *Queries) UpsertTablePlayer(ctx context.Context, arg UpsertTablePlayerParams) error {
 	_, err := q.db.Exec(ctx, upsertTablePlayer,
 		arg.TableID,
@@ -297,6 +315,9 @@ func (q *Queries) UpsertTablePlayer(ctx context.Context, arg UpsertTablePlayerPa
 		arg.SatSeq,
 		arg.ExitAfterHand,
 		arg.Played,
+		arg.AccountID,
+		arg.LeftAt,
+		arg.LeftStack,
 	)
 	return err
 }

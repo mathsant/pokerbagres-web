@@ -76,6 +76,8 @@ specs/003-table-bots: bots com o selo "bot" na lista de jogadores e, com a mesa 
 
 specs/005-public-tables: destino do "Sentar" da lista. Em mesa pública, o texto não diz que alguém chamou a pessoa.
 
+specs/006-accounts-wallet: "Já tenho conta: entrar com Google". Na mesa "Só contas", o campo de apelido dá lugar ao valor a levar da carteira. Com conta numa mesa comum, o apelido vem preenchido.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

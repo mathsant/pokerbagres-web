@@ -193,6 +193,8 @@ specs/004-table-experience: animações, sons, reações, "Últimas mãos" e rel
 
 specs/005-public-tables: em mesa pública, sem "Remover" pessoa e sem "Fechar mesa"; avisos de quem passou a cuidar dos bots e de lugar perdido por ausência.
 
+specs/006-accounts-wallet: na mesa "Só contas", novo stack pago pela carteira, sem bots, e fechar ou remover só ao fim da mão.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

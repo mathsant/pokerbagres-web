@@ -470,7 +470,7 @@ func TestPublicTablesHTTP(t *testing.T) {
 		call(t, bia, "GET", s.URL+"/api/tables", nil, &list)
 		return len(list.Tables) > 0
 	})
-	want := OpenTable{Code: created.Code, Name: "Aberta", SmallBlind: 25, BigBlind: 50, SeatCount: 6, People: 1, CanSit: true}
+	want := OpenTable{Code: created.Code, Name: "Aberta", SmallBlind: 25, BigBlind: 50, SeatCount: 6, People: 1, CanSit: true, ChipKind: "table"}
 	if len(list.Tables) != 1 || list.Tables[0] != want {
 		t.Fatalf("list = %+v", list.Tables)
 	}

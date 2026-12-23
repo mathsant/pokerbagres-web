@@ -1,17 +1,42 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import { ME } from '../../../test/account'
+import { mockFetch, renderPage } from '../../../test/render'
 import { ClosedNotice } from './ClosedNotice'
 import { CloseTableDialog, RemovePlayerDialog } from './HostSeatDialog'
-import { RebuyPanel } from './RebuyPanel'
+import { RebuyPanel, WalletRebuyPanel } from './RebuyPanel'
 import { ScoreboardPanel } from './ScoreboardPanel'
 import { SitOutBanner } from './SitOutBanner'
 
 const ROWS = [
-  { nickname: 'Bia', buyIns: 1, stack: 7000, net: 2000, seated: true, isBot: false },
-  { nickname: 'Rafa', buyIns: 2, stack: 0, net: -500, seated: false, isBot: false },
-  { nickname: 'Você', buyIns: 1, stack: 3500, net: -1500, seated: true, isBot: false },
+  {
+    nickname: 'Bia',
+    buyIns: 1,
+    stack: 7000,
+    net: 2000,
+    seated: true,
+    isBot: false,
+    isDeleted: false,
+  },
+  {
+    nickname: 'Rafa',
+    buyIns: 2,
+    stack: 0,
+    net: -500,
+    seated: false,
+    isBot: false,
+    isDeleted: false,
+  },
+  {
+    nickname: 'Você',
+    buyIns: 1,
+    stack: 3500,
+    net: -1500,
+    seated: true,
+    isBot: false,
+    isDeleted: false,
+  },
 ]
 
 describe('table panels', () => {
@@ -26,7 +51,15 @@ describe('table panels', () => {
   it('scoreboard marks the bots', () => {
     const rows = [
       ...ROWS,
-      { nickname: 'Dourado', buyIns: 2, stack: 4000, net: -6000, seated: true, isBot: true },
+      {
+        nickname: 'Dourado',
+        buyIns: 2,
+        stack: 4000,
+        net: -6000,
+        seated: true,
+        isBot: true,
+        isDeleted: false,
+      },
     ]
     render(<ScoreboardPanel rows={rows} me="Você" onClose={vi.fn()} />)
     const header = screen.getByRole('rowheader', { name: 'Dourado bot' })
@@ -78,12 +111,58 @@ describe('table panels', () => {
   })
 
   it('closed notice shows the final scoreboard', () => {
-    render(
-      <MemoryRouter>
-        <ClosedNotice kind="closed" scoreboard={ROWS} />
-      </MemoryRouter>,
-    )
+    mockFetch(() => ({ body: {} }))
+    renderPage(<ClosedNotice kind="closed" scoreboard={ROWS} />)
     expect(screen.getByRole('heading', { name: 'Mesa fechada' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Placar final' })).toBeInTheDocument()
+  })
+
+  it('closed notice of a wallet table says where the chips went', () => {
+    mockFetch(() => ({ body: {} }))
+    renderPage(<ClosedNotice kind="closed" scoreboard={ROWS} wallet />)
+    expect(screen.getByText(/Cada pilha voltou para a carteira/)).toBeInTheDocument()
+    expect(screen.queryByText(/deixaram de existir/)).not.toBeInTheDocument()
+  })
+
+  it('scoreboard names who deleted the account', () => {
+    const gone = { nickname: '', buyIns: 1, stack: 0, net: 1500, seated: false, isBot: false }
+    render(
+      <ScoreboardPanel
+        rows={[...ROWS, { ...gone, isDeleted: true }]}
+        me="Você"
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('rowheader', { name: 'Conta apagada' })).toBeInTheDocument()
+  })
+
+  it('a wallet table lets the hand end before removing or closing', () => {
+    render(<CloseTableDialog wallet onCloseTable={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByRole('dialog')).toHaveTextContent('A mão em andamento vai até o fim.')
+    cleanup()
+    render(
+      <RemovePlayerDialog
+        nickname="Rafa"
+        muted={false}
+        wallet
+        onToggleMuted={vi.fn()}
+        onRemove={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('dialog')).toHaveTextContent('joga até o fim dela')
+  })
+
+  it('wallet rebuy takes the amount picked, up to the balance', async () => {
+    mockFetch((url) => {
+      if (url === '/api/config') return { body: { accounts: true } }
+      if (url === '/api/me') return { body: { ...ME, balance: 6000 } }
+      return { body: { bigBlind: 100, buyIn: { min: 4000, max: 10000, returnForMs: 0 } } }
+    })
+    const onRebuy = vi.fn()
+    renderPage(<WalletRebuyPanel code="7K2QM9XA" onRebuy={onRebuy} />)
+    fireEvent.change(await screen.findByRole('slider'), { target: { value: '20' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Levar mais fichas' }))
+    expect(onRebuy).toHaveBeenCalledWith(6000)
   })
 })

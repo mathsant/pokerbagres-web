@@ -1,11 +1,34 @@
-import { act, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { ME } from '../test/account'
 import { mockFetch, renderPage } from '../test/render'
 import { useTableStore } from '../features/table/tableStore'
-import { TableRoute } from './router'
+import { routes, TableRoute } from './router'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('routes', () => {
+  it.each([
+    ['/wallet', { account: null }, 'Entre para ver suas fichas'],
+    ['/signup', { account: null }, 'Escolha seu apelido'],
+    ['/privacy', ME, 'Privacidade'],
+    ['/?login=failed', ME, 'Poker com os amigos, sem valer dinheiro'],
+  ])('%s has its page', async (at, me, heading) => {
+    mockFetch((url) => ({ body: url === '/api/config' ? { accounts: true } : me }))
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: [at] })} />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
+    if (at.includes('login')) {
+      expect(screen.getByRole('status')).toHaveTextContent('Não deu para entrar com o Google')
+    }
+  })
 })
 
 describe('TableRoute', () => {
@@ -19,7 +42,7 @@ describe('TableRoute', () => {
       await screen.findByRole('heading', { name: 'Convite inválido ou mesa fechada' }),
     ).toBeInTheDocument()
     await new Promise((r) => setTimeout(r, 200))
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls.filter(([url]) => url.startsWith('/api/tables/'))).toHaveLength(1)
   })
 
   it('shows the table to someone waiting for a bot seat', async () => {

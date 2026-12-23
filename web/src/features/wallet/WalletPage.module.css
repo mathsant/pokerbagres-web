@@ -1,0 +1,36 @@
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10) var(--space-12);
+  align-items: flex-start;
+}
+
+.mine {
+  flex: 1 1 320px;
+  gap: 26px;
+}
+
+.entries {
+  flex: 1.5 1 340px;
+  min-width: 0;
+}
+
+.total {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+.label {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.balance {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--display-hero);
+  line-height: 0.95;
+}

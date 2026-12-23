@@ -45,6 +45,13 @@ type Rules struct {
 	PublicAbsenceLimit     time.Duration // an absent person loses the seat after this
 	PublicIdleClose        time.Duration // like IdleClose, for public tables
 	BlockedTerms           []string      // refused in nicknames and names of public tables
+
+	// Accounts and tables played with wallet chips (spec 006).
+	Accounts           bool // off: wallet tables cannot be created, and close at start
+	WalletBuyInMinBB   int64
+	WalletBuyInMaxBB   int64
+	WalletReturnWindow time.Duration // who comes back within it brings the stack they left with
+	WalletAbsenceLimit time.Duration // like PublicAbsenceLimit, for private wallet tables
 }
 
 // DefaultRules returns the values of the spec.
@@ -73,6 +80,11 @@ func DefaultRules() Rules {
 		PublicAbsenceLimit:     5 * time.Minute,
 		PublicIdleClose:        5 * time.Minute,
 		BlockedTerms:           DefaultBlockedTerms(),
+
+		WalletBuyInMinBB:   40,
+		WalletBuyInMaxBB:   100,
+		WalletReturnWindow: 30 * time.Minute,
+		WalletAbsenceLimit: 30 * time.Minute,
 	}
 }
 
@@ -82,7 +94,8 @@ func (r Rules) Validate() error {
 		"turn time": r.TurnTime, "reserve time": r.ReserveTime,
 		"fold pause": r.FoldPause, "showdown pause": r.ShowdownPause, "idle close": r.IdleClose,
 		"reaction interval": r.ReactionInterval, "public absence limit": r.PublicAbsenceLimit,
-		"public idle close": r.PublicIdleClose,
+		"public idle close": r.PublicIdleClose, "wallet return window": r.WalletReturnWindow,
+		"wallet absence limit": r.WalletAbsenceLimit,
 	} {
 		if d <= 0 {
 			return fmt.Errorf("rules: %s must be positive, got %s", name, d)
@@ -103,6 +116,8 @@ func (r Rules) Validate() error {
 		return errors.New("rules: max seats must be at most 9")
 	case r.MinSeats > r.MaxSeats:
 		return errors.New("rules: min seats must not exceed max seats")
+	case r.WalletBuyInMinBB <= 0 || r.WalletBuyInMaxBB < r.WalletBuyInMinBB:
+		return errors.New("rules: wallet buy-in must have 0 < min <= max")
 	case len(r.BlindOptions) == 0:
 		return errors.New("rules: at least one blind option is needed")
 	}

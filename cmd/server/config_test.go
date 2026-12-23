@@ -1,11 +1,13 @@
 package main
 
 import (
+	"maps"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 func env(m map[string]string) func(string) string {
@@ -103,6 +105,51 @@ func TestLoadConfigOverrides(t *testing.T) {
 	}
 }
 
+func TestLoadConfigAccounts(t *testing.T) {
+	cfg, err := loadConfig(env(base()))
+	if err != nil || cfg.Rules.Accounts || cfg.Wallet != wallet.DefaultConfig() || cfg.SessionDuration != 30*24*time.Hour ||
+		cfg.Google.Issuer != "https://accounts.google.com" {
+		t.Fatalf("defaults = %+v, %v", cfg, err)
+	}
+	on := func(change map[string]string) (config, error) {
+		m := base()
+		m["ACCOUNTS"] = "true"
+		m["GOOGLE_CLIENT_ID"], m["GOOGLE_CLIENT_SECRET"] = "id", "secret"
+		m["GOOGLE_REDIRECT_URL"] = "https://site.example/api/auth/google/callback"
+		maps.Copy(m, change)
+		return loadConfig(env(m))
+	}
+	cfg, err = on(map[string]string{
+		"WALLET_BUY_IN_MIN_BB": "20", "WALLET_BUY_IN_MAX_BB": "200", "WALLET_RETURN_WINDOW": "1m", "WALLET_ABSENCE_LIMIT": "2m",
+		"WELCOME_CHIPS": "100", "REFILL_CHIPS": "200", "REFILL_INTERVAL": "3s", "SESSION_DURATION": "1h", "OIDC_ISSUER": "http://localhost:9",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := cfg.Rules
+	if !r.Accounts || r.WalletBuyInMinBB != 20 || r.WalletBuyInMaxBB != 200 || r.WalletReturnWindow != time.Minute || r.WalletAbsenceLimit != 2*time.Minute {
+		t.Fatalf("rules = %+v", r)
+	}
+	if cfg.Wallet != (wallet.Config{Welcome: 100, Refill: 200, RefillInterval: 3 * time.Second}) || cfg.SessionDuration != time.Hour {
+		t.Fatalf("wallet = %+v, session %s", cfg.Wallet, cfg.SessionDuration)
+	}
+	if g := cfg.Google; g.ClientID != "id" || g.ClientSecret != "secret" || g.Issuer != "http://localhost:9" || g.RedirectURL == "" {
+		t.Fatalf("google = %+v", g)
+	}
+	for key, bad := range map[string][]string{
+		"GOOGLE_CLIENT_ID":     {""},
+		"GOOGLE_CLIENT_SECRET": {""},
+		"GOOGLE_REDIRECT_URL":  {"", "/callback", "https://site.example/other"},
+		"OIDC_ISSUER":          {"http://evil.example", "http://localhost.evil.example", "accounts.google.com"},
+	} {
+		for _, v := range bad {
+			if _, err := on(map[string]string{key: v}); err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("%s=%q: %v", key, v, err)
+			}
+		}
+	}
+}
+
 func TestLoadConfigErrors(t *testing.T) {
 	tests := []struct {
 		key, value, want string
@@ -126,6 +173,13 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"PUBLIC_TABLES_PER_GUEST", "0", "per guest"},
 		{"PUBLIC_ABSENCE_LIMIT", "x", "PUBLIC_ABSENCE_LIMIT"},
 		{"BLOCKED_TERMS", "droga,,", "blocked term"},
+		{"ACCOUNTS", "yes", "ACCOUNTS"},
+		{"WALLET_BUY_IN_MAX_BB", "39", "wallet buy-in"},
+		{"WALLET_ABSENCE_LIMIT", "0s", "wallet absence limit"},
+		{"WELCOME_CHIPS", "0", "welcome chips"},
+		{"REFILL_CHIPS", "x", "REFILL_CHIPS"},
+		{"REFILL_INTERVAL", "4", "REFILL_INTERVAL"},
+		{"SESSION_DURATION", "0s", "SESSION_DURATION"},
 	}
 	for _, tt := range tests {
 		m := base()

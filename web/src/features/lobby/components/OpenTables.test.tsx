@@ -14,6 +14,7 @@ const table = (patch: Partial<OpenTable>): OpenTable => ({
   people: 1,
   bots: 0,
   canSit: true,
+  chipKind: 'table',
   ...patch,
 })
 
@@ -109,5 +110,15 @@ describe('OpenTables', () => {
     await vi.advanceTimersByTimeAsync(4000)
     expect(screen.getByText('Mesa B')).toBeInTheDocument()
     expect(screen.queryByText('Mesa A')).not.toBeInTheDocument()
+  })
+
+  it('marks the tables only for accounts', async () => {
+    setup([
+      table({ name: 'Mesa A' }),
+      table({ code: 'DDDDDDDD', name: 'Mesa D', chipKind: 'wallet' }),
+    ])
+    const [common, wallet] = await screen.findAllByRole('listitem')
+    expect(common).not.toHaveTextContent('Só contas')
+    expect(wallet).toHaveTextContent('Só contas')
   })
 })

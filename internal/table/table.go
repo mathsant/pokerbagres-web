@@ -69,6 +69,13 @@ type Player struct {
 	absentTimer *time.Timer // running while the person is absent
 	absentSeq   int64
 	lostSeat    bool // lost the seat for being absent, until they sit again
+
+	// Wallet tables only.
+	leftAt      time.Time // when the seat was last freed, and the stack taken
+	leftStack   int64
+	unconfirmed bool // the buy-in has no answer from the store yet; not stored
+
+	anonymized bool // the account was deleted
 }
 
 // BotInfo is what makes a player a bot.
@@ -104,6 +111,14 @@ type Table struct {
 	creator        account.GuestID
 	creatorAddress string // only for the limit of public tables; never logged
 	index          *publicIndex
+
+	wallet     bool              // played with wallet chips; never changes
+	closing    bool              // closes when the running hand ends
+	unsaved    bool              // the last save has no answer: retrying, no new hand
+	buying     *buyIn            // the one buy-in being saved
+	freeOnSave []account.GuestID // seats to give back once the save is confirmed
+	retryTimer *time.Timer
+	idSecret   string // see publicID; "" at other tables
 
 	dealerSeat int
 	players    []*Player // join order; includes who left (scoreboard rows)
@@ -172,6 +187,8 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		creator:        s.Table.Creator,
 		creatorAddress: s.Table.CreatorAddress,
 		index:          newPublicIndex(), // the registry sets its own
+		wallet:         s.Table.Wallet,
+		closing:        s.Table.Closing,
 		dealerSeat:     s.Table.DealerSeat,
 		handSeq:        s.Table.HandSeq,
 		seats:          make([]*Player, s.Table.SeatCount),
@@ -187,11 +204,15 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		cmds:           make(chan func()),
 		done:           make(chan struct{}),
 	}
+	if t.wallet {
+		t.idSecret = crand.Text()
+	}
 	for _, r := range s.Players {
 		p := &Player{
 			Guest: r.Guest, Nickname: r.Nickname, NicknameKey: r.NicknameKey,
 			Seat: r.Seat, Stack: r.Stack, Status: r.Status, TimeoutsInARow: r.TimeoutsInARow,
 			SatSeq: r.SatSeq, Played: r.Played, exitAfterHand: r.ExitAfterHand,
+			leftAt: r.LeftAt, leftStack: r.LeftStack, anonymized: r.Anonymized,
 		}
 		if r.BotLevel != "" {
 			p.Bot = &BotInfo{Level: r.BotLevel}
@@ -233,7 +254,7 @@ func (t *Table) run(ctx context.Context) {
 			return
 		case f := <-t.cmds:
 			f()
-			if t.status == TableClosed {
+			if t.status == TableClosed && !t.unsaved {
 				return
 			}
 		}
@@ -282,7 +303,7 @@ func (t *Table) afterFunc(d time.Duration, fn func()) *time.Timer {
 }
 
 func (t *Table) stopTimers() {
-	for _, tm := range []*time.Timer{t.idleTimer, t.pauseTimer} {
+	for _, tm := range []*time.Timer{t.idleTimer, t.pauseTimer, t.retryTimer} {
 		if tm != nil {
 			tm.Stop()
 		}
@@ -307,7 +328,7 @@ func (t *Table) player(g account.GuestID) *Player {
 // changed marks a visible change: new stateSeq and a view to every connection.
 func (t *Table) changed() {
 	t.stateSeq++
-	t.syncPublic()
+	t.syncPresence()
 	t.broadcast()
 }
 
@@ -347,6 +368,7 @@ func (t *Table) snapshot() Snapshot {
 			ID: t.id, Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Host: t.host, Status: t.status, DealerSeat: t.dealerSeat, HandSeq: t.handSeq,
 			Creator: t.creator, Public: t.public, CreatorAddress: t.creatorAddress,
+			Wallet: t.wallet, Closing: t.closing,
 		},
 		Ledger: append([]LedgerEntry(nil), t.pending...),
 	}
@@ -360,6 +382,7 @@ func (t *Table) snapshot() Snapshot {
 			Guest: p.Guest, Nickname: p.Nickname, NicknameKey: p.NicknameKey, Seat: p.Seat,
 			Stack: p.Stack, Status: p.Status, TimeoutsInARow: p.TimeoutsInARow,
 			SatSeq: p.SatSeq, Played: p.Played, ExitAfterHand: p.exitAfterHand,
+			LeftAt: p.leftAt, LeftStack: p.leftStack, Anonymized: p.anonymized,
 		}
 		if p.Bot != nil {
 			// What the bot will be after the running hand: a crash annuls the
@@ -373,8 +396,12 @@ func (t *Table) snapshot() Snapshot {
 
 // save writes the snapshot. On failure the state stays in memory and the
 // pending entries are written by the next save (R3): the table never stops
-// because of the database.
+// because of the database. Wallet tables wait for it instead: see saveWallet.
 func (t *Table) save() {
+	if t.wallet {
+		_ = t.saveWallet()
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
 	defer cancel()
 	if err := t.store.SaveBetweenHands(ctx, t.snapshot()); err != nil {

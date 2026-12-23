@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { RejectReason, Seat, TableStateMessage } from '../../generated/messages'
-import { tableQueryKey, useConfig } from '../../shared/api/queries'
+import { ME, tableQueryKey, useConfig } from '../../shared/api/queries'
 import type { SocketStatus } from '../../shared/api/socket'
 import { copyText } from '../../shared/clipboard'
 import { Button } from '../../shared/components/Button'
@@ -25,7 +25,7 @@ import { PotDisplay } from './components/PotDisplay'
 import { ReactionAnnouncer } from './components/ReactionAnnouncer'
 import { ReactionBubble } from './components/ReactionBubble'
 import { ReactionPicker } from './components/ReactionPicker'
-import { RebuyPanel } from './components/RebuyPanel'
+import { RebuyPanel, WalletRebuyPanel } from './components/RebuyPanel'
 import { ScoreboardPanel } from './components/ScoreboardPanel'
 import { SitOutBanner } from './components/SitOutBanner'
 import { SoundButton } from './components/SoundButton'
@@ -80,6 +80,15 @@ export function TablePage({ code }: { code: string }) {
     if (gone) void queryClient.invalidateQueries({ queryKey: tableQueryKey(code) })
   }, [gone, code, queryClient])
 
+  // The balance never comes by the socket: it is asked again whenever chips may
+  // have moved between the wallet and the table (spec 006, RF-022).
+  const isWallet = view?.table.chipKind === 'wallet'
+  const myStatus = view?.you.status
+  const saving = view?.table.saving
+  useEffect(() => {
+    if (isWallet) void queryClient.invalidateQueries({ queryKey: ME })
+  }, [isWallet, gone, ending, myStatus, saving, rejected, queryClient])
+
   const reactionInterval = config.data?.reactionIntervalMs
   useEffect(() => {
     if (reactionInterval !== undefined) setReactionInterval(reactionInterval)
@@ -98,7 +107,7 @@ export function TablePage({ code }: { code: string }) {
   if (ending) {
     const me = view?.seats.find((s) => s?.seat === view.you.seat)?.nickname
     return ending.kind === 'closed' ? (
-      <ClosedNotice kind="closed" scoreboard={ending.scoreboard} me={me} />
+      <ClosedNotice kind="closed" scoreboard={ending.scoreboard} me={me} wallet={isWallet} />
     ) : (
       <ClosedNotice kind={ending.kind} />
     )
@@ -182,6 +191,9 @@ export function TableScreen(props: ScreenProps) {
   const { you, clock } = view
   // At a public table the host takes care of the bots only (spec 005, RF-021).
   const rulesTable = you.isHost && view.table.visibility !== 'public'
+  const wallet = view.table.chipKind === 'wallet'
+  const canAddBots = you.isHost && !wallet
+  const canClose = rulesTable && !view.table.closing
   const shown = frame?.view ?? view
   const { table, hand } = shown
   const deal = frame?.deal ?? 'up'
@@ -221,7 +233,7 @@ export function TableScreen(props: ScreenProps) {
   let message: string | null = null
   if (table.phase === 'waiting') {
     message =
-      you.isHost && able < 2
+      canAddBots && able < 2
         ? 'Adicione um bot para jogar'
         : 'Esperando jogadores. Mande o convite para mais gente.'
   } else if (hand?.result) message = resultText(hand.result, nameOf, mySeat)
@@ -280,7 +292,7 @@ export function TableScreen(props: ScreenProps) {
               >
                 Placar
               </button>
-              {rulesTable && (
+              {canClose && (
                 <button
                   type="button"
                   onClick={() => {
@@ -359,7 +371,7 @@ export function TableScreen(props: ScreenProps) {
                   copied={copied}
                   onCopy={copyInvite}
                   onAddBot={
-                    you.isHost
+                    canAddBots
                       ? () => {
                           setAddingAt(i)
                         }
@@ -544,7 +556,25 @@ export function TableScreen(props: ScreenProps) {
             }}
           />
         )}
-        {shown.you.status === 'busted' && (
+        {view.table.closing && (
+          <p className={styles.waitingNotice} role="status">
+            A mesa fecha ao fim desta mão
+          </p>
+        )}
+        {view.table.saving && (
+          <p className={styles.waitingNotice} role="status">
+            Salvando a mesa. O jogo segue em instantes
+          </p>
+        )}
+        {shown.you.status === 'busted' && wallet && !view.table.closing && (
+          <WalletRebuyPanel
+            code={code}
+            onRebuy={(amount) => {
+              send({ type: 'rebuy', amount })
+            }}
+          />
+        )}
+        {shown.you.status === 'busted' && !wallet && (
           <RebuyPanel
             amount={startingStack}
             onRebuy={() => {
@@ -586,6 +616,7 @@ export function TableScreen(props: ScreenProps) {
       )}
       {dialog === 'close' && (
         <CloseTableDialog
+          wallet={wallet}
           onCloseTable={() => {
             send({ type: 'close_table' })
           }}
@@ -618,7 +649,7 @@ export function TableScreen(props: ScreenProps) {
             >
               Últimas mãos
             </button>
-            {rulesTable && (
+            {canClose && (
               <button
                 type="button"
                 onClick={() => {
@@ -672,6 +703,7 @@ export function TableScreen(props: ScreenProps) {
       )}
       {person && rulesTable && (
         <RemovePlayerDialog
+          wallet={wallet}
           nickname={person.nickname}
           muted={muted.includes(person.playerId)}
           onToggleMuted={() => {

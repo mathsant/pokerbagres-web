@@ -17,7 +17,7 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	resp := ConfigResponse{
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
 		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
-		PublicTables: s.Rules.PublicTables,
+		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts,
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))
@@ -39,7 +39,7 @@ func (s *server) listTables(w http.ResponseWriter, _ *http.Request) {
 	for _, l := range list {
 		resp.Tables = append(resp.Tables, OpenTable{
 			Code: l.Code, Name: l.Name, SmallBlind: l.SmallBlind, BigBlind: l.BigBlind,
-			SeatCount: l.SeatCount, People: l.People, Bots: l.Bots, CanSit: l.CanSit,
+			SeatCount: l.SeatCount, People: l.People, Bots: l.Bots, CanSit: l.CanSit, ChipKind: chipKind(l.Wallet),
 		})
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -57,14 +57,31 @@ func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid_visibility"})
 		return
 	}
-	g, ok := s.guest(w, r, true)
-	if !ok {
+	var host account.GuestID
+	switch req.ChipKind {
+	case "", chipsTable:
+		g, ok := s.guest(w, r, true)
+		if !ok {
+			return
+		}
+		host = g
+	case chipsWallet:
+		a, ok, err := s.signedIn(w, r)
+		if err != nil {
+			s.writeError(w, err)
+			return
+		}
+		if ok { // without an account the registry refuses
+			host = table.AccountPlayer(a.ID)
+		}
+	default:
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid_chip_kind"})
 		return
 	}
-	code, err := s.Registry.Create(r.Context(), g, table.CreateConfig{
+	code, err := s.Registry.Create(r.Context(), host, table.CreateConfig{
 		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
 		Bots: req.Bots, BotLevel: bot.Level(req.BotLevel),
-		Public: req.Visibility == visibilityPublic, Address: clientAddress(r, s.ClientIPHeader),
+		Public: req.Visibility == visibilityPublic, Wallet: req.ChipKind == chipsWallet, Address: clientAddress(r, s.ClientIPHeader),
 	})
 	if err != nil {
 		s.writeError(w, err)
@@ -80,7 +97,12 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g, _ := account.FromRequest(r, s.CookieSecret) // no cookie: a stranger
-	sum, err := s.Registry.Summary(r.Context(), code, g)
+	a, _, err := s.signedIn(w, r)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	sum, err := s.Registry.SummaryFor(r.Context(), code, table.Visitor{Guest: g, Account: a.ID})
 	if err != nil {
 		s.writeError(w, err)
 		return
@@ -94,7 +116,10 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		SeatCount: sum.SeatCount, Occupied: sum.Occupied, StartingStack: sum.StartingStack,
 		HostNickname: sum.HostNickname, CanSit: sum.CanSit, ReplacesBot: sum.ReplacesBot, Players: []SummarySeat{},
 		You:        SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed, LostSeat: sum.You.LostSeat},
-		Visibility: visibility(sum.Public),
+		Visibility: visibility(sum.Public), ChipKind: chipKind(sum.Wallet),
+	}
+	if sum.Wallet {
+		resp.BuyIn = &BuyIn{Min: sum.BuyIn.Min, Max: sum.BuyIn.Max, ReturnForMs: msCeil(sum.BuyIn.ReturnFor)}
 	}
 	for _, p := range sum.Players {
 		resp.Players = append(resp.Players, SummarySeat{Seat: p.Seat, Nickname: p.Nickname, IsBot: p.IsBot})
@@ -117,11 +142,34 @@ func (s *server) seat(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, err)
 		return
 	}
-	g, ok := s.guest(w, r, true)
-	if !ok {
+	a, signedIn, err := s.signedIn(w, r)
+	if err != nil {
+		s.writeError(w, err)
 		return
 	}
-	seat, err := tbl.Sit(r.Context(), g, req.Nickname)
+	v := table.Visitor{Account: a.ID}
+	if tbl.Wallet() {
+		if !signedIn {
+			s.writeError(w, table.ErrAccountRequired)
+			return
+		}
+		v.Guest, _ = account.FromRequest(r, s.CookieSecret)
+	} else {
+		var ok bool
+		if v.Guest, ok = s.guest(w, r, true); !ok {
+			return
+		}
+	}
+	if err := s.Registry.CheckOtherSeat(tbl, v); err != nil {
+		s.writeError(w, err)
+		return
+	}
+	var seat int
+	if tbl.Wallet() {
+		seat, err = tbl.SitWithWallet(r.Context(), a.ID, a.Nickname, req.Amount)
+	} else {
+		seat, err = tbl.Sit(r.Context(), v.Guest, req.Nickname)
+	}
 	if err != nil {
 		s.writeError(w, err)
 		return

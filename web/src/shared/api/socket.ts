@@ -1,10 +1,12 @@
 export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'closed'
 
 /** Close codes after which reconnecting is pointless (contracts/ws-protocol.md). */
+/** Signed out, or a wallet table without a session (spec 006). */
+export const CLOSE_SIGNED_OUT = 4401
 export const CLOSE_REMOVED = 4403
 export const CLOSE_NOT_FOUND = 4404
 export const CLOSE_CLOSED = 4410
-const FINAL = new Set([CLOSE_REMOVED, CLOSE_NOT_FOUND, CLOSE_CLOSED])
+const FINAL = new Set([CLOSE_SIGNED_OUT, CLOSE_REMOVED, CLOSE_NOT_FOUND, CLOSE_CLOSED])
 
 const DELAYS = [500, 1000, 2000, 4000, 5000]
 

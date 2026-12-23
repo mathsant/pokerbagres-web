@@ -3,11 +3,17 @@ package table
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/mathsant/pokerbagres-web/internal/bot"
+	"github.com/mathsant/pokerbagres-web/internal/db"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 func TestPgStoreRoundTrip(t *testing.T) {
@@ -175,5 +181,132 @@ func TestPgStorePublicTable(t *testing.T) {
 	}
 	if got, _ = store.LoadTable(ctx, nt.Code); got.Table.CreatorAddress != "" {
 		t.Fatal("the address outlived the table")
+	}
+}
+
+// newTestAccount stores an account with a balance.
+func newTestAccount(t *testing.T, pool *pgxpool.Pool, nick string, chips int64) wallet.AccountID {
+	t.Helper()
+	var id int64
+	if err := pool.QueryRow(t.Context(), `INSERT INTO accounts (google_subject, email, nickname, nickname_key)
+		VALUES ($1, 'x@example.com', $1, lower($1)) RETURNING id`, nick).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if err := wallet.PostWelcome(t.Context(), db.New(pool), wallet.AccountID(id), chips, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	return wallet.AccountID(id)
+}
+
+func balanceOf(t *testing.T, pool *pgxpool.Pool, id wallet.AccountID) (balance int64, entries int) {
+	t.Helper()
+	if err := pool.QueryRow(t.Context(), `SELECT coalesce(sum(amount), 0), count(*) FROM wallet_entries WHERE account_id = $1`,
+		int64(id)).Scan(&balance, &entries); err != nil {
+		t.Fatal(err)
+	}
+	return balance, entries
+}
+
+// Buying in and cashing out move the wallet in the same transaction, once.
+func TestPgStoreWalletTable(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	store := NewPgStore(pool)
+	ctx := t.Context()
+	ana := newTestAccount(t, pool, "Ana", 15000)
+	bia := newTestAccount(t, pool, "Bia", 1000)
+	nt := NewTable{Code: "DEFGHJKM", Name: "Mesa", SmallBlind: 25, BigBlind: 50, SeatCount: 6, Host: AccountPlayer(ana), Creator: AccountPlayer(ana), Wallet: true}
+	id, err := store.CreateTable(ctx, nt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	s, _ := store.LoadTable(ctx, nt.Code)
+	if !s.Table.Wallet || s.Table.ID != id {
+		t.Fatalf("created = %+v", s.Table)
+	}
+	s.Table.Closing = true
+	s.Players = []PlayerRecord{{Guest: AccountPlayer(ana), Nickname: "Ana", NicknameKey: "ana", Stack: 5000, Status: StatusActive, SatSeq: 1, LeftAt: now, LeftStack: 7}}
+	s.Ledger = []LedgerEntry{{Seq: 1, Guest: AccountPlayer(ana), Kind: BuyIn, Amount: 5000, CreatedAt: now}}
+	for range 2 {
+		if err := store.SaveBetweenHands(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+		if b, n := balanceOf(t, pool, ana); b != 10000 || n != 2 {
+			t.Fatalf("balance %d in %d entries", b, n)
+		}
+	}
+	got, err := store.LoadTable(ctx, nt.Code)
+	if err != nil || got.Table != s.Table || got.Players[0] != s.Players[0] {
+		t.Fatalf("loaded = %+v, %v", got, err)
+	}
+
+	// Refusals write nothing, not even the rest of the snapshot.
+	seat := func(id wallet.AccountID, nick, key string, amount int64) Snapshot {
+		with := s
+		with.Table.HandSeq = 99
+		with.Players = append(slices.Clone(s.Players), PlayerRecord{Guest: AccountPlayer(id), Nickname: nick, NicknameKey: key, Seat: 1, Stack: amount, Status: StatusActive})
+		with.Ledger = []LedgerEntry{{Seq: 2, Guest: AccountPlayer(id), Kind: BuyIn, Amount: amount, CreatedAt: now}}
+		return with
+	}
+	want(t, "no funds", store.SaveBetweenHands(ctx, seat(bia, "Bia", "bia", 1001)), wallet.ErrInsufficientFunds)
+	want(t, "old nickname", store.SaveBetweenHands(ctx, seat(bia, "Bibi", "bibi", 1000)), errAccountChanged)
+	want(t, "no such account", store.SaveBetweenHands(ctx, seat(999, "X", "x", 1000)), wallet.ErrAccountGone)
+	if got, _ := store.LoadTable(ctx, nt.Code); got.Table.HandSeq == 99 || len(got.Players) != 1 || len(got.Ledger) != 1 {
+		t.Fatalf("a refused save left something: %+v", got)
+	}
+
+	// The database itself keeps an account at one table.
+	nt.Code = "EFGHJKMN"
+	otherID, err := store.CreateTable(ctx, nt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := s
+	other.Table.ID, other.Table.Code = otherID, nt.Code
+	want(t, "second table", store.SaveBetweenHands(ctx, other), errAccountSeated)
+	if b, _ := balanceOf(t, pool, ana); b != 10000 {
+		t.Fatalf("balance %d after a refused second table", b)
+	}
+
+	// Cashing out nothing books nothing; then a real cash-out.
+	s.Players[0].Seat, s.Players[0].Stack, s.Players[0].Status = -1, 0, StatusLeft
+	s.Ledger = []LedgerEntry{
+		{Seq: 2, Guest: AccountPlayer(ana), Kind: CashOut, Amount: 0, CreatedAt: now},
+		{Seq: 3, Guest: AccountPlayer(ana), Kind: CashOut, Amount: 6200, CreatedAt: now},
+	}
+	if err := store.SaveBetweenHands(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	if b, n := balanceOf(t, pool, ana); b != 16200 || n != 3 {
+		t.Fatalf("balance %d in %d entries", b, n)
+	}
+
+	// A deleted account keeps no nickname, whatever the table still remembers.
+	if err := db.New(pool).AnonymizeAccountPlayers(ctx, pgtype.Int8{Int64: int64(ana), Valid: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveBetweenHands(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := store.LoadTable(ctx, nt.Code); len(got.Players) != 0 {
+		t.Fatal("the refused table has players")
+	}
+	if got, _ := store.LoadTable(ctx, s.Table.Code); got.Players[0].Nickname != "-" || !got.Players[0].Anonymized {
+		t.Fatalf("after deleting: %+v", got.Players[0])
+	}
+}
+
+// Ordinary tables never touch a wallet.
+func TestPgStoreOrdinaryTableBooksNothing(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	store := NewPgStore(pool)
+	r := NewRegistry(store, walletRules(), CryptoShuffle, discardLog)
+	tbl := mustCreate(t, r, guest(0), CreateConfig{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 3})
+	sit(t, tbl, guest(1), "Ana")
+	sit(t, tbl, guest(2), "Bia")
+	closeNow(t, tbl)
+	var n int
+	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM wallet_entries").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("%d wallet entries, %v", n, err)
 	}
 }

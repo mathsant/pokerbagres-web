@@ -8,6 +8,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Account struct {
+	ID            int64
+	GoogleSubject pgtype.Text
+	Email         pgtype.Text
+	Nickname      pgtype.Text
+	NicknameKey   pgtype.Text
+	CreatedAt     pgtype.Timestamptz
+	DeletedAt     pgtype.Timestamptz
+}
+
+type Session struct {
+	TokenHash  []byte
+	AccountID  int64
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+}
+
 type Table struct {
 	ID             int64
 	Code           string
@@ -24,6 +42,8 @@ type Table struct {
 	Visibility     string
 	CreatorGuestID string
 	CreatorAddress pgtype.Text
+	ChipKind       string
+	Closing        bool
 }
 
 type TableLedgerEntry struct {
@@ -49,4 +69,19 @@ type TablePlayer struct {
 	SatSeq         int64
 	ExitAfterHand  bool
 	Played         bool
+	AccountID      pgtype.Int8
+	LeftAt         pgtype.Timestamptz
+	LeftStack      int64
+	Anonymized     bool
+}
+
+type WalletEntry struct {
+	AccountID      int64
+	Seq            int64
+	Kind           string
+	Amount         int64
+	BalanceAfter   int64
+	TableID        pgtype.Int8
+	IdempotencyKey string
+	CreatedAt      pgtype.Timestamptz
 }

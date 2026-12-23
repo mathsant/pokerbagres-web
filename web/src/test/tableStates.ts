@@ -53,6 +53,9 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       handSeq,
       dealerSeat: 0,
       visibility: 'private',
+      chipKind: 'table',
+      closing: false,
+      saving: false,
     },
     you: {
       seat: 0,
@@ -79,6 +82,7 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       net: 0,
       seated: true,
       isBot: false,
+      isDeleted: false,
     })),
     waitingCount: 0,
   }

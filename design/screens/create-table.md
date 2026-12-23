@@ -85,6 +85,8 @@ specs/003-table-bots: "Bots para completar" e "Nível dos bots", com os bots na 
 
 specs/005-public-tables: "Quem pode entrar" com "Só com o link" e "Qualquer pessoa". "Só contas" continua fora (entrega 6).
 
+specs/006-accounts-wallet: "Só contas", sem bots e com o aviso. Diverge do design: ao escolher "Só contas", aparece uma segunda escolha, só com o link ou em "Mesas abertas".
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->
