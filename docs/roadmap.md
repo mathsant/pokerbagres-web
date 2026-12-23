@@ -42,7 +42,7 @@ Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar,
 
 ## CI e deploy
 
-**CI desde a entrega 1**, no GitHub Actions, rodando em todo push e pull request. Começa pequeno e cresce com o código:
+**CI desde a entrega 1**, no GitHub Actions, rodando em todo pull request e em todo push na `main`. Começa pequeno e cresce com o código:
 
 | Entrega | O CI passa a checar |
 |---|---|

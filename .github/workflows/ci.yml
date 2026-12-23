@@ -1,8 +1,17 @@
 name: CI
 
+# A branch is checked by its pull request; push runs only on main, so a commit
+# is not checked twice.
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A new push to a pull request cancels the run it replaces. Runs on main always
+# finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 env:
   TEST_DATABASE_URL: postgres://pokerbagres:pokerbagres@localhost:5432/pokerbagres?sslmode=disable
@@ -39,21 +48,53 @@ jobs:
           go run github.com/gzuidhof/tygo@v0.2.21 generate
           git diff --exit-code web/src/generated
 
-  # Full-size bot simulation, no -race (research B15). It takes longer than the
-  # default 10 min of go test on a runner, so each test has its own job.
+  # Says whether the change can affect the bot simulation.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      bot-sim: ${{ steps.diff.outputs.bot-sim }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          # Before the push on main; on a pull request, HEAD is the merge commit
+          # and its first parent is the base.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: |
+          # If the diff fails (unknown base), run the simulation.
+          if files=$(git diff --name-only "$BASE" HEAD) &&
+            ! grep -E '^(internal/(bot|poker)/|go\.(mod|sum)$|\.github/workflows/ci\.yml$)' <<<"$files"; then
+            echo "bot-sim=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "bot-sim=true" >>"$GITHUB_OUTPUT"
+          fi
+
+  # Full-size bot simulation, no -race (research B15), only when its code
+  # changes: the go job always runs the small one. The entries together must
+  # cover every subtest of sim_test.go (shard_0 to shard_7 and both matchups).
   bot-sim:
+    needs: changes
+    if: needs.changes.outputs.bot-sim == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        test: [TestSimValidity, TestSimRanking]
+        test:
+          - TestSimValidity/shard_[01]
+          - TestSimValidity/shard_[23]
+          - TestSimValidity/shard_[45]
+          - TestSimValidity/shard_[67]
+          - TestSimRanking/hard_vs_medium
+          - TestSimRanking/medium_vs_easy
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - name: Bot simulation, full size
-        run: BOT_SIM=full go test ./internal/bot -run '^${{ matrix.test }}$' -timeout 20m -v
+        run: BOT_SIM=full go test ./internal/bot -run '${{ matrix.test }}$' -timeout 20m -v
 
   web:
     runs-on: ubuntu-latest
@@ -79,7 +120,6 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    needs: [go, web]
     services:
       postgres:
         image: postgres:18.7

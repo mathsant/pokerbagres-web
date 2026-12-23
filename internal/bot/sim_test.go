@@ -54,6 +54,7 @@ func playHand(t *testing.T, cfg poker.HandConfig, levels []Level, rng *rand.Rand
 
 // shards splits a simulation into parallel subtests, each with its own seed,
 // so BOT_SIM=full uses every core and still gives the same result every run.
+// The bot-sim job of ci.yml lists the shards: change both together.
 const shards = 8
 
 // The three levels, mixed at tables of 2 to 6, play complete hands: every
