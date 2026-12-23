@@ -353,3 +353,37 @@ func TestViewPlayerID(t *testing.T) {
 		t.Fatal("the same id at another table")
 	}
 }
+
+// A public table says so, and leaks no card either.
+func TestViewPublicTable(t *testing.T) {
+	tbl := syncPublicTable(t, 6, actives(4)...)
+	tbl.maybeStartHand()
+	for !tbl.hand.Finished() {
+		dealt := holeCards(tbl.hand)
+		for i := range 4 {
+			v := tbl.buildView(guest(i))
+			if !v.Table.Public {
+				t.Fatal("view of a public table is not public")
+			}
+			if v.Hand.Result != nil {
+				continue
+			}
+			for seat, cards := range dealt {
+				if seat == v.You.Seat {
+					continue
+				}
+				for _, c := range cards {
+					if slices.Contains(viewCards(v), c) {
+						t.Fatalf("guest %d sees %s of seat %d", i, c, seat)
+					}
+				}
+			}
+		}
+		l, _ := tbl.hand.Legal()
+		act(t, tbl, callDown(0, l))
+	}
+	private, _ := syncTable(t, 4, actives(2)...)
+	if private.buildView(guest(0)).Table.Public {
+		t.Fatal("private table shown as public")
+	}
+}

@@ -29,6 +29,7 @@ func (m *MemStore) CreateTable(_ context.Context, t table.NewTable) (int64, erro
 	m.tables[t.Code] = &table.Snapshot{Table: table.TableRecord{
 		ID: m.nextID, Code: t.Code, Name: t.Name, SmallBlind: t.SmallBlind, BigBlind: t.BigBlind,
 		SeatCount: t.SeatCount, Host: t.Host, Status: table.TableOpen, DealerSeat: -1,
+		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress,
 	}}
 	return m.nextID, nil
 }

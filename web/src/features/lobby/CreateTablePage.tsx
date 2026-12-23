@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
-import type { BotLevel } from '../../generated/messages'
+import type { BotLevel, Visibility } from '../../generated/messages'
 import { useConfig, useCreateTable } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
@@ -17,14 +17,20 @@ import styles from './CreateTablePage.module.css'
 
 const MAX_NAME = 24
 
+const VISIBILITIES: readonly { value: Visibility; label: string }[] = [
+  { value: 'private', label: 'Só com o link' },
+  { value: 'public', label: 'Qualquer pessoa' },
+]
+
 /**
- * Create a table (design/screens/create-table.md): name, blinds, seats and
- * bots. "Qualquer pessoa" and "Só contas" come in later deliveries.
+ * Create a table (design/screens/create-table.md): name, who can join, blinds,
+ * seats and bots. "Só contas" comes in a later delivery.
  */
 export function CreateTablePage() {
   const config = useConfig()
   const create = useCreateTable()
   const [name, setName] = useState('')
+  const [visibility, setVisibility] = useState<Visibility>('private')
   const [blind, setBlind] = useState(1)
   const [seats, setSeats] = useState<number>()
   const [bots, setBots] = useState(0)
@@ -43,7 +49,7 @@ export function CreateTablePage() {
     )
   }
 
-  const { blindOptions, minSeats, maxSeats, startingStackBB, botLevels } = config.data
+  const { blindOptions, minSeats, maxSeats, startingStackBB, botLevels, publicTables } = config.data
   const chosen = blindOptions[Math.min(blind, blindOptions.length - 1)]
   const seatCount = seats ?? maxSeats
   // At least one seat stays for a person (RF-001).
@@ -65,6 +71,7 @@ export function CreateTablePage() {
       smallBlind: chosen.small,
       bigBlind: chosen.big,
       seats: seatCount,
+      ...(visibility === 'public' ? { visibility } : {}),
       ...(botCount > 0 ? { bots: botCount, botLevel } : {}),
     })
   }
@@ -100,10 +107,39 @@ export function CreateTablePage() {
                 })
               }}
             />
-            <div className={styles.group}>
-              <span className={styles.legend}>Quem pode entrar</span>
-              <p>Só com o link</p>
-            </div>
+            {publicTables ? (
+              <fieldset className={styles.group}>
+                <legend className={styles.legend}>Quem pode entrar</legend>
+                <div className={styles.segments}>
+                  {VISIBILITIES.map((v) => (
+                    <button
+                      key={v.value}
+                      type="button"
+                      className={styles.segment}
+                      aria-pressed={v.value === visibility}
+                      onClick={() => {
+                        edit(() => {
+                          setVisibility(v.value)
+                        })
+                      }}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+                {visibility === 'public' && (
+                  <p className={layout.note}>
+                    A mesa aparece no Início quando alguém senta. Você cuida dos bots, mas não pode
+                    remover pessoas nem fechar a mesa.
+                  </p>
+                )}
+              </fieldset>
+            ) : (
+              <div className={styles.group}>
+                <span className={styles.legend}>Quem pode entrar</span>
+                <p>Só com o link</p>
+              </div>
+            )}
             <fieldset className={styles.group}>
               <legend className={styles.legend}>Blinds</legend>
               <div className={styles.segments}>

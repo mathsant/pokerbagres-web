@@ -11,7 +11,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 
 - **Público e uso:** grupo de amigos, no celular (mesa em pé) e no computador (mesa deitada).
 - **Stack:** Go no servidor, React + Vite + TypeScript no front, WebSocket e PostgreSQL, em um repositório só.
-- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`).
+- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`).
 
 ### Onde está cada coisa
 
@@ -142,6 +142,7 @@ go test ./internal/poker -run Conservation -v         # 100 mil mãos aleatória
 go test ./internal/poker -run Reference -v            # 1.000 mãos contra engine.js
 BOT_SIM=full go test ./internal/bot -run Sim -v       # simulação completa entre níveis de bot, sem -race (~7 min; o CI roda quando internal/bot ou internal/poker mudam)
 BOT_THINK_MIN=100ms BOT_THINK_MAX=200ms go run ./cmd/server   # bots rápidos para testar à mão
+PUBLIC_TABLES=true PUBLIC_ABSENCE_LIMIT=30s PUBLIC_IDLE_CLOSE=30s go run ./cmd/server   # mesas públicas ligadas, com tempos curtos
 DEAL_GRACE=0s FOLD_PAUSE=1s SHOWDOWN_PAUSE=1s RUNOUT_STREET_PAUSE=0s go run ./cmd/server   # mãos rápidas; corta as animações do final
 go test -short ./internal/poker                       # rápido: conservação com 5 mil mãos
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...   # lint, como o CI
@@ -159,21 +160,21 @@ docker build -t pokerbagres .                         # imagem de produção (fr
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
 
 <!-- SDD:AUTO-GERADO:INICIO -->
-<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/004-table-experience/plan.md. -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/005-public-tables/plan.md. -->
 <!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
 
-## Stack ativa (feature: feat/table-experience)
+## Stack ativa (feature: feat/public-tables)
 
 
 
 **Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
-**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9. Nova no front, já prevista na arquitetura: GSAP 3.15.1 (E1)
-**Armazenamento**: PostgreSQL 18.7, sem migration nesta entrega; `localStorage` para som e silenciados
-**Testes**: `go test -race ./...` (`testing/synctest` para folga e pausas); Vitest 5.1.2 (`planScene` é pura); Playwright 1.66.1
+**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1. Nenhuma nova
+**Armazenamento**: PostgreSQL 18.7, com a migration `00003_add_public_tables.sql`; limites e lista em memória, refeitos ao subir
+**Testes**: `go test -race ./...` (`testing/synctest` para ausência e fechamento); Vitest 5.1.2; Playwright 1.66.1 com duas pessoas
 **Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador
 **Tipo de projeto**: web (backend Go + SPA embutida no mesmo binário)
-**Metas de performance**: 95% dos quadros em até 20 ms na distribuição com 6 jogadores e no pagamento, num celular intermediário real; animar só `transform` e `opacity`
-**Restrições**: `internal/poker` e `internal/bot` intocados; a tela termina no último `table_state`; a cena do final cabe na pausa do servidor; sem regra de poker no front; textos em pt-BR
-**Escala/escopo**: 1 comando e 1 mensagem novos, 4 valores de configuração, 1 tela, 1 dependência
+**Metas de performance**: a lista mostra mudanças em até 5 s, sem consultar o banco
+**Restrições**: `PUBLIC_TABLES` desligada por padrão em todos os ambientes até a resposta do advogado; `internal/poker` e `internal/bot` intocados; mesa privada sem mudança; um processo só; textos em pt-BR
+**Escala/escopo**: 1 migration, 1 rota nova, 1 mensagem nova, 7 valores de configuração, 4 telas alteradas
 
 <!-- SDD:AUTO-GERADO:FIM -->

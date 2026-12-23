@@ -35,6 +35,8 @@ type CreateConfig struct {
 	Seats      int
 	Bots       int       // 0..Seats-1, seated in the first seats
 	BotLevel   bot.Level // required when Bots > 0
+	Public     bool      // open to anyone, on the list of public tables
+	Address    string    // of who creates a public table; "" is not limited
 }
 
 // Summary is what an invite shows (contracts/http-api.md). For a closed table
@@ -47,7 +49,8 @@ type Summary struct {
 	SeatCount     int
 	Occupied      int
 	StartingStack int64
-	HostNickname  *string // nil when the host is not seated
+	Public        bool
+	HostNickname  *string // nil when the host is not seated, and at public tables
 	CanSit        bool    // a seat is free, or a bot can give one up
 	ReplacesBot   bool    // CanSit with no free seat: sits in a bot's place
 	Players       []SummaryPlayer
@@ -69,6 +72,8 @@ type SummaryYou struct {
 	Seated  bool
 	Waiting bool
 	Removed bool
+	// LostSeat: lost the seat for being absent, and has not sat again.
+	LostSeat bool
 }
 
 // Registry owns the open tables of this process. Its mutex guards only the
@@ -79,6 +84,7 @@ type Registry struct {
 	shuffle Shuffler
 	log     *slog.Logger
 	newCode func() string
+	index   *publicIndex
 
 	mu     sync.Mutex
 	tables map[string]*Table
@@ -88,7 +94,7 @@ type Registry struct {
 func NewRegistry(store Store, rules Rules, shuffle Shuffler, log *slog.Logger) *Registry {
 	return &Registry{
 		store: store, rules: rules, shuffle: shuffle, log: log, newCode: NewCode,
-		tables: map[string]*Table{},
+		tables: map[string]*Table{}, index: newPublicIndex(),
 	}
 }
 
@@ -101,10 +107,47 @@ func (r *Registry) Load(ctx context.Context) error {
 		return fmt.Errorf("load tables: %w", err)
 	}
 	for _, s := range snaps {
+		if s.Table.Public && !r.rules.PublicTables {
+			if err := r.closeStored(ctx, s); err != nil {
+				return err
+			}
+			continue
+		}
+		if s.Table.Public {
+			r.index.add(s.Table.Creator, s.Table.CreatorAddress)
+			for _, p := range s.Players {
+				if p.BotLevel == "" && (p.Seat >= 0 || p.Status == StatusWaiting) {
+					// Never refused: sit already kept each person at one table.
+					_ = r.index.claimSeat(p.Guest, s.Table.Code, s.Table.Name)
+				}
+			}
+		}
 		r.run(s)
 	}
 	r.log.Info("tables loaded", "count", len(snaps))
 	return nil
+}
+
+// closeStored closes a table that is not running: public tables were turned
+// off (RF-003). Unlike closeTable it reports a failed write, because going on
+// would leave the table open in the store.
+func (r *Registry) closeStored(ctx context.Context, s Snapshot) error {
+	t := newTable(s, r.rules, r.shuffle, r.store, r.log)
+	t.settleClose()
+	if err := r.store.SaveBetweenHands(ctx, t.snapshot()); err != nil {
+		return fmt.Errorf("close public table: %w", err)
+	}
+	t.log.Info("table closed: public tables are off")
+	return nil
+}
+
+// PublicTables lists the public tables with someone connected, in the order
+// to show them, or returns ErrPublicDisabled.
+func (r *Registry) PublicTables() ([]Listing, error) {
+	if !r.rules.PublicTables {
+		return nil, ErrPublicDisabled
+	}
+	return r.index.list(), nil
 }
 
 // Create stores a new table whose host is the given guest. The host does not sit.
@@ -127,10 +170,34 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 			return "", err
 		}
 	}
+	address := ""
+	if cfg.Public {
+		if !r.rules.PublicTables {
+			return "", ErrPublicDisabled
+		}
+		if NewBlockedTerms(r.rules.BlockedTerms).Match(name) {
+			return "", ErrBlockedName
+		}
+		address = cfg.Address
+		if err := r.index.reserve(host, address, r.rules); err != nil {
+			return "", err
+		}
+	}
+	code, err := r.create(ctx, host, name, address, cfg)
+	if code == "" && cfg.Public {
+		r.index.release(host, address) // nothing was created
+	}
+	return code, err
+}
+
+// create stores and starts a table whose configuration was checked. The code
+// is empty only when no table was created.
+func (r *Registry) create(ctx context.Context, host account.GuestID, name, address string, cfg CreateConfig) (string, error) {
 	for range createAttempts {
 		nt := NewTable{
 			Code: r.newCode(), Name: name, SmallBlind: cfg.SmallBlind, BigBlind: cfg.BigBlind,
 			SeatCount: cfg.Seats, Host: host,
+			Creator: host, Public: cfg.Public, CreatorAddress: address,
 		}
 		id, err := r.store.CreateTable(ctx, nt)
 		if errors.Is(err, ErrCodeTaken) {
@@ -142,6 +209,7 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 		t := r.run(Snapshot{Table: TableRecord{
 			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: nt.SmallBlind, BigBlind: nt.BigBlind,
 			SeatCount: nt.SeatCount, Host: host, Status: TableOpen, DealerSeat: -1,
+			Creator: host, Public: nt.Public, CreatorAddress: nt.CreatorAddress,
 		}})
 		if cfg.Bots > 0 {
 			// The bots sit through the table goroutine, before the code is
@@ -155,7 +223,7 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 				return nil
 			})
 			if err != nil {
-				return "", err
+				return nt.Code, err
 			}
 		}
 		return nt.Code, nil
@@ -168,6 +236,7 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 func (r *Registry) run(s Snapshot) *Table {
 	t := newTable(s, r.rules, r.shuffle, r.store, r.log)
 	t.onClosed = r.forget
+	t.index = r.index
 	r.mu.Lock()
 	r.tables[t.code] = t
 	r.mu.Unlock()
@@ -241,7 +310,8 @@ func (t *Table) summary(you account.GuestID) Summary {
 	s := Summary{
 		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(t.bigBlind),
-		You: SummaryYou{IsHost: you == t.host},
+		Public: t.public,
+		You:    SummaryYou{IsHost: you == t.host},
 	}
 	for seat, p := range t.seats {
 		if p == nil {
@@ -249,7 +319,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 		}
 		s.Occupied++
 		s.Players = append(s.Players, SummaryPlayer{Seat: seat, Nickname: p.Nickname, IsBot: p.isBot()})
-		if p.Guest == t.host {
+		if p.Guest == t.host && !t.public {
 			nick := p.Nickname
 			s.HostNickname = &nick
 		}
@@ -258,10 +328,10 @@ func (t *Table) summary(you account.GuestID) Summary {
 		s.You.Seated = p.Seat >= 0
 		s.You.Waiting = p.Status == StatusWaiting
 		s.You.Removed = p.Status == StatusRemoved
+		s.You.LostSeat = p.lostSeat && p.Status == StatusLeft
 	}
-	free := s.Occupied < t.seatCount
-	s.CanSit = free || t.canWait()
-	s.ReplacesBot = !free && s.CanSit
+	s.CanSit = t.canSit()
+	s.ReplacesBot = s.CanSit && s.Occupied == t.seatCount
 	return s
 }
 

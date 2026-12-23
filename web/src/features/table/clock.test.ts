@@ -67,6 +67,7 @@ describe('nextTotals', () => {
         phase: 'playing',
         handSeq: 3,
         dealerSeat: 0,
+        visibility: 'private',
       },
       you: { seat: 0, status: 'active', isHost: false },
       seats: [],

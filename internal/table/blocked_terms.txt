@@ -1,0 +1,66 @@
+# Terms refused in nicknames and names of public tables, one per line.
+# They match whole words only, ignoring case, accents, repeated letters and
+# digits used as letters (wordfilter.go). BLOCKED_TERMS replaces this list.
+arrombada
+arrombado
+bicha
+boceta
+boiola
+bosta
+buceta
+caralho
+crioula
+crioulo
+cu
+cuzão
+cuzona
+estupra
+estuprador
+estupro
+fdp
+filha da puta
+filho da puta
+foda-se
+fodase
+foder
+merda
+mongoloide
+nazi
+nazismo
+nazista
+hitler
+pedofilia
+pedófilo
+piroca
+porra
+pqp
+puta
+putaria
+puto
+retardada
+retardado
+sapatão
+tnc
+traveco
+vadia
+vagabunda
+viadinho
+viado
+vsf
+vtnc
+xereca
+xoxota
+bitch
+cunt
+faggot
+fuck
+fucker
+fucking
+motherfucker
+nigga
+nigger
+rape
+rapist
+shit
+slut
+whore

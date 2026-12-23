@@ -1,0 +1,22 @@
+.seats {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-dot-empty);
+}
+
+.dot[data-dot='taken'] {
+  background: var(--color-accent);
+}

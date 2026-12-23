@@ -1,6 +1,7 @@
 -- name: CreateTable :one
-INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status)
-VALUES ($1, $2, $3, $4, $5, $6, 'open')
+INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status,
+                    visibility, creator_guest_id, creator_address)
+VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9)
 RETURNING id;
 
 -- name: GetTableByCode :one
@@ -9,9 +10,11 @@ SELECT * FROM tables WHERE code = $1;
 -- name: ListOpenTables :many
 SELECT * FROM tables WHERE status = 'open' ORDER BY id;
 
+-- UpdateTable also erases the address of the creator when the table closes.
 -- name: UpdateTable :exec
 UPDATE tables
-SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5
+SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5, host_guest_id = $6,
+    creator_address = CASE WHEN $4 = 'closed' THEN NULL ELSE creator_address END
 WHERE id = $1;
 
 -- ClearTableSeats frees every seat of a table before the players are written

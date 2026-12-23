@@ -188,18 +188,11 @@ func (t *Table) endPause(seq int64) {
 // closeTable annuls the running hand (stacks are still those of its start),
 // cashes everyone out, tells every connection and stops the table (RF-033, RF-035).
 func (t *Table) closeTable() {
-	if t.clock != nil {
-		t.clock.stop()
-	}
-	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
-	for _, p := range t.seats {
-		if p != nil {
-			t.unseat(p, StatusLeft)
-		}
-	}
-	t.status, t.phase = TableClosed, PhaseClosed
-	t.stateSeq++
+	t.settleClose()
 	t.save()
+	if t.public {
+		t.closePublic()
+	}
 	board := t.scoreboard()
 	for c := range t.conns {
 		t.send(c, Closed{Scoreboard: board})
@@ -211,9 +204,28 @@ func (t *Table) closeTable() {
 	}
 }
 
+// settleClose is closing in memory: the state to store and show from now on.
+func (t *Table) settleClose() {
+	if t.clock != nil {
+		t.clock.stop()
+	}
+	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
+	for _, p := range t.seats {
+		if p != nil {
+			t.unseat(p, StatusLeft)
+		}
+	}
+	t.status, t.phase = TableClosed, PhaseClosed
+	t.stateSeq++
+}
+
 // resetIdleTimer starts the idle close timer when no one is connected
-// (RF-034), and stops it otherwise.
+// (RF-034), and stops it otherwise. Public tables have their own rule.
 func (t *Table) resetIdleTimer() {
+	if t.public {
+		t.syncPublic()
+		return
+	}
 	t.stopIdleTimer()
 	if t.status != TableOpen || len(t.conns) > 0 {
 		return

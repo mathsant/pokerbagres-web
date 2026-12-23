@@ -3,6 +3,9 @@
 # table lives in one process. Check plans and prices on the day of deploy.
 # Table and bot rules (TURN_TIME, BOT_THINK_MIN/MAX, BOT_STACK_BB, BOT_NAMES…)
 # use the code defaults; add them to envVars only to change a value.
+# PUBLIC_TABLES is left out on purpose, so public tables stay off: turn them on
+# only after the lawyer's answer about the ECA Digital is recorded in docs/ and
+# True-Client-IP was checked here (specs/005-public-tables/quickstart.md).
 services:
   - type: web
     name: pokerbagres-staging
@@ -19,6 +22,8 @@ services:
         value: "8080"
       - key: COOKIE_SECURE
         value: "true"
+      - key: CLIENT_IP_HEADER
+        value: True-Client-IP
       - key: GUEST_COOKIE_SECRET
         generateValue: true
       - key: DATABASE_URL
@@ -41,6 +46,8 @@ services:
         value: "8080"
       - key: COOKIE_SECURE
         value: "true"
+      - key: CLIENT_IP_HEADER
+        value: True-Client-IP
       - key: GUEST_COOKIE_SECRET
         generateValue: true
       - key: DATABASE_URL

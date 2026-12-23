@@ -16,7 +16,10 @@ type config struct {
 	DatabaseURL  string
 	CookieSecret []byte
 	SecureCookie bool // Secure attribute of the guest cookie; true behind HTTPS
-	Rules        table.Rules
+	// ClientIPHeader is the header where the proxy in front of the server puts
+	// the client address; empty uses the address of the connection.
+	ClientIPHeader string
+	Rules          table.Rules
 }
 
 const minSecretLen = 32
@@ -25,11 +28,12 @@ const minSecretLen = 32
 // fails with a clear message on the first invalid value.
 func loadConfig(getenv func(string) string) (config, error) {
 	cfg := config{
-		Addr:         getenv("ADDR"),
-		DatabaseURL:  getenv("DATABASE_URL"),
-		CookieSecret: []byte(getenv("GUEST_COOKIE_SECRET")),
-		SecureCookie: getenv("COOKIE_SECURE") == "true",
-		Rules:        table.DefaultRules(),
+		Addr:           getenv("ADDR"),
+		DatabaseURL:    getenv("DATABASE_URL"),
+		CookieSecret:   []byte(getenv("GUEST_COOKIE_SECRET")),
+		SecureCookie:   getenv("COOKIE_SECURE") == "true",
+		ClientIPHeader: getenv("CLIENT_IP_HEADER"),
+		Rules:          table.DefaultRules(),
 	}
 	if cfg.Addr == "" {
 		cfg.Addr = ":8080"
@@ -56,6 +60,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"IDLE_CLOSE", &r.IdleClose},
 		{"BOT_THINK_MIN", &r.BotThinkMin},
 		{"BOT_THINK_MAX", &r.BotThinkMax},
+		{"PUBLIC_ABSENCE_LIMIT", &r.PublicAbsenceLimit},
+		{"PUBLIC_IDLE_CLOSE", &r.PublicIdleClose},
 	}
 	for _, d := range durations {
 		if v := getenv(d.key); v != "" {
@@ -70,7 +76,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 		key string
 		dst *int
 	}{
-		{"MIN_SEATS", &r.MinSeats}, {"MAX_SEATS", &r.MaxSeats}, {"TIMEOUTS_TO_SIT_OUT", &r.TimeoutsToSitOut},
+		{"MIN_SEATS", &r.MinSeats},
+		{"MAX_SEATS", &r.MaxSeats},
+		{"TIMEOUTS_TO_SIT_OUT", &r.TimeoutsToSitOut},
+		{"PUBLIC_TABLES_PER_GUEST", &r.PublicTablesPerGuest},
+		{"PUBLIC_TABLES_PER_ADDRESS", &r.PublicTablesPerAddress},
 	}
 	for _, i := range ints {
 		if v := getenv(i.key); v != "" {
@@ -96,12 +106,18 @@ func loadConfig(getenv func(string) string) (config, error) {
 			*i.dst = n
 		}
 	}
+	switch v := getenv("PUBLIC_TABLES"); v {
+	case "", "false":
+	case "true":
+		r.PublicTables = true
+	default:
+		return config{}, fmt.Errorf("config: PUBLIC_TABLES=%q must be true or false", v)
+	}
 	if v := getenv("BOT_NAMES"); v != "" {
-		var names []string
-		for n := range strings.SplitSeq(v, ",") {
-			names = append(names, strings.TrimSpace(n))
-		}
-		r.BotNames = names
+		r.BotNames = splitList(v)
+	}
+	if v := getenv("BLOCKED_TERMS"); v != "" {
+		r.BlockedTerms = splitList(v)
 	}
 	if v := getenv("BLIND_OPTIONS"); v != "" {
 		blinds, err := parseBlinds(v)
@@ -114,6 +130,15 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return config{}, fmt.Errorf("config: %w", err)
 	}
 	return cfg, nil
+}
+
+// splitList reads "a, b,c".
+func splitList(v string) []string {
+	var out []string
+	for s := range strings.SplitSeq(v, ",") {
+		out = append(out, strings.TrimSpace(s))
+	}
+	return out
 }
 
 // parseBlinds reads "10/20,25/50".

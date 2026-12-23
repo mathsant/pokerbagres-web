@@ -1,11 +1,13 @@
 import { useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { useConfig } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor } from '../../shared/components/avatar'
 import { codeFromInvite } from '../../shared/format'
+import { OpenTables } from './components/OpenTables'
 import layout from './lobby.module.css'
 import styles from './HomePage.module.css'
 
@@ -19,9 +21,10 @@ const SAMPLE: (MiniSeat | null)[] = [
   { initial: 'L', color: avatarColor(4) },
 ]
 
-/** Home: only the opening in this delivery (design/screens/home.md). */
+/** Home: the opening and, when public tables are on, the open ones (design/screens/home.md). */
 export function HomePage() {
   const navigate = useNavigate()
+  const config = useConfig()
   const [invite, setInvite] = useState('')
   const [error, setError] = useState<string>()
 
@@ -69,6 +72,7 @@ export function HomePage() {
           </div>
           <MiniTable seats={SAMPLE} piles={[675, 3375]} />
         </div>
+        {config.data?.publicTables && <OpenTables />}
       </main>
     </div>
   )

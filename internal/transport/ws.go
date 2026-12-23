@@ -163,7 +163,7 @@ func writeLoop(ctx context.Context, c *websocket.Conn, out <-chan table.Outbound
 			switch o.(type) {
 			case table.Closed:
 				final = closeClosed
-			case table.Removed:
+			case table.Removed, table.SeatLost:
 				final = closeNotSeated
 			}
 		}

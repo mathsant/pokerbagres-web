@@ -72,6 +72,7 @@ const REASONS: Record<RejectReason, string> = {
   invalid_level: 'Esse nível de bot não existe.',
   invalid_reaction: 'Essa reação não existe.',
   reaction_limit: 'Espere um pouco para reagir de novo.',
+  not_allowed_in_public: 'Isso não existe em mesa pública.',
   not_allowed_now: 'Não dá para fazer isso agora.',
 }
 

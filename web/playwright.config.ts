@@ -38,6 +38,10 @@ export default defineConfig({
       REACTION_INTERVAL: '1s',
       BOT_THINK_MIN: '100ms',
       BOT_THINK_MAX: '200ms',
+      PUBLIC_TABLES: 'true',
+      PUBLIC_ABSENCE_LIMIT: '6s',
+      // Longer than the absence, so a lost seat can be seen before the end.
+      PUBLIC_IDLE_CLOSE: '15s',
     },
   },
 })

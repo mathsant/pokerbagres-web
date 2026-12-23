@@ -202,11 +202,11 @@ func TestLeakOtherMessages(t *testing.T) {
 	for _, err := range []error{
 		table.ErrStale, poker.ErrNotYourTurn, poker.ErrActionNotAllowed, poker.ErrAmountTooLow,
 		poker.ErrAmountTooHigh, table.ErrNotHost, table.ErrInvalidSeat, table.ErrNotAllowedNow,
-		table.ErrNotSeated, poker.ErrHandFinished, bot.ErrInvalidLevel,
+		table.ErrNotSeated, poker.ErrHandFinished, bot.ErrInvalidLevel, table.ErrNotAllowedInPublic,
 	} {
 		msgs = append(msgs, rejectedMessage(s.last[0].StateSeq, err))
 	}
-	msgs = append(msgs, outboundMessage(table.Removed{}))
+	msgs = append(msgs, outboundMessage(table.Removed{}), outboundMessage(table.SeatLost{}))
 	msgs = append(msgs, outboundMessage(table.Closed{Scoreboard: s.last[0].Scoreboard}))
 	for _, err := range allErrors() {
 		_, body := errorResponse(err)
@@ -258,6 +258,7 @@ func isAlnum(b byte) bool {
 
 func allErrors() []error {
 	out := []error{errors.New("some internal failure with As Kd")}
+	out = append(out, table.SeatedElsewhereError{Code: "ABCDEFGH", Name: "Mesa"})
 	for _, e := range httpErrors {
 		out = append(out, e.err)
 	}

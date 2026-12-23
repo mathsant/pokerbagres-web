@@ -74,6 +74,8 @@ specs/002-private-table: sem o botão "entrar com Google". Também é a tela em 
 
 specs/003-table-bots: bots com o selo "bot" na lista de jogadores e, com a mesa cheia de bots, sentar para entrar na próxima mão no lugar de um bot.
 
+specs/005-public-tables: destino do "Sentar" da lista. Em mesa pública, o texto não diz que alguém chamou a pessoa.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

@@ -20,7 +20,10 @@ type Deps struct {
 	Rules        table.Rules
 	CookieSecret []byte
 	SecureCookie bool
-	Log          *slog.Logger
+	// ClientIPHeader is where the proxy puts the client address; "" uses the
+	// address of the connection.
+	ClientIPHeader string
+	Log            *slog.Logger
 	// Ping checks the database for /healthz.
 	Ping func(ctx context.Context) error
 	// Static is the built front (web/dist). Nil serves no front.
@@ -38,6 +41,7 @@ func Router(d Deps) http.Handler {
 	r.Get("/healthz", s.healthz)
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/config", s.getConfig)
+		r.Get("/tables", s.listTables)
 		r.Post("/tables", s.createTable)
 		r.Get("/tables/{code}", s.getTable)
 		r.Post("/tables/{code}/seat", s.seat)

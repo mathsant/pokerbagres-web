@@ -10,6 +10,7 @@ packages:
       // change the Go structs and run `go run github.com/gzuidhof/tygo@v0.2.21 generate`.
       export type PlayerStatus = 'active' | 'sitting_out' | 'busted' | 'left' | 'removed' | 'waiting'
       export type BotLevel = 'easy' | 'medium' | 'hard'
+      export type Visibility = 'private' | 'public'
       export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
       export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
       export type RejectReason =
@@ -23,4 +24,5 @@ packages:
         | 'invalid_level'
         | 'invalid_reaction'
         | 'reaction_limit'
+        | 'not_allowed_in_public'
         | 'not_allowed_now'

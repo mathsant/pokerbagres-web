@@ -17,6 +17,7 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	resp := ConfigResponse{
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
 		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
+		PublicTables: s.Rules.PublicTables,
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))
@@ -27,9 +28,33 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// listTables answers from memory: any visitor may call it, every few seconds.
+func (s *server) listTables(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.Registry.PublicTables()
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	resp := OpenTablesResponse{Tables: make([]OpenTable, 0, len(list))}
+	for _, l := range list {
+		resp.Tables = append(resp.Tables, OpenTable{
+			Code: l.Code, Name: l.Name, SmallBlind: l.SmallBlind, BigBlind: l.BigBlind,
+			SeatCount: l.SeatCount, People: l.People, Bots: l.Bots, CanSit: l.CanSit,
+		})
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, resp)
+}
+
 func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 	var req CreateTableRequest
 	if !decode(w, r, &req) {
+		return
+	}
+	switch req.Visibility {
+	case "", visibilityPrivate, visibilityPublic:
+	default:
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid_visibility"})
 		return
 	}
 	g, ok := s.guest(w, r, true)
@@ -39,6 +64,7 @@ func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 	code, err := s.Registry.Create(r.Context(), g, table.CreateConfig{
 		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
 		Bots: req.Bots, BotLevel: bot.Level(req.BotLevel),
+		Public: req.Visibility == visibilityPublic, Address: clientAddress(r, s.ClientIPHeader),
 	})
 	if err != nil {
 		s.writeError(w, err)
@@ -67,7 +93,8 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		Code: sum.Code, Name: sum.Name, SmallBlind: sum.SmallBlind, BigBlind: sum.BigBlind,
 		SeatCount: sum.SeatCount, Occupied: sum.Occupied, StartingStack: sum.StartingStack,
 		HostNickname: sum.HostNickname, CanSit: sum.CanSit, ReplacesBot: sum.ReplacesBot, Players: []SummarySeat{},
-		You: SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed},
+		You:        SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed, LostSeat: sum.You.LostSeat},
+		Visibility: visibility(sum.Public),
 	}
 	for _, p := range sum.Players {
 		resp.Players = append(resp.Players, SummarySeat{Seat: p.Seat, Nickname: p.Nickname, IsBot: p.IsBot})

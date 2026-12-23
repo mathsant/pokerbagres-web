@@ -7,6 +7,7 @@ import type {
   ReactionMessage,
   RemovedMessage,
   ScoreRow,
+  SeatLostMessage,
   TableClosedMessage,
   TableStateMessage,
 } from '../../generated/messages'
@@ -17,12 +18,18 @@ import { loadMuted, saveMuted } from './mutedPlayers'
 import { planScene, sameMoment, type Frame } from './scene'
 
 export type ServerMessage =
-  TableStateMessage | ActionRejectedMessage | TableClosedMessage | RemovedMessage | ReactionMessage
+  | TableStateMessage
+  | ActionRejectedMessage
+  | TableClosedMessage
+  | RemovedMessage
+  | SeatLostMessage
+  | ReactionMessage
 
 /** A command without actionSeq: the store adds the current stateSeq. */
 export type Command = Omit<ClientMessage, 'actionSeq'>
 
-export type Ending = { kind: 'closed'; scoreboard: ScoreRow[] } | { kind: 'removed' }
+export type Ending =
+  { kind: 'closed'; scoreboard: ScoreRow[] } | { kind: 'removed' } | { kind: 'seat_lost' }
 
 /** The frames between two states, and the one on screen. */
 export interface Scene {
@@ -48,6 +55,8 @@ interface TableStore {
   clockTotals: ClockTotals | null
   rejected: RejectReason | null
   ending: Ending | null
+  /** At a public table, the player now takes care of the bots and was not told yet. */
+  becameHost: boolean
   /** Null when the screen shows the view itself. */
   scene: Scene | null
   /** After the connection dropped, the next state is not animated. */
@@ -70,6 +79,7 @@ interface TableStore {
   setSender: (sender: ((msg: ClientMessage) => void) | null) => void
   send: (cmd: Command) => void
   dismissRejected: () => void
+  dismissBecameHost: () => void
   /** Moves scene `id` to its next frame, or ends it after the last one. */
   advanceScene: (id: number) => void
   /** Drops the scene: the screen shows the last state at once. */
@@ -89,6 +99,7 @@ const initial = {
   clockTotals: null,
   rejected: null,
   ending: null,
+  becameHost: false,
   scene: null,
   resync: true,
   handNames: {},
@@ -114,6 +125,11 @@ function nextScene(s: TableStore, msg: TableStateMessage): Scene | null {
   }
   const frames = planScene(view, msg)
   return frames.length > 0 ? { id: nextId++, prev: view, frames, index: 0 } : null
+}
+
+/** The control of the bots passed to the player between two views (spec 005, RF-022). */
+function passedToMe(prev: TableStateMessage | null, msg: TableStateMessage): boolean {
+  return msg.table.visibility === 'public' && prev !== null && !prev.you.isHost
 }
 
 /** Adds to the names of the hand who is in it now. */
@@ -149,6 +165,7 @@ export const useTableStore = create<TableStore>()((set, get) => {
             return {
               view: msg,
               rejected: null,
+              becameHost: msg.you.isHost && (s.becameHost || passedToMe(s.view, msg)),
               receivedAt: performance.now(),
               clockTotals: nextTotals(s.clockTotals, msg),
               scene: nextScene(s, msg),
@@ -182,6 +199,9 @@ export const useTableStore = create<TableStore>()((set, get) => {
         case 'removed':
           set({ ending: { kind: 'removed' } })
           break
+        case 'seat_lost':
+          set({ ending: { kind: 'seat_lost' } })
+          break
       }
     },
 
@@ -202,6 +222,10 @@ export const useTableStore = create<TableStore>()((set, get) => {
       if (!view || !sender) return
       if (cmd.type === 'player_action') set({ scene: null }) // RF-008
       sender({ ...cmd, actionSeq: view.stateSeq })
+    },
+
+    dismissBecameHost: () => {
+      set({ becameHost: false })
     },
 
     dismissRejected: () => {

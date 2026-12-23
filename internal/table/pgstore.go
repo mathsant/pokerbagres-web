@@ -34,6 +34,8 @@ func (s *PgStore) CreateTable(ctx context.Context, t NewTable) (int64, error) {
 	id, err := s.q.CreateTable(ctx, db.CreateTableParams{
 		Code: t.Code, Name: t.Name, SmallBlind: t.SmallBlind, BigBlind: t.BigBlind,
 		SeatCount: int16(t.SeatCount), HostGuestID: string(t.Host),
+		Visibility: visibility(t.Public), CreatorGuestID: string(t.Creator),
+		CreatorAddress: pgtype.Text{String: t.CreatorAddress, Valid: t.CreatorAddress != ""},
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
@@ -54,7 +56,7 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 		t := snap.Table
 		if err := q.UpdateTable(ctx, db.UpdateTableParams{
 			ID: t.ID, DealerSeat: int16(t.DealerSeat), HandSeq: t.HandSeq,
-			Status: string(t.Status), ClosedAt: timestamptz(t.ClosedAt),
+			Status: string(t.Status), ClosedAt: timestamptz(t.ClosedAt), HostGuestID: string(t.Host),
 		}); err != nil {
 			return err
 		}
@@ -120,6 +122,8 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 		ID: r.ID, Code: r.Code, Name: r.Name, SmallBlind: r.SmallBlind, BigBlind: r.BigBlind,
 		SeatCount: int(r.SeatCount), Host: account.GuestID(r.HostGuestID), Status: TableStatus(r.Status),
 		DealerSeat: int(r.DealerSeat), HandSeq: r.HandSeq,
+		Creator: account.GuestID(r.CreatorGuestID), Public: r.Visibility == visibility(true),
+		CreatorAddress: r.CreatorAddress.String,
 	}}
 	if r.ClosedAt.Valid {
 		at := r.ClosedAt.Time.UTC()
@@ -151,6 +155,14 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 		})
 	}
 	return snap, nil
+}
+
+// visibility is the stored form of Public.
+func visibility(public bool) string {
+	if public {
+		return "public"
+	}
+	return "private"
 }
 
 func timestamptz(t *time.Time) pgtype.Timestamptz {
