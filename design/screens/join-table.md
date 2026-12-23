@@ -72,6 +72,8 @@ Digitar o apelido, sentar na mesa, ou entrar com Google.
 
 specs/002-private-table: sem o botão "entrar com Google". Também é a tela em que a criadora escolhe o apelido.
 
+specs/003-table-bots: bots com o selo "bot" na lista de jogadores e, com a mesa cheia de bots, sentar para entrar na próxima mão no lugar de um bot.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

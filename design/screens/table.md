@@ -187,6 +187,8 @@ Desistir, passar, pagar, aumentar (com slider e atalhos de meio pote, pote e all
 
 specs/002-private-table: sem os estados de bot. O lugar vago mostra "Lugar vago" e copia o convite; o topo ganha o botão "Placar".
 
+specs/003-table-bots: estado "Bot" com selo e etiquetas "Entra na próxima"/"Sai após a mão", diálogos de adicionar, mudar o nível e remover (só para a criadora), "Adicionar bot"/"Pôr bot" no lugar vago só para a criadora (os outros continuam vendo "Lugar vago") e o aviso "Adicione um bot para jogar". Diverge do protótipo: a troca de nível vale na próxima mão, não na hora, e o bot entra com 100 big blinds (os 5.000 do design valem só nos blinds 25/50).
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->
