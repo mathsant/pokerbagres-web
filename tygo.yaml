@@ -11,6 +11,8 @@ packages:
       export type PlayerStatus = 'active' | 'sitting_out' | 'busted' | 'left' | 'removed' | 'waiting'
       export type BotLevel = 'easy' | 'medium' | 'hard'
       export type Visibility = 'private' | 'public'
+      export type ChipKind = 'table' | 'wallet'
+      export type WalletEntryKind = 'welcome' | 'refill' | 'table_buy_in' | 'table_cash_out' | 'account_closed'
       export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
       export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
       export type RejectReason =
@@ -25,4 +27,8 @@ packages:
         | 'invalid_reaction'
         | 'reaction_limit'
         | 'not_allowed_in_public'
+        | 'bots_not_allowed'
+        | 'invalid_buy_in'
+        | 'insufficient_funds'
+        | 'try_again'
         | 'not_allowed_now'

@@ -2,9 +2,9 @@ package table
 
 import "errors"
 
-// Rules that only public tables have (spec 005): the host is whoever has been
-// seated longest, absent people lose their seats, and the table closes soon
-// after everyone is gone. All of it runs on the table goroutine.
+// Rules of public tables (spec 005): the host is whoever has been seated
+// longest, absent people lose their seats, which also happens at wallet
+// tables, and the table closes soon after everyone is gone. All of it runs on the table goroutine.
 
 // ErrNotAllowedInPublic refuses removing people and closing the table, which
 // no one may do to strangers (RF-021).
@@ -41,11 +41,12 @@ func (p *Player) absent() bool {
 	return p.Status == StatusSittingOut || p.Status == StatusBusted || p.connections == 0
 }
 
-// syncPublic brings the timers and the list row of a public table in line
+// syncPresence brings the timers and the list row of a public table in line
 // with who is here. It runs after every visible change and every connection
-// that comes or goes, and does nothing at a private table.
-func (t *Table) syncPublic() {
-	if !t.public || t.status != TableOpen {
+// that comes or goes. A private wallet table only has the absence timers, and
+// other private tables have nothing.
+func (t *Table) syncPresence() {
+	if !t.public && !t.wallet || t.status != TableOpen {
 		return
 	}
 	for _, p := range t.seats {
@@ -54,6 +55,9 @@ func (t *Table) syncPublic() {
 		}
 	}
 
+	if !t.public {
+		return
+	}
 	present, listed := false, false
 	for _, p := range t.players {
 		if p.isBot() || p.connections == 0 {
@@ -69,7 +73,7 @@ func (t *Table) syncPublic() {
 		seq := t.idleSeq
 		t.idleTimer = t.afterFunc(t.rules.PublicIdleClose, func() {
 			if seq == t.idleSeq && t.status == TableOpen {
-				t.closeTable()
+				t.requestClose()
 			}
 		})
 	}
@@ -80,7 +84,7 @@ func (t *Table) syncPublic() {
 	}
 	l := Listing{
 		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
-		SeatCount: t.seatCount, CanSit: t.canSit(), id: t.id,
+		SeatCount: t.seatCount, CanSit: t.canSit(), Wallet: t.wallet, id: t.id,
 	}
 	for _, p := range t.seats {
 		switch {
@@ -97,7 +101,7 @@ func (t *Table) syncPublic() {
 // syncAbsence starts the timer of p when they become absent and stops it when
 // they are back. Going from one kind of absence to another keeps it running.
 func (t *Table) syncAbsence(p *Player) {
-	if !p.absent() {
+	if !p.absent() || p.unconfirmed {
 		p.stopAbsentTimer()
 		return
 	}
@@ -106,7 +110,11 @@ func (t *Table) syncAbsence(p *Player) {
 	}
 	p.absentSeq++
 	seq := p.absentSeq
-	p.absentTimer = t.afterFunc(t.rules.PublicAbsenceLimit, func() {
+	limit := t.rules.PublicAbsenceLimit
+	if !t.public {
+		limit = t.rules.WalletAbsenceLimit
+	}
+	p.absentTimer = t.afterFunc(limit, func() {
 		if seq == p.absentSeq && p.Seat >= 0 {
 			t.loseSeat(p)
 		}
@@ -133,11 +141,16 @@ func (t *Table) loseSeat(p *Player) {
 	}
 }
 
-// leavePublic runs when p's seat at a public table is freed.
-func (t *Table) leavePublic(p *Player) {
+// leftSeat runs when p's seat at a public or wallet table is freed.
+func (t *Table) leftSeat(p *Player) {
 	p.stopAbsentTimer()
-	t.index.freeSeat(p.Guest, t.code)
-	if p.Guest == t.host {
+	if t.wallet {
+		// Only when their chips are back in the wallet may they sit elsewhere.
+		t.freeOnSave = append(t.freeOnSave, p.Guest)
+	} else {
+		t.index.freeSeat(p.Guest, t.code)
+	}
+	if t.public && p.Guest == t.host {
 		t.passHost()
 	}
 	if p.lostSeat {
@@ -150,7 +163,9 @@ func (t *Table) closePublic() {
 	for _, p := range t.players {
 		if !p.isBot() {
 			p.stopAbsentTimer()
-			t.index.freeSeat(p.Guest, t.code)
+			if !t.wallet { // see leftSeat
+				t.index.freeSeat(p.Guest, t.code)
+			}
 		}
 	}
 	t.index.setListing(t.code, nil)

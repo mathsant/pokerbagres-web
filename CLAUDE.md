@@ -11,7 +11,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 
 - **Público e uso:** grupo de amigos, no celular (mesa em pé) e no computador (mesa deitada).
 - **Stack:** Go no servidor, React + Vite + TypeScript no front, WebSocket e PostgreSQL, em um repositório só.
-- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`).
+- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`). Entrega 6 (conta, carteira e recarga) implementada e testada localmente na branch `feat/accounts-wallet`, **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista "Antes de ligar em produção" de `specs/006-accounts-wallet/quickstart.md`.
 
 ### Onde está cada coisa
 
@@ -143,6 +143,7 @@ go test ./internal/poker -run Reference -v            # 1.000 mãos contra engin
 BOT_SIM=full go test ./internal/bot -run Sim -v       # simulação completa entre níveis de bot, sem -race (~7 min; o CI roda quando internal/bot ou internal/poker mudam)
 BOT_THINK_MIN=100ms BOT_THINK_MAX=200ms go run ./cmd/server   # bots rápidos para testar à mão
 PUBLIC_TABLES=true PUBLIC_ABSENCE_LIMIT=30s PUBLIC_IDLE_CLOSE=30s go run ./cmd/server   # mesas públicas ligadas, com tempos curtos
+go run ./web/e2e/fakegoogle                           # Google simulado em 127.0.0.1:8091; as variáveis para subir com contas estão em specs/006-accounts-wallet/quickstart.md
 DEAL_GRACE=0s FOLD_PAUSE=1s SHOWDOWN_PAUSE=1s RUNOUT_STREET_PAUSE=0s go run ./cmd/server   # mãos rápidas; corta as animações do final
 go test -short ./internal/poker                       # rápido: conservação com 5 mil mãos
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...   # lint, como o CI
@@ -160,21 +161,21 @@ docker build -t pokerbagres .                         # imagem de produção (fr
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
 
 <!-- SDD:AUTO-GERADO:INICIO -->
-<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/005-public-tables/plan.md. -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/006-accounts-wallet/plan.md. -->
 <!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
 
-## Stack ativa (feature: feat/public-tables)
+## Stack ativa (feature: feat/accounts-wallet)
 
 
 
 **Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
-**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1. Nenhuma nova
-**Armazenamento**: PostgreSQL 18.7, com a migration `00003_add_public_tables.sql`; limites e lista em memória, refeitos ao subir
-**Testes**: `go test -race ./...` (`testing/synctest` para ausência e fechamento); Vitest 5.1.2; Playwright 1.66.1 com duas pessoas
+**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1. Novas: coreos/go-oidc v3.22.0, golang.org/x/oauth2 v0.38.0
+**Armazenamento**: PostgreSQL 18.7, com a migration `00004_add_accounts_wallet.sql`; livro da carteira só com `INSERT`
+**Testes**: `go test -race ./...` (`testing/synctest` para prazos; Postgres para o livro, com falhas injetadas); Vitest 5.1.2; Playwright 1.66.1 com duas contas e Google simulado
 **Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador
 **Tipo de projeto**: web (backend Go + SPA embutida no mesmo binário)
-**Metas de performance**: a lista mostra mudanças em até 5 s, sem consultar o banco
-**Restrições**: `PUBLIC_TABLES` desligada por padrão em todos os ambientes até a resposta do advogado; `internal/poker` e `internal/bot` intocados; mesa privada sem mudança; um processo só; textos em pt-BR
-**Escala/escopo**: 1 migration, 1 rota nova, 1 mensagem nova, 7 valores de configuração, 4 telas alteradas
+**Metas de performance**: N/A
+**Restrições**: `ACCOUNTS` desligada por padrão em todos os ambientes até a resposta do advogado; `internal/poker` e `internal/bot` intocados; mesa comum sem mudança; um processo só; e-mail e identificador do Google fora de logs e de mensagens; textos em pt-BR
+**Escala/escopo**: 1 migration, 9 rotas novas, 0 mensagens novas, 13 valores de configuração, 5 telas alteradas ou novas do design e 2 sem design
 
 <!-- SDD:AUTO-GERADO:FIM -->

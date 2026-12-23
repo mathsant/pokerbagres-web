@@ -172,3 +172,90 @@ func TestMigrationPublicTables(t *testing.T) {
 		}
 	}
 }
+
+func TestMigrationAccountsWallet(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	ctx := context.Background()
+	db := stdlib.OpenDBFromPool(pool)
+	defer func() { _ = db.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(sql string) error {
+		_, err := pool.Exec(ctx, sql)
+		return err
+	}
+	must := func(sql string) {
+		t.Helper()
+		if err := exec(sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	refused := func(name, sql string) {
+		t.Helper()
+		if exec(sql) == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	insertTable := func(code, chips string) string {
+		return `INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status` + chips
+	}
+
+	// A table from before 00004 plays with table chips.
+	if _, err := p.DownTo(ctx, 3); err != nil {
+		t.Fatalf("down to 3: %v", err)
+	}
+	must(insertTable("ABCDEFGH", `) VALUES ('ABCDEFGH', 'old', 10, 20, 6, 'g', 'open')`))
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	var chips string
+	if err := pool.QueryRow(ctx, "SELECT chip_kind FROM tables").Scan(&chips); err != nil || chips != "table" {
+		t.Fatalf("old table: chip_kind %q, %v", chips, err)
+	}
+	refused("unknown chip kind", insertTable("", `, chip_kind) VALUES ('BCDEFGHJ', 'x', 10, 20, 6, 'g', 'open', 'gold')`))
+	must(insertTable("", `, chip_kind) VALUES ('BCDEFGHJ', 'x', 10, 20, 6, 'g', 'open', 'wallet'), ('CDEFGHJK', 'y', 10, 20, 6, 'g', 'open', 'wallet')`))
+
+	// Accounts: all the personal data, or none once deleted.
+	must(`INSERT INTO accounts (google_subject, email, nickname, nickname_key) VALUES ('s1', 'a@x', 'Ana', 'ana')`)
+	refused("open account with no email", `INSERT INTO accounts (google_subject, nickname, nickname_key) VALUES ('s2', 'Bia', 'bia')`)
+	refused("deleted account with data", `UPDATE accounts SET deleted_at = now()`)
+	refused("same google subject", `INSERT INTO accounts (google_subject, email, nickname, nickname_key) VALUES ('s1', 'b@x', 'Bia', 'bia')`)
+	refused("same nickname", `INSERT INTO accounts (google_subject, email, nickname, nickname_key) VALUES ('s2', 'b@x', 'ANA', 'ana')`)
+	var acct string
+	if err := pool.QueryRow(ctx, "SELECT id::text FROM accounts").Scan(&acct); err != nil {
+		t.Fatal(err)
+	}
+
+	// The ledger only grows and never goes below zero.
+	entry := func(seq, kind, amount, balance, key string) string {
+		return `INSERT INTO wallet_entries (account_id, seq, kind, amount, balance_after, idempotency_key, created_at)
+			VALUES (` + acct + `, ` + seq + `, '` + kind + `', ` + amount + `, ` + balance + `, '` + key + `', now())`
+	}
+	must(entry("1", "welcome", "100", "100", "k1"))
+	refused("same key", entry("2", "refill", "100", "200", "k1"))
+	refused("negative balance", entry("2", "refill", "100", "-1", "k2"))
+	refused("negative refill", entry("2", "refill", "-100", "0", "k2"))
+	refused("update of an entry", `UPDATE wallet_entries SET amount = 5`)
+	refused("delete of an entry", `DELETE FROM wallet_entries`)
+
+	// One seat per account.
+	seat := func(code string) string {
+		return `INSERT INTO table_players (table_id, guest_id, account_id, nickname, nickname_key, seat, stack, status)
+			SELECT id, 'acct:1', ` + acct + `, 'Ana', 'ana', 0, 100, 'active' FROM tables WHERE code = '` + code + `'`
+	}
+	must(seat("BCDEFGHJ"))
+	refused("second seat of an account", seat("CDEFGHJK"))
+	must(`UPDATE table_players SET seat = NULL`)
+	must(seat("CDEFGHJK"))
+
+	if _, err := p.DownTo(ctx, 3); err != nil {
+		t.Fatalf("down to 3 again: %v", err)
+	}
+	var open int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM tables WHERE status = 'open'").Scan(&open); err != nil || open != 1 {
+		t.Fatalf("open tables after down = %d, %v; want only the old one", open, err)
+	}
+	refused("accounts after down", `SELECT 1 FROM accounts`)
+}

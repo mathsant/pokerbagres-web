@@ -34,6 +34,7 @@ type ScoreRow struct {
 	Net      int64
 	Seated   bool
 	IsBot    bool
+	Deleted  bool // the account was deleted; Nickname is ""
 }
 
 // buildScoreboard computes net = stack + Σcash_out − Σbuy_in per player,
@@ -45,6 +46,9 @@ func buildScoreboard(players []*Player, ledger []LedgerEntry) []ScoreRow {
 	byGuest := make(map[account.GuestID]*ScoreRow, len(players))
 	for i, p := range players {
 		all[i] = ScoreRow{Nickname: p.Nickname, Seated: p.Seat >= 0, IsBot: p.isBot()}
+		if p.anonymized {
+			all[i].Nickname, all[i].Deleted = "", true
+		}
 		if p.Seat >= 0 {
 			all[i].Stack = p.Stack
 			all[i].Net = p.Stack

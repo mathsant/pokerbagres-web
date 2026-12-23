@@ -18,6 +18,7 @@ import (
 
 // Close codes of contracts/ws-protocol.md.
 const (
+	closeSignedOut websocket.StatusCode = 4401
 	closeNotSeated websocket.StatusCode = 4403
 	closeNotFound  websocket.StatusCode = 4404
 	closeClosed    websocket.StatusCode = 4410
@@ -33,6 +34,11 @@ const (
 // tableSocket serves /ws/tables/{code}. The upgrade happens first so that
 // refusals can use the close codes of the contract.
 func (s *server) tableSocket(w http.ResponseWriter, r *http.Request) {
+	// A session that ends from here on takes this socket with it, even if it
+	// ends while the socket is still being opened.
+	sock := &socket{}
+	defer s.sockets.add(r, sock)()
+	a, _, accountErr := s.signedIn(w, r)
 	// Default options: coder/websocket refuses an Origin from another site (R5).
 	c, err := websocket.Accept(w, r, nil)
 	if err != nil {
@@ -40,20 +46,33 @@ func (s *server) tableSocket(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = c.CloseNow() }()
 	c.SetReadLimit(readLimit)
+	if accountErr != nil {
+		s.Log.Error("table socket", "error", accountErr)
+		_ = c.Close(websocket.StatusInternalError, "")
+		return
+	}
 
 	code, err := table.ParseCode(chi.URLParam(r, "code"))
 	if err != nil {
 		_ = c.Close(closeNotFound, "table_not_found")
 		return
 	}
-	g, ok := account.FromRequest(r, s.CookieSecret)
-	if !ok {
-		_ = c.Close(closeNotSeated, "not_seated")
-		return
-	}
 	tbl, err := s.Registry.Get(r.Context(), code)
 	if err != nil {
 		_ = c.Close(refusalCode(err), "")
+		return
+	}
+	guest, _ := account.FromRequest(r, s.CookieSecret)
+	g := tbl.WhoIs(table.Visitor{Guest: guest, Account: a.ID})
+	switch {
+	case g == "" && tbl.Wallet():
+		_ = c.Close(closeSignedOut, "signed_out")
+		return
+	case g == "":
+		_ = c.Close(closeNotSeated, "not_seated")
+		return
+	case tbl.Wallet() && !sock.open(c):
+		_ = c.Close(closeSignedOut, "signed_out")
 		return
 	}
 	out, disconnect, err := tbl.Connect(r.Context(), g)
@@ -123,7 +142,7 @@ func command(m ClientMessage) (table.Command, bool) {
 	case "sit_back":
 		return table.SitBack{ActionSeq: m.ActionSeq}, true
 	case "rebuy":
-		return table.Rebuy{ActionSeq: m.ActionSeq}, true
+		return table.Rebuy{ActionSeq: m.ActionSeq, Amount: m.Amount}, true
 	case "leave":
 		return table.Leave{ActionSeq: m.ActionSeq}, true
 	case "remove_player":

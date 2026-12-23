@@ -7,6 +7,8 @@ interface RemoveProps {
   nickname: string
   /** Whether this browser hides the reactions of the player. */
   muted: boolean
+  /** At a wallet table the hand goes on to its end (spec 006, RF-035). */
+  wallet?: boolean
   onToggleMuted: () => void
   onRemove: () => void
   onClose: () => void
@@ -14,12 +16,15 @@ interface RemoveProps {
 
 /** Host only: take a player off the table (RF-032). */
 export function RemovePlayerDialog(props: RemoveProps) {
-  const { nickname, muted, onToggleMuted, onRemove, onClose } = props
+  const { nickname, muted, wallet, onToggleMuted, onRemove, onClose } = props
   return (
     <Dialog title={nickname} onClose={onClose}>
       <p className={styles.text}>
-        Tirar da mesa? Se estiver numa mão, desiste na vez e sai ao fim dela. Não poderá sentar de
-        novo nesta mesa.
+        Tirar da mesa?{' '}
+        {wallet
+          ? 'Se estiver numa mão, joga até o fim dela, e a pilha volta para a carteira.'
+          : 'Se estiver numa mão, desiste na vez e sai ao fim dela.'}{' '}
+        Não poderá sentar de novo nesta mesa.
       </p>
       <div className={styles.buttons}>
         <Button
@@ -41,16 +46,19 @@ export function RemovePlayerDialog(props: RemoveProps) {
 }
 
 interface CloseProps {
+  wallet?: boolean
   onCloseTable: () => void
   onClose: () => void
 }
 
 /** Host only: close the table, with confirmation (RF-033). */
-export function CloseTableDialog({ onCloseTable, onClose }: CloseProps) {
+export function CloseTableDialog({ wallet, onCloseTable, onClose }: CloseProps) {
   return (
     <Dialog title="Fechar mesa?" onClose={onClose}>
       <p className={styles.text}>
-        A mão em andamento é anulada, todos veem o placar final e o convite deixa de funcionar.
+        {wallet
+          ? 'A mão em andamento vai até o fim. Depois a mesa fecha, e cada pilha volta para a carteira.'
+          : 'A mão em andamento é anulada, todos veem o placar final e o convite deixa de funcionar.'}
       </p>
       <div className={styles.buttons}>
         <Button

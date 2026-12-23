@@ -85,7 +85,15 @@ export function OpenTables() {
 function Row({ table: t }: { table: OpenTable }) {
   return (
     <li className={styles.row}>
-      <h3 className={styles.name}>{t.name}</h3>
+      <h3 className={styles.name}>
+        {t.name}
+        {t.chipKind === 'wallet' && (
+          <>
+            {' '}
+            <span className={styles.tag}>Só contas</span>
+          </>
+        )}
+      </h3>
       <span className={styles.blinds}>
         Blinds {formatChips(t.smallBlind)}/{formatChips(t.bigBlind)}
       </span>

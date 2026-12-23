@@ -1,7 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
-import type { BotLevel, Visibility } from '../../generated/messages'
-import { useConfig, useCreateTable } from '../../shared/api/queries'
+import type { BotLevel } from '../../generated/messages'
+import { useConfig, useCreateTable, useMe } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
+import { GoogleButton } from '../../shared/components/GoogleButton'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
 import { avatarColor } from '../../shared/components/avatar'
 import { Panel } from '../../shared/components/Panel'
@@ -10,6 +11,7 @@ import { TopBar } from '../../shared/components/TopBar'
 import { LoadingPage } from '../../shared/components/LoadingPage'
 import { copyText } from '../../shared/clipboard'
 import { formatChips } from '../../shared/format'
+import { LoginNotice } from '../account/LoginNotice'
 import { levelText } from '../table/labels'
 import { errorText } from './errors'
 import layout from './lobby.module.css'
@@ -17,20 +19,25 @@ import styles from './CreateTablePage.module.css'
 
 const MAX_NAME = 24
 
-const VISIBILITIES: readonly { value: Visibility; label: string }[] = [
-  { value: 'private', label: 'Só com o link' },
-  { value: 'public', label: 'Qualquer pessoa' },
-]
+type Access = 'link' | 'anyone' | 'accounts'
+
+const ACCESS_LABELS: Record<Access, string> = {
+  link: 'Só com o link',
+  anyone: 'Qualquer pessoa',
+  accounts: 'Só contas',
+}
 
 /**
  * Create a table (design/screens/create-table.md): name, who can join, blinds,
- * seats and bots. "Só contas" comes in a later delivery.
+ * seats and bots. "Só contas" plays with the chips of the wallet, without bots.
  */
 export function CreateTablePage() {
   const config = useConfig()
+  const me = useMe()
   const create = useCreateTable()
   const [name, setName] = useState('')
-  const [visibility, setVisibility] = useState<Visibility>('private')
+  const [access, setAccess] = useState<Access>('link')
+  const [listed, setListed] = useState(false)
   const [blind, setBlind] = useState(1)
   const [seats, setSeats] = useState<number>()
   const [bots, setBots] = useState(0)
@@ -49,11 +56,20 @@ export function CreateTablePage() {
     )
   }
 
-  const { blindOptions, minSeats, maxSeats, startingStackBB, botLevels, publicTables } = config.data
+  const { blindOptions, minSeats, maxSeats, startingStackBB, botLevels, publicTables, accounts } =
+    config.data
   const chosen = blindOptions[Math.min(blind, blindOptions.length - 1)]
   const seatCount = seats ?? maxSeats
+  const wallet = access === 'accounts'
   // At least one seat stays for a person (RF-001).
-  const botCount = Math.min(bots, seatCount - 1)
+  const botCount = wallet ? 0 : Math.min(bots, seatCount - 1)
+  const accesses: Access[] = [
+    'link',
+    ...(publicTables ? (['anyone'] as const) : []),
+    ...(accounts ? (['accounts'] as const) : []),
+  ]
+  const isPublic = access === 'anyone' || (wallet && publicTables && listed)
+  const mustSignIn = wallet && me.data?.account === null
   const created = create.data
 
   // Changing any option goes back to the draft.
@@ -65,13 +81,14 @@ export function CreateTablePage() {
 
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!chosen) return
+    if (!chosen || mustSignIn) return
     create.mutate({
       name: name.trim(),
       smallBlind: chosen.small,
       bigBlind: chosen.big,
       seats: seatCount,
-      ...(visibility === 'public' ? { visibility } : {}),
+      ...(isPublic ? { visibility: 'public' as const } : {}),
+      ...(wallet ? { chipKind: 'wallet' as const } : {}),
       ...(botCount > 0 ? { bots: botCount, botLevel } : {}),
     })
   }
@@ -93,6 +110,7 @@ export function CreateTablePage() {
     <div className="page-root">
       <TopBar />
       <main className={layout.main}>
+        <LoginNotice />
         <form className={layout.columns} onSubmit={submit} noValidate>
           <div className={layout.stack}>
             <h1 className={layout.h1}>Criar mesa</h1>
@@ -107,30 +125,35 @@ export function CreateTablePage() {
                 })
               }}
             />
-            {publicTables ? (
+            {accesses.length > 1 ? (
               <fieldset className={styles.group}>
                 <legend className={styles.legend}>Quem pode entrar</legend>
                 <div className={styles.segments}>
-                  {VISIBILITIES.map((v) => (
+                  {accesses.map((a) => (
                     <button
-                      key={v.value}
+                      key={a}
                       type="button"
                       className={styles.segment}
-                      aria-pressed={v.value === visibility}
+                      aria-pressed={a === access}
                       onClick={() => {
                         edit(() => {
-                          setVisibility(v.value)
+                          setAccess(a)
                         })
                       }}
                     >
-                      {v.label}
+                      {ACCESS_LABELS[a]}
                     </button>
                   ))}
                 </div>
-                {visibility === 'public' && (
+                {access === 'anyone' && (
                   <p className={layout.note}>
                     A mesa aparece no Início quando alguém senta. Você cuida dos bots, mas não pode
                     remover pessoas nem fechar a mesa.
+                  </p>
+                )}
+                {wallet && (
+                  <p className={layout.note}>
+                    Mesas só para contas usam as fichas da carteira e não aceitam bots.
                   </p>
                 )}
               </fieldset>
@@ -139,6 +162,34 @@ export function CreateTablePage() {
                 <span className={styles.legend}>Quem pode entrar</span>
                 <p>Só com o link</p>
               </div>
+            )}
+            {wallet && publicTables && (
+              <fieldset className={styles.group}>
+                <legend className={styles.legend}>Como as contas chegam até ela</legend>
+                <div className={styles.segments}>
+                  {[false, true].map((l) => (
+                    <button
+                      key={String(l)}
+                      type="button"
+                      className={styles.segment}
+                      aria-pressed={l === listed}
+                      onClick={() => {
+                        edit(() => {
+                          setListed(l)
+                        })
+                      }}
+                    >
+                      {l ? 'Em Mesas abertas' : 'Pelo link'}
+                    </button>
+                  ))}
+                </div>
+                {listed && (
+                  <p className={layout.note}>
+                    A mesa aparece no Início quando alguém senta. Você não pode remover pessoas nem
+                    fechar a mesa.
+                  </p>
+                )}
+              </fieldset>
             )}
             <fieldset className={styles.group}>
               <legend className={styles.legend}>Blinds</legend>
@@ -161,7 +212,9 @@ export function CreateTablePage() {
               </div>
               {chosen && (
                 <p className={layout.note}>
-                  Cada um começa com {formatChips(chosen.big * startingStackBB)} fichas.
+                  {wallet
+                    ? 'Cada um escolhe quanto levar da carteira.'
+                    : `Cada um começa com ${formatChips(chosen.big * startingStackBB)} fichas.`}
                 </p>
               )}
             </fieldset>
@@ -188,42 +241,44 @@ export function CreateTablePage() {
                 </output>
               </div>
             </div>
-            <div className={styles.group}>
-              <span id="bots" className={styles.legend}>
-                Bots para completar
-              </span>
-              <div className={styles.stepper}>
-                <Button
-                  size="square"
-                  variant="secondary"
-                  aria-label="Menos um bot"
-                  disabled={botCount === 0}
-                  onClick={() => {
-                    edit(() => {
-                      setBots(botCount - 1)
-                    })
-                  }}
-                >
-                  −
-                </Button>
-                <output role="status" aria-labelledby="bots" className={styles.seatCount}>
-                  {botCount}
-                </output>
-                <Button
-                  size="square"
-                  variant="secondary"
-                  aria-label="Mais um bot"
-                  disabled={botCount >= seatCount - 1}
-                  onClick={() => {
-                    edit(() => {
-                      setBots(botCount + 1)
-                    })
-                  }}
-                >
-                  +
-                </Button>
+            {!wallet && (
+              <div className={styles.group}>
+                <span id="bots" className={styles.legend}>
+                  Bots para completar
+                </span>
+                <div className={styles.stepper}>
+                  <Button
+                    size="square"
+                    variant="secondary"
+                    aria-label="Menos um bot"
+                    disabled={botCount === 0}
+                    onClick={() => {
+                      edit(() => {
+                        setBots(botCount - 1)
+                      })
+                    }}
+                  >
+                    −
+                  </Button>
+                  <output role="status" aria-labelledby="bots" className={styles.seatCount}>
+                    {botCount}
+                  </output>
+                  <Button
+                    size="square"
+                    variant="secondary"
+                    aria-label="Mais um bot"
+                    disabled={botCount >= seatCount - 1}
+                    onClick={() => {
+                      edit(() => {
+                        setBots(botCount + 1)
+                      })
+                    }}
+                  >
+                    +
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
             {botCount > 0 && (
               <fieldset className={styles.group}>
                 <legend className={styles.legend}>Nível dos bots</legend>
@@ -282,9 +337,18 @@ export function CreateTablePage() {
                     {errorText(create.error)}
                   </p>
                 )}
-                <Button type="submit" size="xl" fullWidth disabled={create.isPending}>
-                  Criar mesa
-                </Button>
+                {mustSignIn ? (
+                  <>
+                    <p>Para criar uma mesa só para contas, entre com a sua.</p>
+                    <GoogleButton size="xl" variant="primary" fullWidth>
+                      Entrar com Google
+                    </GoogleButton>
+                  </>
+                ) : (
+                  <Button type="submit" size="xl" fullWidth disabled={create.isPending}>
+                    Criar mesa
+                  </Button>
+                )}
               </>
             )}
           </div>

@@ -11,6 +11,8 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean
   /** Renders a link that looks like the button. */
   to?: string
+  /** Like `to`, for an address outside the pages of the app. */
+  href?: string
   children: ReactNode
 }
 
@@ -20,6 +22,7 @@ export function Button({
   size = 'lg',
   fullWidth = false,
   to,
+  href,
   className,
   children,
   type = 'button',
@@ -33,6 +36,13 @@ export function Button({
       <Link to={to} className={cls}>
         {children}
       </Link>
+    )
+  }
+  if (href !== undefined) {
+    return (
+      <a href={href} className={cls}>
+        {children}
+      </a>
     )
   }
   return (

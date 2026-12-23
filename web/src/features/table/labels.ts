@@ -74,6 +74,10 @@ const REASONS: Record<RejectReason, string> = {
   reaction_limit: 'Espere um pouco para reagir de novo.',
   not_allowed_in_public: 'Isso não existe em mesa pública.',
   not_allowed_now: 'Não dá para fazer isso agora.',
+  bots_not_allowed: 'Mesa só para contas não aceita bots.',
+  invalid_buy_in: 'Esse valor não vale nesta mesa.',
+  insufficient_funds: 'Seu saldo não chega a esse valor.',
+  try_again: 'A mesa está salvando. Tente de novo em alguns segundos.',
 }
 
 export function rejectText(reason: RejectReason): string {

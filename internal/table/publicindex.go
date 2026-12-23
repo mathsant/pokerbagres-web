@@ -20,11 +20,11 @@ var (
 )
 
 // SeatedElsewhereError refuses a seat to someone who already has one, or
-// waits for one, at another public table.
+// waits for one, at another public table, or another wallet table.
 type SeatedElsewhereError struct{ Code, Name string }
 
 func (e SeatedElsewhereError) Error() string {
-	return fmt.Sprintf("table: already at public table %s", e.Code)
+	return fmt.Sprintf("table: already at table %s", e.Code)
 }
 
 // Listing is one row of the list of open public tables. It carries no
@@ -37,6 +37,7 @@ type Listing struct {
 	SeatCount  int
 	People     int // seated, connected or not
 	Bots       int
+	Wallet     bool // played with wallet chips, by accounts only
 	CanSit     bool // a seat is free, or a bot can give one up
 
 	id int64 // newer tables have higher ids
@@ -49,7 +50,7 @@ type publicIndex struct {
 	mu        sync.Mutex
 	byCreator map[account.GuestID]int
 	byAddress map[string]int
-	seatOf    map[account.GuestID]SeatedElsewhereError
+	seatOf    map[account.GuestID]seatClaim
 	listings  map[string]Listing
 }
 
@@ -57,7 +58,7 @@ func newPublicIndex() *publicIndex {
 	return &publicIndex{
 		byCreator: map[account.GuestID]int{},
 		byAddress: map[string]int{},
-		seatOf:    map[account.GuestID]SeatedElsewhereError{},
+		seatOf:    map[account.GuestID]seatClaim{},
 		listings:  map[string]Listing{},
 	}
 }
@@ -103,14 +104,32 @@ func (x *publicIndex) count(creator account.GuestID, address string, n int) {
 	}
 }
 
-// claimSeat makes the table code the only public one of g.
-func (x *publicIndex) claimSeat(g account.GuestID, code, name string) error {
+// seatClaim is the table where someone sits, or waits.
+type seatClaim struct {
+	SeatedElsewhereError
+	public bool
+}
+
+// claimSeat makes the table code the only one of g, among public tables for a
+// guest and among wallet tables for an account.
+func (x *publicIndex) claimSeat(g account.GuestID, code, name string, public bool) error {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	if at, ok := x.seatOf[g]; ok && at.Code != code {
-		return at
+		return at.SeatedElsewhereError
 	}
-	x.seatOf[g] = SeatedElsewhereError{Code: code, Name: name}
+	x.seatOf[g] = seatClaim{SeatedElsewhereError{Code: code, Name: name}, public}
+	return nil
+}
+
+// publicSeat returns SeatedElsewhereError when g is at a public table other
+// than code.
+func (x *publicIndex) publicSeat(g account.GuestID, code string) error {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if at, ok := x.seatOf[g]; ok && at.public && at.Code != code {
+		return at.SeatedElsewhereError
+	}
 	return nil
 }
 

@@ -27,3 +27,13 @@ func NormalizeNickname(s string) (nickname, key string, err error) {
 	}
 	return nickname, strings.ToLower(stripped), nil
 }
+
+// AccountNickname checks the nickname of an account. It shows at any table,
+// so the blocked terms always count.
+func (r Rules) AccountNickname(s string) (nick, key string, err error) {
+	nick, key, err = NormalizeNickname(s)
+	if err == nil && NewBlockedTerms(r.BlockedTerms).Match(nick) {
+		err = ErrBlockedNickname
+	}
+	return nick, key, err
+}

@@ -73,6 +73,8 @@ specs/002-private-table: só a abertura, com "Criar mesa" e "Recebeu um convite?
 
 specs/005-public-tables: "Mesas abertas" com o filtro "Só com lugar vago". Diverge do design: a linha separa pessoas de bots, e "Cheia" só aparece quando ninguém consegue sentar, nem no lugar de um bot. Os estados vazio, carregando e erro vêm da spec.
 
+specs/006-accounts-wallet: saldo na TopBar e entrada com Google. Em "Mesas abertas", a mesa "Só contas" é identificada como tal.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

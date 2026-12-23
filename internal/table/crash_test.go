@@ -8,6 +8,7 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 // TestCrashAnnulsHand plays three hands on Postgres, starts a fourth and plays
@@ -203,5 +204,62 @@ func TestCrashWithBotChanges(t *testing.T) {
 	}
 	if outs != 1 {
 		t.Fatalf("removed bot cash-outs stored = %d", outs)
+	}
+}
+
+// TestCrashWalletTable kills a wallet table in the middle of a hand: nobody
+// wins or loses chips, and leaving gives back the stack of the start of the
+// hand (spec 006).
+func TestCrashWalletTable(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	store := NewPgStore(pool)
+	ctx := t.Context()
+	ana, bia := newTestAccount(t, pool, "Ana", 15000), newTestAccount(t, pool, "Bia", 15000)
+	reg := NewRegistry(store, walletRules(), CryptoShuffle, discardLog)
+	tbl := mustCreate(t, reg, AccountPlayer(ana), CreateConfig{Name: "Queda", SmallBlind: 25, BigBlind: 50, Seats: 2, Wallet: true})
+	for id, nick := range map[wallet.AccountID]string{ana: "Ana", bia: "Bia"} {
+		if _, err := tbl.SitWithWallet(ctx, id, nick, 5000); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tbl.exec(ctx, func() error {
+		l, _ := tbl.hand.Legal()
+		return tbl.do(tbl.seats[l.Seat].Guest, PlayerAction{ActionSeq: tbl.stateSeq, Action: poker.Action{Type: poker.AllIn}})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	tbl.Kill()
+
+	reg2 := NewRegistry(store, walletRules(), CryptoShuffle, discardLog)
+	defer reg2.Shutdown(context.Background())
+	if err := reg2.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []wallet.AccountID{ana, bia} {
+		if b, n := balanceOf(t, pool, id); b != 10000 || n != 2 {
+			t.Fatalf("balance %d in %d entries after the crash", b, n)
+		}
+	}
+	tbl2, err := reg2.Get(ctx, tbl.code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tbl2.Kill() // before the new hand takes blinds
+	s, err := store.LoadTable(ctx, tbl.code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range s.Players {
+		if p.Stack != 5000 || p.Seat < 0 {
+			t.Fatalf("player after the crash = %+v", p)
+		}
+	}
+	if err := reg2.closeStored(ctx, s, "test"); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []wallet.AccountID{ana, bia} {
+		if b, n := balanceOf(t, pool, id); b != 15000 || n != 3 {
+			t.Fatalf("balance %d in %d entries after leaving", b, n)
+		}
 	}
 }

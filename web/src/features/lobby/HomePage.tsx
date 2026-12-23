@@ -7,6 +7,7 @@ import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor } from '../../shared/components/avatar'
 import { codeFromInvite } from '../../shared/format'
+import { LoginNotice } from '../account/LoginNotice'
 import { OpenTables } from './components/OpenTables'
 import layout from './lobby.module.css'
 import styles from './HomePage.module.css'
@@ -42,6 +43,7 @@ export function HomePage() {
     <div className="page-root">
       <TopBar />
       <main className={layout.main}>
+        <LoginNotice />
         <div className={layout.columns}>
           <div className={layout.stack}>
             <h1 className={layout.h1}>Poker com os amigos, sem valer dinheiro</h1>

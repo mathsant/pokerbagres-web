@@ -1,8 +1,11 @@
-import { createBrowserRouter, useParams } from 'react-router'
+import { createBrowserRouter, useParams, type RouteObject } from 'react-router'
 import { HomePage } from '../features/lobby/HomePage'
 import { CreateTablePage } from '../features/lobby/CreateTablePage'
 import { JoinTablePage } from '../features/lobby/JoinTablePage'
+import { PrivacyPage } from '../features/account/PrivacyPage'
+import { SignupPage } from '../features/account/SignupPage'
 import { TablePage } from '../features/table/TablePage'
+import { WalletPage } from '../features/wallet/WalletPage'
 import { useTableSummary } from '../shared/api/queries'
 import { codeFromInvite } from '../shared/format'
 import { LoadingPage } from '../shared/components/LoadingPage'
@@ -18,9 +21,15 @@ export function TableRoute() {
   return <JoinTablePage code={code} />
 }
 
-export const router = createBrowserRouter([
+/** The pages of the app. */
+export const routes: RouteObject[] = [
   { path: '/', element: <HomePage /> },
   { path: '/new', element: <CreateTablePage /> },
   { path: '/m/:code', element: <TableRoute /> },
+  { path: '/wallet', element: <WalletPage /> },
+  { path: '/signup', element: <SignupPage /> },
+  { path: '/privacy', element: <PrivacyPage /> },
   { path: '*', element: <HomePage /> },
-])
+]
+
+export const router = createBrowserRouter(routes)

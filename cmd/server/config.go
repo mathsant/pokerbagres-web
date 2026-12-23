@@ -3,11 +3,14 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 // config is everything the server reads from the environment (R12).
@@ -20,6 +23,11 @@ type config struct {
 	// the client address; empty uses the address of the connection.
 	ClientIPHeader string
 	Rules          table.Rules
+
+	// Accounts; used only when Rules.Accounts is on.
+	Wallet          wallet.Config
+	SessionDuration time.Duration
+	Google          account.GoogleConfig
 }
 
 const minSecretLen = 32
@@ -34,6 +42,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 		SecureCookie:   getenv("COOKIE_SECURE") == "true",
 		ClientIPHeader: getenv("CLIENT_IP_HEADER"),
 		Rules:          table.DefaultRules(),
+
+		Wallet:          wallet.DefaultConfig(),
+		SessionDuration: 30 * 24 * time.Hour,
+		Google: account.GoogleConfig{
+			ClientID: getenv("GOOGLE_CLIENT_ID"), ClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
+			RedirectURL: getenv("GOOGLE_REDIRECT_URL"), Issuer: getenv("OIDC_ISSUER"),
+		},
 	}
 	if cfg.Addr == "" {
 		cfg.Addr = ":8080"
@@ -62,6 +77,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"BOT_THINK_MAX", &r.BotThinkMax},
 		{"PUBLIC_ABSENCE_LIMIT", &r.PublicAbsenceLimit},
 		{"PUBLIC_IDLE_CLOSE", &r.PublicIdleClose},
+		{"WALLET_RETURN_WINDOW", &r.WalletReturnWindow},
+		{"WALLET_ABSENCE_LIMIT", &r.WalletAbsenceLimit},
+		{"REFILL_INTERVAL", &cfg.Wallet.RefillInterval},
+		{"SESSION_DURATION", &cfg.SessionDuration},
 	}
 	for _, d := range durations {
 		if v := getenv(d.key); v != "" {
@@ -95,7 +114,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 		key string
 		dst *int64
 	}{
-		{"STARTING_STACK_BB", &r.StartingStackBB}, {"BOT_STACK_BB", &r.BotStackBB},
+		{"STARTING_STACK_BB", &r.StartingStackBB},
+		{"BOT_STACK_BB", &r.BotStackBB},
+		{"WALLET_BUY_IN_MIN_BB", &r.WalletBuyInMinBB},
+		{"WALLET_BUY_IN_MAX_BB", &r.WalletBuyInMaxBB},
+		{"WELCOME_CHIPS", &cfg.Wallet.Welcome},
+		{"REFILL_CHIPS", &cfg.Wallet.Refill},
 	}
 	for _, i := range int64s {
 		if v := getenv(i.key); v != "" {
@@ -106,12 +130,14 @@ func loadConfig(getenv func(string) string) (config, error) {
 			*i.dst = n
 		}
 	}
-	switch v := getenv("PUBLIC_TABLES"); v {
-	case "", "false":
-	case "true":
-		r.PublicTables = true
-	default:
-		return config{}, fmt.Errorf("config: PUBLIC_TABLES=%q must be true or false", v)
+	for key, dst := range map[string]*bool{"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts} {
+		switch v := getenv(key); v {
+		case "", "false":
+		case "true":
+			*dst = true
+		default:
+			return config{}, fmt.Errorf("config: %s=%q must be true or false", key, v)
+		}
 	}
 	if v := getenv("BOT_NAMES"); v != "" {
 		r.BotNames = splitList(v)
@@ -129,7 +155,41 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if err := r.Validate(); err != nil {
 		return config{}, fmt.Errorf("config: %w", err)
 	}
+	if err := cfg.Wallet.Validate(); err != nil {
+		return config{}, fmt.Errorf("config: %w", err)
+	}
+	if cfg.SessionDuration <= 0 {
+		return config{}, errors.New("config: SESSION_DURATION must be positive")
+	}
+	if cfg.Google.Issuer == "" {
+		cfg.Google.Issuer = account.GoogleIssuer
+	}
+	if r.Accounts {
+		if err := checkGoogle(cfg.Google); err != nil {
+			return config{}, err
+		}
+	}
 	return cfg, nil
+}
+
+// checkGoogle stops a server with accounts on where nobody could sign in, or
+// where a fake Google could be reached over the network.
+func checkGoogle(g account.GoogleConfig) error {
+	if g.ClientID == "" {
+		return errors.New("config: GOOGLE_CLIENT_ID is required when ACCOUNTS=true")
+	}
+	if g.ClientSecret == "" {
+		return errors.New("config: GOOGLE_CLIENT_SECRET is required when ACCOUNTS=true")
+	}
+	const callback = "/api/auth/google/callback"
+	if u, err := url.Parse(g.RedirectURL); err != nil || u.Host == "" || u.Path != callback {
+		return fmt.Errorf("config: GOOGLE_REDIRECT_URL must be the address of the site followed by %s", callback)
+	}
+	u, err := url.Parse(g.Issuer)
+	if err != nil || u.Host == "" || u.Scheme != "https" && (u.Scheme != "http" || u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
+		return errors.New("config: OIDC_ISSUER must use https, except on localhost")
+	}
+	return nil
 }
 
 // splitList reads "a, b,c".

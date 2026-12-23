@@ -16,8 +16,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mathsant/pokerbagres-web/db/migrations"
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/transport"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 	"github.com/mathsant/pokerbagres-web/web"
 )
 
@@ -54,13 +56,20 @@ func run(log *slog.Logger) error {
 	if static == nil {
 		log.Warn("front not built: run pnpm --dir web build, or use the Vite dev server")
 	}
+	deps := transport.Deps{
+		Registry: reg, Rules: cfg.Rules, CookieSecret: cfg.CookieSecret, SecureCookie: cfg.SecureCookie,
+		ClientIPHeader: cfg.ClientIPHeader,
+		Log:            log, Ping: pool.Ping, Static: static,
+	}
+	if cfg.Rules.Accounts {
+		deps.Sessions = account.NewSessions(pool, cfg.SessionDuration, time.Now)
+		deps.Accounts = account.NewService(pool, deps.Sessions, cfg.Rules.AccountNickname, cfg.Wallet.Welcome, time.Now)
+		deps.Google = account.NewGoogle(cfg.Google)
+		deps.Wallets = wallet.NewService(pool, cfg.Wallet, time.Now)
+	}
 	srv := &http.Server{
-		Addr: cfg.Addr,
-		Handler: transport.Router(transport.Deps{
-			Registry: reg, Rules: cfg.Rules, CookieSecret: cfg.CookieSecret, SecureCookie: cfg.SecureCookie,
-			ClientIPHeader: cfg.ClientIPHeader,
-			Log:            log, Ping: pool.Ping, Static: static,
-		}),
+		Addr:              cfg.Addr,
+		Handler:           transport.Router(deps),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

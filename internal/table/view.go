@@ -38,6 +38,9 @@ type TableInfo struct {
 	HandSeq    int64
 	DealerSeat int
 	Public     bool // the host cannot remove people nor close the table
+	Wallet     bool // played with wallet chips
+	Closing    bool // closes when the running hand ends
+	Saving     bool // waiting for the database; no hand starts
 }
 
 // YouView is the viewer's own state. HoleCards, BestHand and Legal are set
@@ -108,7 +111,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		Table: TableInfo{
 			Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Phase: t.phase, HandSeq: t.handSeq, DealerSeat: t.dealerSeat,
-			Public: t.public,
+			Public: t.public, Wallet: t.wallet, Closing: t.closing, Saving: t.unsaved,
 		},
 		You:        YouView{Seat: -1, IsHost: g == t.host},
 		Seats:      make([]*SeatView, t.seatCount),
@@ -150,7 +153,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		}
 		sv := &SeatView{
 			Seat: s, PlayerID: t.publicID(p), Nickname: p.Nickname, Stack: p.Stack, Status: p.Status,
-			Connected: p.connections > 0, LeavingAfterHand: p.leaveAfterHand || p.exitAfterHand,
+			Connected: p.connections > 0, LeavingAfterHand: p.leaveAfterHand || p.removeAfterHand || p.exitAfterHand,
 			JoiningNextHand: t.phase == PhasePlaying && !t.dealt[s],
 		}
 		if yielding[p] {
@@ -191,8 +194,9 @@ func (t *Table) buildView(g account.GuestID) TableView {
 }
 
 // publicID names p at this table without revealing the guest id, which is a
-// long random value: the digest cannot be traced back to it.
+// long random value: the digest cannot be traced back to it. Account ids are
+// small numbers, so wallet tables add a secret that lasts until a restart.
 func (t *Table) publicID(p *Player) string {
-	sum := sha256.Sum256([]byte(t.code + "/" + string(p.Guest)))
+	sum := sha256.Sum256([]byte(t.code + "/" + t.idSecret + string(p.Guest)))
 	return hex.EncodeToString(sum[:8])
 }

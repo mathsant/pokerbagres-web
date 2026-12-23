@@ -1,0 +1,15 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field input[type='range'] {
+  width: 100%;
+  min-height: var(--touch-min);
+  accent-color: var(--color-accent);
+}
+
+.note {
+  color: var(--color-text-muted);
+}

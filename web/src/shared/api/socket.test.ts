@@ -88,7 +88,7 @@ describe('TableSocket', () => {
     expect(FakeSocket.all).toHaveLength(4)
   })
 
-  it.each([4403, 4404, 4410])('stops for good on close %i', (code) => {
+  it.each([4401, 4403, 4404, 4410])('stops for good on close %i', (code) => {
     const { statuses } = setup()
     sock(0).open()
     sock(0).onclose?.({ code })

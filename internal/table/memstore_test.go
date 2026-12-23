@@ -15,6 +15,8 @@ type memStore struct {
 	tables map[string]*Snapshot
 	saves  []Snapshot
 	fail   bool
+	lost   bool  // saves go through, but the answer does not arrive
+	refuse error // answer to a save that has a buy-in
 }
 
 func newMemStore() *memStore { return &memStore{tables: map[string]*Snapshot{}} }
@@ -25,6 +27,13 @@ func (m *memStore) setFail(fail bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.fail = fail
+}
+
+// set changes how the store answers.
+func (m *memStore) set(f func(m *memStore)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	f(m)
 }
 
 func (m *memStore) CreateTable(_ context.Context, t NewTable) (int64, error) {
@@ -40,7 +49,7 @@ func (m *memStore) CreateTable(_ context.Context, t NewTable) (int64, error) {
 	m.tables[t.Code] = &Snapshot{Table: TableRecord{
 		ID: m.nextID, Code: t.Code, Name: t.Name, SmallBlind: t.SmallBlind, BigBlind: t.BigBlind,
 		SeatCount: t.SeatCount, Host: t.Host, Status: TableOpen, DealerSeat: -1,
-		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress,
+		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress, Wallet: t.Wallet,
 	}}
 	return m.nextID, nil
 }
@@ -50,6 +59,10 @@ func (m *memStore) SaveBetweenHands(_ context.Context, s Snapshot) error {
 	defer m.mu.Unlock()
 	if m.fail {
 		return errStoreDown
+	}
+	isBuyIn := func(e LedgerEntry) bool { return e.Kind == BuyIn }
+	if m.refuse != nil && slices.ContainsFunc(s.Ledger, isBuyIn) {
+		return m.refuse
 	}
 	m.saves = append(m.saves, cloneSnapshot(s))
 	cur, ok := m.tables[s.Table.Code]
@@ -62,6 +75,9 @@ func (m *memStore) SaveBetweenHands(_ context.Context, s Snapshot) error {
 		if !slices.ContainsFunc(cur.Ledger, func(x LedgerEntry) bool { return x.Seq == e.Seq }) {
 			cur.Ledger = append(cur.Ledger, e)
 		}
+	}
+	if m.lost {
+		return errStoreDown
 	}
 	return nil
 }

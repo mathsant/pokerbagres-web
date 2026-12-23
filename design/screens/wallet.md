@@ -70,7 +70,7 @@ Entrega `feat/accounts-wallet` (item 6 do roadmap).
 
 ## Feature relacionada
 
-—
+specs/006-accounts-wallet: saldo, recarga, movimentos e "Sair da conta". Além do design: fichas em jogo com o caminho para a mesa, mudar o apelido, apagar a conta, aviso de privacidade e os estados carregando, vazio e erro.
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

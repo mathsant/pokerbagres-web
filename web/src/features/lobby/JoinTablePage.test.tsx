@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TableSummary } from '../../generated/messages'
+import { ME } from '../../test/account'
 import { mockFetch, renderPage } from '../../test/render'
 import { JoinTablePage } from './JoinTablePage'
 
@@ -14,6 +15,7 @@ const SUMMARY: TableSummary = {
   occupied: 2,
   startingStack: 5000,
   visibility: 'private',
+  chipKind: 'table',
   hostNickname: 'Matheus',
   players: [
     { seat: 0, nickname: 'Matheus', isBot: false },
@@ -194,5 +196,114 @@ describe('JoinTablePage', () => {
       expect(await screen.findByRole('heading', { name: 'Mesa cheia' })).toBeInTheDocument()
       expect(screen.getByRole('status')).toHaveTextContent('Você ficou ausente e perdeu o lugar')
     })
+  })
+
+  describe('with accounts on', () => {
+    const WALLET: TableSummary = {
+      ...SUMMARY,
+      smallBlind: 50,
+      bigBlind: 100,
+      chipKind: 'wallet',
+      buyIn: { min: 4000, max: 10000, returnForMs: 0 },
+    }
+
+    function draw(
+      summary: TableSummary,
+      me: Reply,
+      seat: Reply = { body: { seat: 1 } },
+      at = '/m/7K2QM9XA',
+    ) {
+      const fetch = mockFetch((url, init) => {
+        if (init?.method === 'POST') return seat
+        if (url === '/api/config') return { body: { accounts: true } }
+        return url === '/api/me' ? me : { body: summary }
+      })
+      renderPage(<JoinTablePage code="7K2QM9XA" />, '/m/:code', at)
+      return () =>
+        fetch.mock.calls
+          .filter(([, init]) => init?.method === 'POST')
+          .map(([, init]) => JSON.parse(init?.body as string) as unknown)
+    }
+
+    it('fills in the nickname of the account at a common table, and lets it change', async () => {
+      const sent = draw(SUMMARY, { body: ME })
+      const field = await screen.findByLabelText('Como quer aparecer na mesa?')
+      await screen.findByDisplayValue('Traíra')
+      expect(screen.queryByText(/Já tenho conta/)).not.toBeInTheDocument()
+      await userEvent.clear(field)
+      expect(field).toHaveValue('')
+      await userEvent.type(field, 'Outro')
+      await userEvent.click(screen.getByRole('button', { name: 'Sentar na mesa' }))
+      expect(sent()).toEqual([{ nickname: 'Outro' }])
+    })
+
+    it('offers Google to a guest, who can still play the common table', async () => {
+      draw(SUMMARY, { body: { account: null } }, undefined, '/m/7K2QM9XA?login=failed')
+      expect(
+        await screen.findByRole('link', { name: 'Já tenho conta: entrar com Google' }),
+      ).toHaveAttribute('href', '/api/auth/google?returnTo=%2Fm%2F7K2QM9XA')
+      expect(screen.getByRole('status')).toHaveTextContent('Não deu para entrar com o Google')
+      expect(screen.getByRole('button', { name: 'Sentar na mesa' })).toBeEnabled()
+    })
+
+    it('asks how much to bring at a wallet table, with the nickname fixed', async () => {
+      const sent = draw(WALLET, { body: ME })
+      const field = await screen.findByLabelText('Quanto levar para a mesa')
+      expect(screen.getByText('Traíra')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Como quer aparecer na mesa?')).not.toBeInTheDocument()
+      expect(screen.queryByText(/Não precisa de conta/)).not.toBeInTheDocument()
+      await userEvent.clear(field)
+      expect(screen.getByRole('button', { name: 'Sentar na mesa' })).toBeDisabled()
+      await userEvent.type(field, '5000')
+      await userEvent.click(screen.getByRole('button', { name: 'Sentar na mesa' }))
+      expect(sent()).toEqual([{ amount: 5000 }])
+    })
+
+    it('has only Google for a guest at a wallet table', async () => {
+      draw(WALLET, { body: { account: null } })
+      expect(await screen.findByText(/Esta mesa é só para contas/)).toBeInTheDocument()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Sentar/ })).not.toBeInTheDocument()
+    })
+
+    it('leads to the wallet when the balance is short', async () => {
+      draw(WALLET, { body: { ...ME, balance: 100 } })
+      expect(await screen.findByText('Faltam 3.900 fichas.')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Ir para a Carteira' })).toHaveAttribute(
+        'href',
+        '/wallet',
+      )
+    })
+
+    it('does not guess a balance when it does not load', async () => {
+      draw(WALLET, { status: 500, body: { error: 'internal_error' } })
+      expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para carregar seu saldo')
+      expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+      expect(screen.queryByText(/Entrar com Google/)).not.toBeInTheDocument()
+    })
+
+    it.each([
+      [
+        409,
+        { error: 'seated_elsewhere', table: { code: 'AAAAAAAA', name: 'Mesa A' } },
+        'Você já está na Mesa A. Saia dela antes de sentar aqui.',
+      ],
+      [503, { error: 'try_again' }, 'A mesa ainda não confirmou.'],
+      [409, { error: 'insufficient_funds' }, 'Seu saldo não chega a esse valor.'],
+      [409, { error: 'return_stack', min: 12000, forMs: 900000 }, 'Você saiu desta mesa há pouco'],
+    ])('explains a refusal (%s %o)', async (status, body, text) => {
+      draw(WALLET, { body: ME }, { status, body })
+      await userEvent.click(await screen.findByRole('button', { name: 'Sentar na mesa' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    })
+  })
+
+  it('names who deleted the account in the final scoreboard', async () => {
+    const row = { buyIns: 1, stack: 0, net: 0, seated: false, isBot: false }
+    setup({
+      status: 410,
+      body: { error: 'table_closed', scoreboard: [{ ...row, nickname: '', isDeleted: true }] },
+    })
+    expect(await screen.findByRole('rowheader', { name: 'Conta apagada' })).toBeInTheDocument()
   })
 })

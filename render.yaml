@@ -6,6 +6,10 @@
 # PUBLIC_TABLES is left out on purpose, so public tables stay off: turn them on
 # only after the lawyer's answer about the ECA Digital is recorded in docs/ and
 # True-Client-IP was checked here (specs/005-public-tables/quickstart.md).
+# ACCOUNTS is left out on purpose too: accounts keep personal data. Turning them
+# on needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URL (the
+# secret only in the dashboard), and every item of "Antes de ligar em produção"
+# in specs/006-accounts-wallet/quickstart.md, the lawyer's answer included.
 services:
   - type: web
     name: pokerbagres-staging

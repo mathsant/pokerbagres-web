@@ -17,6 +17,10 @@ func TestRulesValidate(t *testing.T) {
 		def.PublicAbsenceLimit != 5*time.Minute || def.PublicIdleClose != 5*time.Minute {
 		t.Fatalf("public defaults = %+v", def)
 	}
+	if def.Accounts || def.WalletBuyInMinBB != 40 || def.WalletBuyInMaxBB != 100 ||
+		def.WalletReturnWindow != 30*time.Minute || def.WalletAbsenceLimit != 30*time.Minute {
+		t.Fatalf("wallet defaults = %+v", def)
+	}
 	tests := []struct {
 		name   string
 		change func(*Rules)
@@ -47,6 +51,10 @@ func TestRulesValidate(t *testing.T) {
 		{"public tables per address zero", func(r *Rules) { r.PublicTablesPerAddress = 0 }},
 		{"public absence limit zero", func(r *Rules) { r.PublicAbsenceLimit = 0 }},
 		{"public idle close zero", func(r *Rules) { r.PublicIdleClose = 0 }},
+		{"wallet minimum zero", func(r *Rules) { r.WalletBuyInMinBB = 0 }},
+		{"wallet maximum below minimum", func(r *Rules) { r.WalletBuyInMaxBB = 39 }},
+		{"wallet return window zero", func(r *Rules) { r.WalletReturnWindow = 0 }},
+		{"wallet absence limit zero", func(r *Rules) { r.WalletAbsenceLimit = 0 }},
 		{"blocked term with no letters", func(r *Rules) { r.BlockedTerms = []string{"ok", " - "} }},
 		{"bot names with the same key", func(r *Rules) { r.BotNames = append(r.BotNames, "TRAIRA") }},
 	}

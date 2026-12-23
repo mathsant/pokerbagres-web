@@ -1,7 +1,7 @@
 -- name: CreateTable :one
 INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status,
-                    visibility, creator_guest_id, creator_address)
-VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9)
+                    visibility, creator_guest_id, creator_address, chip_kind)
+VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9, $10)
 RETURNING id;
 
 -- name: GetTableByCode :one
@@ -13,7 +13,7 @@ SELECT * FROM tables WHERE status = 'open' ORDER BY id;
 -- UpdateTable also erases the address of the creator when the table closes.
 -- name: UpdateTable :exec
 UPDATE tables
-SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5, host_guest_id = $6,
+SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5, host_guest_id = $6, closing = $7,
     creator_address = CASE WHEN $4 = 'closed' THEN NULL ELSE creator_address END
 WHERE id = $1;
 
@@ -22,13 +22,14 @@ WHERE id = $1;
 -- name: ClearTableSeats :exec
 UPDATE table_players SET seat = NULL WHERE table_id = $1 AND seat IS NOT NULL;
 
+-- UpsertTablePlayer never gives a nickname back to a deleted account.
 -- name: UpsertTablePlayer :exec
 INSERT INTO table_players (table_id, guest_id, nickname, nickname_key, seat, stack, status, timeouts_in_a_row,
-                           bot_level, sat_seq, exit_after_hand, played, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
+                           bot_level, sat_seq, exit_after_hand, played, account_id, left_at, left_stack, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, now())
 ON CONFLICT (table_id, guest_id) DO UPDATE
-SET nickname = excluded.nickname,
-    nickname_key = excluded.nickname_key,
+SET nickname = CASE WHEN table_players.anonymized THEN table_players.nickname ELSE excluded.nickname END,
+    nickname_key = CASE WHEN table_players.anonymized THEN table_players.nickname_key ELSE excluded.nickname_key END,
     seat = excluded.seat,
     stack = excluded.stack,
     status = excluded.status,
@@ -37,6 +38,8 @@ SET nickname = excluded.nickname,
     sat_seq = excluded.sat_seq,
     exit_after_hand = excluded.exit_after_hand,
     played = excluded.played,
+    left_at = excluded.left_at,
+    left_stack = excluded.left_stack,
     updated_at = now();
 
 -- name: ListTablePlayers :many

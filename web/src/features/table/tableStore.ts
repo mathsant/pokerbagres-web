@@ -129,7 +129,9 @@ function nextScene(s: TableStore, msg: TableStateMessage): Scene | null {
 
 /** The control of the bots passed to the player between two views (spec 005, RF-022). */
 function passedToMe(prev: TableStateMessage | null, msg: TableStateMessage): boolean {
-  return msg.table.visibility === 'public' && prev !== null && !prev.you.isHost
+  // A wallet table has no bots to take care of (spec 006).
+  const { visibility, chipKind } = msg.table
+  return visibility === 'public' && chipKind === 'table' && prev !== null && !prev.you.isHost
 }
 
 /** Adds to the names of the hand who is in it now. */

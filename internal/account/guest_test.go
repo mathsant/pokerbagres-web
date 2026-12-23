@@ -28,6 +28,9 @@ func TestSignVerify(t *testing.T) {
 	secret := []byte("secret")
 	id, _ := NewGuestID()
 	signed := Sign(id, secret)
+	// Not the last character: its low bits are padding, and changing only them
+	// leaves the signature as it was.
+	dot := strings.IndexByte(signed, '.')
 
 	tests := []struct {
 		name   string
@@ -37,8 +40,8 @@ func TestSignVerify(t *testing.T) {
 	}{
 		{"round trip", signed, secret, true},
 		{"other secret", signed, []byte("other"), false},
-		{"changed signature", signed[:len(signed)-1] + flip(signed[len(signed)-1]), secret, false},
-		{"changed id", "x" + signed[1:], secret, false},
+		{"changed signature", signed[:dot+1] + flip(signed[dot+1]) + signed[dot+2:], secret, false},
+		{"changed id", flip(signed[0]) + signed[1:], secret, false},
 		{"no dot", strings.ReplaceAll(signed, ".", ""), secret, false},
 		{"empty", "", secret, false},
 		{"empty id", "." + strings.SplitN(signed, ".", 2)[1], secret, false},
