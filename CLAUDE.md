@@ -140,7 +140,7 @@ TEST_DATABASE_URL=postgres://pokerbagres:pokerbagres@localhost:5432/pokerbagres?
 go test -race ./...                                   # tudo, como o CI (sem TEST_DATABASE_URL, os testes de banco são pulados)
 go test ./internal/poker -run Conservation -v         # 100 mil mãos aleatórias
 go test ./internal/poker -run Reference -v            # 1.000 mãos contra engine.js
-BOT_SIM=full go test ./internal/bot -run Sim -v       # simulação completa entre níveis de bot, sem -race (~7 min; o CI roda)
+BOT_SIM=full go test ./internal/bot -run Sim -v       # simulação completa entre níveis de bot, sem -race (~7 min; o CI roda quando internal/bot ou internal/poker mudam)
 BOT_THINK_MIN=100ms BOT_THINK_MAX=200ms go run ./cmd/server   # bots rápidos para testar à mão
 go test -short ./internal/poker                       # rápido: conservação com 5 mil mãos
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...   # lint, como o CI

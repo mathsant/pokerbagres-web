@@ -123,6 +123,8 @@ Decisões técnicas da entrega 3. Cada uma tem decisão, justificativa e alterna
   Tamanho: por padrão, 400 mãos de validade e 1.200 pares espelhados por confronto (cerca de 25 s com `-race`), o bastante para o `go test -race ./...` de sempre. Com `BOT_SIM=full`, roda 100.000 mãos de validade e 20.000 pares por confronto. Cada simulação é dividida em 8 partes paralelas, cada uma com sua semente.
 
   **Resultado medido** (2026-12-22, `BOT_SIM=full`, cerca de 7 min sem `-race`): as 100 mil mãos sem ação recusada nem ficha a mais ou a menos; Difícil +48,7 bb/100 mãos contra Médio; Médio +65,9 bb/100 contra Fácil. Os parâmetros do protótipo (B3) não precisaram de ajuste. O CI ganha um passo `BOT_SIM=full go test ./internal/bot -run Sim` sem `-race`. Com sementes fixas o resultado é sempre o mesmo, então o teste não pisca.
+
+  **Revisão** (2026-12-23): no CI, a simulação completa passou a rodar dividida em 6 jobs paralelos, e só quando mudam `internal/bot`, `internal/poker`, `go.mod`/`go.sum` ou o próprio workflow. O tamanho não mudou, e a versão padrão segue em todo run.
 - **Justificativa**: cumpre os dois critérios do roadmap sem deixar o teste comum lento. As mãos espelhadas tiram a sorte das cartas da comparação, e com menos mãos a diferença fica clara.
 - **Alternativas**: rodar as 100 mil mãos com `-race` em todo teste, que leva minutos; comparar níveis sem espelhar, que exige muito mais mãos para vencer a variância.
 
