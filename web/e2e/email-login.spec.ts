@@ -63,6 +63,8 @@ test('an account by email: sign up from an invite, forget the password, add Goog
   await page.goto(invite)
   await page.getByRole('link', { name: 'Entrar com e-mail e senha' }).click()
   await page.getByRole('link', { name: 'Criar conta' }).click()
+  // The page before has fields with the same names.
+  await expect(page.getByRole('heading', { name: 'Criar conta' })).toBeVisible()
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha', { exact: true }).fill('12345678')
   await page.getByRole('button', { name: 'Receber o código' }).click()
@@ -96,6 +98,7 @@ test('an account by email: sign up from an invite, forget the password, add Goog
   await signOut(page)
   await page.goto('/login?returnTo=%2Fwallet')
   await page.getByRole('link', { name: 'Esqueci minha senha' }).click()
+  await expect(page.getByRole('heading', { name: 'Esqueci minha senha' })).toBeVisible()
   await page.getByLabel('E-mail').fill(email)
   await page.getByRole('button', { name: 'Receber o código' }).click()
   await expect(page.getByText(/Se houver uma conta com/)).toBeVisible()
