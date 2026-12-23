@@ -12,6 +12,7 @@ import (
 type ActionClock struct {
 	seat         int
 	turnSeq      int64
+	graceEndsAt  time.Time
 	turnEndsAt   time.Time
 	reserveStart time.Time
 	reserveLeft  map[int]time.Duration
@@ -46,18 +47,22 @@ func (c *ActionClock) stop() {
 	c.seat, c.usingReserve = -1, false
 }
 
-// remaining returns what is left of the turn and of the reserve now.
-func (c *ActionClock) remaining() (turn, reserve time.Duration) {
+// remaining returns what is left of the grace, of the turn and of the reserve
+// now. The turn is full while the grace lasts.
+func (c *ActionClock) remaining() (grace, turn, reserve time.Duration) {
 	reserve = c.reserve(c.seat)
 	if c.usingReserve {
-		return 0, max(0, reserve-time.Since(c.reserveStart))
+		return 0, 0, max(0, reserve-time.Since(c.reserveStart))
 	}
-	return max(0, time.Until(c.turnEndsAt)), reserve
+	grace = max(0, time.Until(c.graceEndsAt))
+	return grace, max(0, time.Until(c.turnEndsAt)-grace), reserve
 }
 
 // startTurn starts the clock of the player to act. A player who asked to
-// leave folds at once, without waiting for the clock (RF-031).
-func (t *Table) startTurn() {
+// leave folds at once, without waiting for the clock (RF-031). After new
+// cards the clock waits for DealGrace, so that seeing them costs no time; the
+// player may act during it (spec 004, RF-009).
+func (t *Table) startTurn(newCards bool) {
 	l, ok := t.hand.Legal()
 	if !ok {
 		return
@@ -65,7 +70,12 @@ func (t *Table) startTurn() {
 	c := t.clock
 	c.turnSeq++
 	c.seat = l.Seat
-	c.turnEndsAt = time.Now().Add(t.rules.TurnTime)
+	var grace time.Duration
+	if newCards {
+		grace = t.rules.DealGrace
+	}
+	c.graceEndsAt = time.Now().Add(grace)
+	c.turnEndsAt = c.graceEndsAt.Add(t.rules.TurnTime)
 	if p := t.seats[l.Seat]; p != nil && p.leaveAfterHand {
 		seq := c.turnSeq
 		t.post(func() { // after this change is published
@@ -76,9 +86,9 @@ func (t *Table) startTurn() {
 		return
 	}
 	seq := c.turnSeq
-	c.timer = t.afterFunc(t.rules.TurnTime, func() { t.onTurnTimer(c, seq) })
+	c.timer = t.afterFunc(grace+t.rules.TurnTime, func() { t.onTurnTimer(c, seq) })
 	if p := t.seats[l.Seat]; p != nil && p.isBot() {
-		t.runBot(p, c, seq)
+		t.runBot(p, c, seq, grace)
 	}
 }
 

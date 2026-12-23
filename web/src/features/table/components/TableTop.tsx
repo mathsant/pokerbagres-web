@@ -1,4 +1,4 @@
-import { PlayingCard } from '../../../shared/components/PlayingCard'
+import { FlipCard } from '../../../shared/components/FlipCard'
 import { geometry, type Mode } from '../layout'
 import styles from './TableTop.module.css'
 
@@ -7,6 +7,10 @@ const EDGE_COLORS = ['#0B0506', '#12080A', '#170B0D', '#1C0D10', '#221013', '#2A
 interface Props {
   mode: Mode
   board: string[]
+  /** How many of the last board cards are face down. */
+  boardDown?: number
+  /** Board cards turning now, by index. */
+  turning?: ReadonlySet<number>
   /** Cards of the winning hand, with the amber ring. */
   winning: ReadonlySet<string>
   /** Screen position of the dealer button, or null without a hand. */
@@ -17,7 +21,7 @@ interface Props {
  * The table in perspective: chairs, rail, felt, the five board places and
  * the dealer button (design/screens/table.md, "Perspectiva").
  */
-export function TableTop({ mode, board, winning, dealer }: Props) {
+export function TableTop({ mode, board, boardDown = 0, turning, winning, dealer }: Props) {
   const g = geometry(mode)
   const dealerAt = dealer === null ? undefined : g.dealer[dealer]
   return (
@@ -105,7 +109,15 @@ export function TableTop({ mode, board, winning, dealer }: Props) {
             {[0, 1, 2, 3, 4].map((i) => {
               const card = board[i]
               return card ? (
-                <PlayingCard key={i} card={card} width={g.boardCard} glow={winning.has(card)} />
+                <div key={i} className={styles.boardCard} data-motion={`board-${i}`}>
+                  <FlipCard
+                    card={i < board.length - boardDown ? card : undefined}
+                    turning={turning?.has(i)}
+                    width={g.boardCard}
+                    glow={winning.has(card)}
+                    dim={winning.size > 0 && !winning.has(card)}
+                  />
+                </div>
               ) : (
                 <div
                   key={i}
@@ -119,8 +131,9 @@ export function TableTop({ mode, board, winning, dealer }: Props) {
             <div
               className={styles.dealer}
               style={{
-                left: g.tw / 2 + dealerAt[0] - g.dealerSize / 2,
-                top: g.th / 2 + dealerAt[1] - g.dealerSize / 2,
+                left: (g.tw - g.dealerSize) / 2,
+                top: (g.th - g.dealerSize) / 2,
+                transform: `translate(${dealerAt[0]}px, ${dealerAt[1]}px)`,
                 width: g.dealerSize,
                 height: g.dealerSize,
                 fontSize: g.dealerSize * 0.56,

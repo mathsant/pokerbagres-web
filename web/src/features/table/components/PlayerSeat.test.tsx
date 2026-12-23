@@ -7,6 +7,7 @@ import { EmptySeat } from './EmptySeat'
 
 const seat = (patch: Partial<Seat> = {}): Seat => ({
   seat: 1,
+  playerId: 'p1',
   nickname: 'Duda',
   stack: 4850,
   status: 'active',
@@ -58,6 +59,7 @@ describe('PlayerSeat', () => {
         mode="desk"
         turn={{
           clock: {
+            graceRemainingMs: 0,
             seat: 1,
             turnRemainingMs: 20000,
             reserveRemainingMs: 30000,
@@ -72,10 +74,18 @@ describe('PlayerSeat', () => {
     expect(screen.getByRole('progressbar', { name: 'Tempo da vez' })).toBeInTheDocument()
   })
 
-  it('is a button for the host', async () => {
+  it('is a button when it opens a dialog', async () => {
     const onSelect = vi.fn()
-    render(<PlayerSeat seat={seat()} position={1} mode="desk" onSelect={onSelect} />)
-    await userEvent.click(screen.getByRole('button', { name: /Tirar da mesa/ }))
+    render(
+      <PlayerSeat
+        seat={seat()}
+        position={1}
+        mode="desk"
+        onSelect={onSelect}
+        selectLabel="Silenciar reações"
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /Silenciar reações$/ }))
     expect(onSelect).toHaveBeenCalledOnce()
   })
 })
@@ -100,7 +110,15 @@ describe('PlayerSeat of a bot', () => {
 
   it('opens the bot dialog for the host', async () => {
     const onSelect = vi.fn()
-    render(<PlayerSeat seat={bot()} position={1} mode="desk" onSelect={onSelect} />)
+    render(
+      <PlayerSeat
+        seat={bot()}
+        position={1}
+        mode="desk"
+        onSelect={onSelect}
+        selectLabel="Mudar ou remover"
+      />,
+    )
     await userEvent.click(
       screen.getByRole('button', {
         name: 'Dourado, bot nível médio, 5.000 fichas. Mudar ou remover',

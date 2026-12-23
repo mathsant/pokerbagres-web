@@ -1,4 +1,10 @@
-import type { BotLevel, PlayerStatus, RejectReason, Seat } from '../../generated/messages'
+import type {
+  BotLevel,
+  PlayerStatus,
+  ReactionKind,
+  RejectReason,
+  Seat,
+} from '../../generated/messages'
 import { formatChips } from '../../shared/format'
 
 /**
@@ -64,6 +70,8 @@ const REASONS: Record<RejectReason, string> = {
   not_host: 'Só quem criou a mesa pode fazer isso.',
   invalid_seat: 'Esse lugar não pode ser escolhido.',
   invalid_level: 'Esse nível de bot não existe.',
+  invalid_reaction: 'Essa reação não existe.',
+  reaction_limit: 'Espere um pouco para reagir de novo.',
   not_allowed_now: 'Não dá para fazer isso agora.',
 }
 
@@ -101,3 +109,13 @@ export function seatBadge(seat: Seat): string | null {
   if (status) return status
   return seat.connected || seat.bot ? null : 'Desconectado'
 }
+
+/** The closed list of reactions, in the order of the picker (RF-024). */
+export const REACTIONS: readonly { kind: ReactionKind; emoji: string; name: string }[] = [
+  { kind: 'clap', emoji: '👏', name: 'Palmas' },
+  { kind: 'laugh', emoji: '😂', name: 'Risada' },
+  { kind: 'surprise', emoji: '😮', name: 'Surpresa' },
+  { kind: 'cry', emoji: '😭', name: 'Choro' },
+  { kind: 'fire', emoji: '🔥', name: 'Fogo' },
+  { kind: 'fish', emoji: '🐟', name: 'Peixe' },
+]

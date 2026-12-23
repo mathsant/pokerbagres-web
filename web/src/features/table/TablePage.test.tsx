@@ -7,6 +7,7 @@ import { TableScreen } from './TablePage'
 
 const seat = (i: number, nickname: string, patch: Partial<Seat> = {}): Seat => ({
   seat: i,
+  playerId: `p${i}`,
   nickname,
   stack: 5000,
   status: 'active',
@@ -67,7 +68,13 @@ function preflop(): TableStateMessage {
         { seat: 2, street: 'preflop', type: 'fold', amount: 0 },
       ],
     },
-    clock: { seat: 1, turnRemainingMs: 18000, reserveRemainingMs: 30000, usingReserve: false },
+    clock: {
+      seat: 1,
+      graceRemainingMs: 0,
+      turnRemainingMs: 18000,
+      reserveRemainingMs: 30000,
+      usingReserve: false,
+    },
     waitingCount: 0,
     scoreboard: [
       { nickname: 'Bia', buyIns: 1, stack: 5000, net: 0, seated: true, isBot: false },
@@ -129,11 +136,17 @@ describe('TableScreen', () => {
   it('shows no action bar out of turn', () => {
     const view = preflop()
     view.you.legal = undefined
-    view.clock = { seat: 0, turnRemainingMs: 18000, reserveRemainingMs: 30000, usingReserve: false }
+    view.clock = {
+      seat: 0,
+      graceRemainingMs: 0,
+      turnRemainingMs: 18000,
+      reserveRemainingMs: 30000,
+      usingReserve: false,
+    }
     draw(view)
     expect(screen.queryByRole('group', { name: 'Sua vez' })).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Você, você' })).toHaveTextContent('Você')
-    expect(screen.getByRole('group', { name: /^Bia/ })).toHaveClass('turn')
+    expect(screen.getByRole('button', { name: /^Bia/ })).toHaveClass('turn')
   })
 
   it('showdown: the result line and only the cards the server sent', () => {
@@ -278,7 +291,13 @@ describe('TableScreen', () => {
   it('waiting for a bot seat: the public table and the notice', () => {
     const view = preflop()
     view.you = { seat: -1, status: 'waiting', isHost: false }
-    view.clock = { seat: 0, turnRemainingMs: 18000, reserveRemainingMs: 30000, usingReserve: false }
+    view.clock = {
+      seat: 0,
+      graceRemainingMs: 0,
+      turnRemainingMs: 18000,
+      reserveRemainingMs: 30000,
+      usingReserve: false,
+    }
     view.waitingCount = 1
     view.seats[3] = seat(3, 'Dourado', {
       connected: false,
@@ -317,7 +336,7 @@ describe('TableScreen', () => {
     const view = preflop()
     view.you.isHost = true
     const { send } = draw(view)
-    await userEvent.click(screen.getByRole('button', { name: /^Duda.*Tirar da mesa$/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Duda.*tirar da mesa$/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Tirar da mesa' }))
     expect(send).toHaveBeenCalledWith({ type: 'remove_player', seat: 2 })
     await userEvent.click(screen.getByRole('button', { name: 'Fechar mesa' }))

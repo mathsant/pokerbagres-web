@@ -16,7 +16,7 @@ const maxBody = 4 << 10
 func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	resp := ConfigResponse{
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
-		BotStackBB: s.Rules.BotStackBB,
+		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))

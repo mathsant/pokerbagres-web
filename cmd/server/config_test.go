@@ -37,6 +37,11 @@ func TestLoadConfigOverrides(t *testing.T) {
 	m["BLIND_OPTIONS"] = "1/2, 5/10"
 	m["MAX_SEATS"] = "9"
 	m["COOKIE_SECURE"] = "true"
+	m["DEAL_GRACE"] = "0s"
+	m["FOLD_PAUSE"] = "1s"
+	m["SHOWDOWN_PAUSE"] = "2s"
+	m["RUNOUT_STREET_PAUSE"] = "500ms"
+	m["REACTION_INTERVAL"] = "4s"
 	m["BOT_THINK_MIN"] = "200ms"
 	m["BOT_THINK_MAX"] = "400ms"
 	m["BOT_STACK_BB"] = "50"
@@ -52,6 +57,10 @@ func TestLoadConfigOverrides(t *testing.T) {
 	r := cfg.Rules
 	if r.BotThinkMin != 200*time.Millisecond || r.BotThinkMax != 400*time.Millisecond || r.BotStackBB != 50 {
 		t.Fatalf("bot rules = %v %v %d", r.BotThinkMin, r.BotThinkMax, r.BotStackBB)
+	}
+	if r.DealGrace != 0 || r.FoldPause != time.Second || r.ShowdownPause != 2*time.Second ||
+		r.RunoutStreetPause != 500*time.Millisecond || r.ReactionInterval != 4*time.Second {
+		t.Fatalf("pace rules = %+v", r)
 	}
 	if len(r.BotNames) != 9 || r.BotNames[5] != "Fê" {
 		t.Fatalf("bot names = %q", r.BotNames)
@@ -69,6 +78,8 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"GUEST_COOKIE_SECRET", "short", "GUEST_COOKIE_SECRET"},
 		{"TURN_TIME", "abc", "TURN_TIME"},
 		{"TURN_TIME", "0s", "turn time"},
+		{"DEAL_GRACE", "-1s", "deal grace"},
+		{"FOLD_PAUSE", "0s", "fold pause"},
 		{"MIN_SEATS", "x", "MIN_SEATS"},
 		{"BLIND_OPTIONS", "10-20", "BLIND_OPTIONS"},
 		{"BLIND_OPTIONS", "20/10", "invalid blinds"},

@@ -23,6 +23,10 @@
   box-shadow: var(--shadow-card-glow);
 }
 
+.dim {
+  filter: brightness(0.62);
+}
+
 .corner {
   position: absolute;
   left: 0.5em;

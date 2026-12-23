@@ -2,8 +2,10 @@ package table
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/poker/card"
@@ -260,5 +262,94 @@ func TestViewBotSeats(t *testing.T) {
 	w := tbl.buildView("w1")
 	if w.You.Seat != -1 || w.You.Status != StatusWaiting || w.You.HoleCards != nil || w.You.Legal != nil {
 		t.Fatalf("waiting you = %+v", w.You)
+	}
+}
+
+// Whoever takes, during the pause, the seat of someone who played the hand
+// sees none of their cards and none of their hand (spec 004, research E9).
+func TestViewNewOwnerOfASeatNeverGetsItsCards(t *testing.T) {
+	foldOut := func(t *testing.T, tbl *Table) {
+		t.Helper()
+		for !tbl.hand.Finished() {
+			act(t, tbl, poker.Action{Type: poker.Fold})
+		}
+	}
+	check := func(t *testing.T, tbl *Table, g account.GuestID, seat int, dealt map[int][]card.Card) {
+		t.Helper()
+		p := tbl.player(g)
+		if p.Seat != seat || tbl.phase != PhaseShowdownPause {
+			t.Fatalf("seat %d in phase %s, want seat %d in the pause", p.Seat, tbl.phase, seat)
+		}
+		v := tbl.buildView(g)
+		if got := viewCards(v); len(got) != 0 {
+			t.Fatalf("the new owner of seat %d sees %v; it held %v", seat, got, dealt[seat])
+		}
+		s := v.Seats[seat]
+		if s.InHand || s.AllIn || s.LastAction != "" || s.Stack != p.Stack || v.You.HandNet != nil {
+			t.Fatalf("the new owner carries the old hand: %+v", s)
+		}
+	}
+
+	t.Run("bot that gave up its seat", func(t *testing.T) {
+		tbl, _ := syncTable(t, 3, actives(3)...)
+		makeBot(t, tbl, 1, bot.Easy)
+		tbl.maybeStartHand()
+		dealt := holeCards(tbl.hand)
+		if _, err := tbl.sit(guest(7), "Caio"); err != nil {
+			t.Fatal(err)
+		}
+		foldOut(t, tbl)
+		check(t, tbl, guest(7), 1, dealt)
+	})
+	t.Run("person who left", func(t *testing.T) {
+		tbl, _ := syncTable(t, 3, actives(3)...)
+		tbl.maybeStartHand()
+		dealt := holeCards(tbl.hand)
+		foldOut(t, tbl)
+		if err := tbl.doLeave(tbl.seats[2]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tbl.sit(guest(7), "Caio"); err != nil {
+			t.Fatal(err)
+		}
+		check(t, tbl, guest(7), 2, dealt)
+	})
+}
+
+func TestViewHandNet(t *testing.T) {
+	tbl, _ := syncTable(t, 3, StatusActive, StatusActive, StatusSittingOut)
+	tbl.maybeStartHand()
+	if v := tbl.buildView(guest(0)); v.You.HandNet != nil {
+		t.Fatalf("net %d while the hand runs", *v.You.HandNet)
+	}
+	l, _ := tbl.hand.Legal()
+	loser := l.Seat
+	act(t, tbl, poker.Action{Type: poker.Fold})
+	for s, want := range map[int]int64{loser: -25, 1 - loser: 25} {
+		v := tbl.buildView(guest(s))
+		if v.You.HandNet == nil || *v.You.HandNet != want {
+			t.Errorf("seat %d: net %v, want %d", s, v.You.HandNet, want)
+		}
+	}
+	if v := tbl.buildView(guest(2)); v.You.HandNet != nil {
+		t.Error("net for someone out of the hand")
+	}
+}
+
+func TestViewPlayerID(t *testing.T) {
+	tbl, _ := syncTable(t, 3, actives(2)...)
+	v := tbl.buildView(guest(0))
+	a, b := v.Seats[0].PlayerID, v.Seats[1].PlayerID
+	if a == "" || a == b || strings.Contains(a, string(guest(0))) {
+		t.Fatalf("ids %q and %q", a, b)
+	}
+	tbl.seats[2], tbl.seats[1] = tbl.seats[1], nil
+	tbl.seats[2].Seat = 2
+	if got := tbl.buildView(guest(0)).Seats[2].PlayerID; got != b {
+		t.Fatalf("id changed with the seat: %q, was %q", got, b)
+	}
+	tbl.code = "OTHERTBL"
+	if got := tbl.buildView(guest(0)).Seats[0].PlayerID; got == a {
+		t.Fatal("the same id at another table")
 	}
 }

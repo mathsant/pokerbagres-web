@@ -16,15 +16,21 @@ type BlindLevel struct {
 
 // Rules are the server-wide values of every table (RF-042).
 type Rules struct {
-	TurnTime         time.Duration
-	ReserveTime      time.Duration
-	ShowdownPause    time.Duration
-	StartingStackBB  int64
-	BlindOptions     []BlindLevel
-	MinSeats         int
-	MaxSeats         int
-	TimeoutsToSitOut int
-	IdleClose        time.Duration
+	TurnTime      time.Duration
+	ReserveTime   time.Duration
+	DealGrace     time.Duration // before the clock of the first turn after new cards
+	FoldPause     time.Duration // between hands when everyone else folded
+	ShowdownPause time.Duration // between hands after a showdown
+	// RunoutStreetPause is added to ShowdownPause for each street dealt after
+	// the last action, with everyone all-in.
+	RunoutStreetPause time.Duration
+	ReactionInterval  time.Duration // least time between two reactions of a person
+	StartingStackBB   int64
+	BlindOptions      []BlindLevel
+	MinSeats          int
+	MaxSeats          int
+	TimeoutsToSitOut  int
+	IdleClose         time.Duration
 
 	// Bots (spec 003).
 	BotThinkMin time.Duration // a bot acts between these two after its turn starts
@@ -36,19 +42,23 @@ type Rules struct {
 // DefaultRules returns the values of the spec.
 func DefaultRules() Rules {
 	return Rules{
-		TurnTime:         20 * time.Second,
-		ReserveTime:      30 * time.Second,
-		ShowdownPause:    3 * time.Second,
-		StartingStackBB:  100,
-		BlindOptions:     []BlindLevel{{10, 20}, {25, 50}, {50, 100}, {100, 200}},
-		MinSeats:         2,
-		MaxSeats:         6,
-		TimeoutsToSitOut: 2,
-		IdleClose:        30 * time.Minute,
-		BotThinkMin:      1 * time.Second,
-		BotThinkMax:      4 * time.Second,
-		BotStackBB:       100,
-		BotNames:         []string{"Traíra", "Dourado", "Piaba", "Pintado", "Lambari", "Cascudo", "Tucunaré", "Surubim"},
+		TurnTime:          20 * time.Second,
+		ReserveTime:       30 * time.Second,
+		DealGrace:         2500 * time.Millisecond,
+		FoldPause:         3 * time.Second,
+		ShowdownPause:     7500 * time.Millisecond,
+		RunoutStreetPause: 2500 * time.Millisecond,
+		ReactionInterval:  3 * time.Second,
+		StartingStackBB:   100,
+		BlindOptions:      []BlindLevel{{10, 20}, {25, 50}, {50, 100}, {100, 200}},
+		MinSeats:          2,
+		MaxSeats:          6,
+		TimeoutsToSitOut:  2,
+		IdleClose:         30 * time.Minute,
+		BotThinkMin:       1 * time.Second,
+		BotThinkMax:       4 * time.Second,
+		BotStackBB:        100,
+		BotNames:          []string{"Traíra", "Dourado", "Piaba", "Pintado", "Lambari", "Cascudo", "Tucunaré", "Surubim"},
 	}
 }
 
@@ -56,13 +66,18 @@ func DefaultRules() Rules {
 func (r Rules) Validate() error {
 	for name, d := range map[string]time.Duration{
 		"turn time": r.TurnTime, "reserve time": r.ReserveTime,
-		"showdown pause": r.ShowdownPause, "idle close": r.IdleClose,
+		"fold pause": r.FoldPause, "showdown pause": r.ShowdownPause, "idle close": r.IdleClose,
+		"reaction interval": r.ReactionInterval,
 	} {
 		if d <= 0 {
 			return fmt.Errorf("rules: %s must be positive, got %s", name, d)
 		}
 	}
 	switch {
+	case r.DealGrace < 0:
+		return errors.New("rules: deal grace must not be negative")
+	case r.RunoutStreetPause < 0:
+		return errors.New("rules: runout street pause must not be negative")
 	case r.StartingStackBB <= 0:
 		return errors.New("rules: starting stack in big blinds must be positive")
 	case r.TimeoutsToSitOut <= 0:

@@ -18,7 +18,7 @@ Cada tela é um arquivo só, com as seções "Computador" e "Celular". Nomes, sa
 
 | Tela | Slug | Artboards (computador / celular) | Arquivo | Componentes principais | Feature | Status |
 |---|---|---|---|---|---|---|
-| Mesa | `table` | `Main` / `TableMobile` | `screens/table.md` | PlayerSeat, PlayingCard, ChipStack, PotDisplay, ActionBar | specs/002-private-table, specs/003-table-bots | — |
+| Mesa | `table` | `Main` / `TableMobile` | `screens/table.md` | PlayerSeat, PlayingCard, ChipStack, PotDisplay, ActionBar | specs/002-private-table, specs/003-table-bots, specs/004-table-experience | — |
 | Início | `home` | `Home` / `HomeMobile` | `screens/home.md` | TopBar, Button, TextInput, MiniTable, Panel, SeatDots | specs/002-private-table | — |
 | Criar mesa | `create-table` | `CreateTable` / `CreateTableMobile` | `screens/create-table.md` | TopBar, TextInput, Button, MiniTable, Panel | specs/002-private-table, specs/003-table-bots | — |
 | Entrar na mesa | `join-table` | `JoinTable` / `JoinTableMobile` | `screens/join-table.md` | TopBar, MiniTable, TextInput, Button | specs/002-private-table, specs/003-table-bots | — |

@@ -7,6 +7,15 @@
   z-index: 4;
 }
 
+.overCards::before {
+  content: '';
+  position: absolute;
+  inset: -4px -14px;
+  border-radius: 14px;
+  background: rgba(10, 59, 65, 0.92);
+  z-index: -1;
+}
+
 .label {
   display: block;
   font-size: 15px;

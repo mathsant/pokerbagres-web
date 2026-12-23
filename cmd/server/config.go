@@ -48,7 +48,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}{
 		{"TURN_TIME", &r.TurnTime},
 		{"RESERVE_TIME", &r.ReserveTime},
+		{"DEAL_GRACE", &r.DealGrace},
+		{"FOLD_PAUSE", &r.FoldPause},
 		{"SHOWDOWN_PAUSE", &r.ShowdownPause},
+		{"RUNOUT_STREET_PAUSE", &r.RunoutStreetPause},
+		{"REACTION_INTERVAL", &r.ReactionInterval},
 		{"IDLE_CLOSE", &r.IdleClose},
 		{"BOT_THINK_MIN", &r.BotThinkMin},
 		{"BOT_THINK_MAX", &r.BotThinkMax},

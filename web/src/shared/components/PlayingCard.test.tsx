@@ -27,6 +27,17 @@ describe('PlayingCard', () => {
     expect(el.style.fontSize).toBe('10px')
   })
 
+  it('marks the winning cards and darkens the others', () => {
+    render(
+      <>
+        <PlayingCard card="Qd" glow />
+        <PlayingCard card="2c" dim />
+      </>,
+    )
+    expect(screen.getByRole('img', { name: 'Q de ouros' })).toHaveClass('glow')
+    expect(screen.getByRole('img', { name: '2 de paus' })).toHaveClass('dim')
+  })
+
   it('refuses anything that is not a card', () => {
     expect(parseCard('Xs')).toBeNull()
     expect(parseCard('A')).toBeNull()

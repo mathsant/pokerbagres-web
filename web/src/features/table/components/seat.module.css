@@ -181,6 +181,7 @@ button.plate {
 
 /* The player's own bar. */
 .meBox {
+  position: relative;
   width: 100%;
 }
 

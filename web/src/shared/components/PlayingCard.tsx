@@ -26,6 +26,8 @@ interface Props {
   card?: string | undefined
   width?: number
   glow?: boolean
+  /** Darker: open at the showdown but not part of the winning hand. */
+  dim?: boolean
   className?: string
 }
 
@@ -42,7 +44,7 @@ export function parseCard(card: string): { rank: string; suit: SuitKey } | null 
  * player gets no card from the server, so the component draws the back
  * without knowing it.
  */
-export function PlayingCard({ card, width = 140, glow = false, className }: Props) {
+export function PlayingCard({ card, width = 140, glow = false, dim = false, className }: Props) {
   const parsed = card ? parseCard(card) : null
   const style = { width, height: width * 1.4, fontSize: width / 10 }
   const cls = [styles.card, className].filter(Boolean).join(' ')
@@ -102,7 +104,13 @@ export function PlayingCard({ card, width = 140, glow = false, className }: Prop
     <div
       role="img"
       aria-label={`${parsed.rank} de ${suit.name}`}
-      className={[cls, styles.face, suit.red ? styles.red : styles.black, glow && styles.glow]
+      className={[
+        cls,
+        styles.face,
+        suit.red ? styles.red : styles.black,
+        glow && styles.glow,
+        dim && styles.dim,
+      ]
         .filter(Boolean)
         .join(' ')}
       style={style}

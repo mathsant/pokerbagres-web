@@ -31,7 +31,11 @@ export default defineConfig({
       GUEST_COOKIE_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e',
       TURN_TIME: '5s',
       RESERVE_TIME: '2s',
-      SHOWDOWN_PAUSE: '1s',
+      DEAL_GRACE: '500ms',
+      // Long enough for the result to appear after the animation of the end.
+      FOLD_PAUSE: '2200ms',
+      SHOWDOWN_PAUSE: '4500ms',
+      REACTION_INTERVAL: '1s',
       BOT_THINK_MIN: '100ms',
       BOT_THINK_MAX: '200ms',
     },

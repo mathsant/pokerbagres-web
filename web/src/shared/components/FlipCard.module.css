@@ -1,0 +1,16 @@
+.flip {
+  position: relative;
+  flex: none;
+  transform-style: preserve-3d;
+}
+
+.front,
+.behind {
+  backface-visibility: hidden;
+}
+
+.behind {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}

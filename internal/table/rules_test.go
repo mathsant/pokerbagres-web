@@ -15,6 +15,10 @@ func TestRulesValidate(t *testing.T) {
 	}{
 		{"turn time zero", func(r *Rules) { r.TurnTime = 0 }},
 		{"reserve negative", func(r *Rules) { r.ReserveTime = -time.Second }},
+		{"deal grace negative", func(r *Rules) { r.DealGrace = -1 }},
+		{"fold pause zero", func(r *Rules) { r.FoldPause = 0 }},
+		{"runout street pause negative", func(r *Rules) { r.RunoutStreetPause = -1 }},
+		{"reaction interval zero", func(r *Rules) { r.ReactionInterval = 0 }},
 		{"showdown pause zero", func(r *Rules) { r.ShowdownPause = 0 }},
 		{"idle close zero", func(r *Rules) { r.IdleClose = 0 }},
 		{"stack zero", func(r *Rules) { r.StartingStackBB = 0 }},

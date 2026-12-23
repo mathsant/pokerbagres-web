@@ -189,6 +189,8 @@ specs/002-private-table: sem os estados de bot. O lugar vago mostra "Lugar vago"
 
 specs/003-table-bots: estado "Bot" com selo e etiquetas "Entra na próxima"/"Sai após a mão", diálogos de adicionar, mudar o nível e remover (só para a criadora), "Adicionar bot"/"Pôr bot" no lugar vago só para a criadora (os outros continuam vendo "Lugar vago") e o aviso "Adicione um bot para jogar". Diverge do protótipo: a troca de nível vale na próxima mão, não na hora, e o bot entra com 100 big blinds (os 5.000 do design valem só nos blinds 25/50).
 
+specs/004-table-experience: animações, sons, reações, "Últimas mãos" e relógio animado. Diverge do design: sem "Pular", meia velocidade nem botão "Próxima mão"; a pausa entre mãos depende do final, e o relógio só começa depois de uma folga quando há cartas novas. As reações, o seletor delas e "Silenciar reações" não estão no design. No celular o aviso tem 184px, para não encostar nas cartas abertas dos lados, e no computador o pote ganha um fundo quando as cartas abertas do lugar do topo chegam até ele.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

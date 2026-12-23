@@ -101,7 +101,10 @@ func (s *server) readLoop(ctx context.Context, c *websocket.Conn, tbl *table.Tab
 		}
 		cmd, ok := command(m)
 		err = table.ErrNotAllowedNow
-		if ok {
+		switch {
+		case m.Type == "react":
+			err = tbl.React(ctx, g, table.ReactionKind(m.Reaction))
+		case ok:
 			err = tbl.Do(ctx, g, cmd)
 		}
 		if err != nil && ctx.Err() == nil {

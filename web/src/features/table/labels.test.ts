@@ -4,6 +4,7 @@ import { lastActionTag, levelText, rejectText, seatBadge } from './labels'
 
 const seat = (lastAction: string, streetBet = 0): Seat => ({
   seat: 0,
+  playerId: 'p',
   nickname: 'Ana',
   stack: 1000,
   status: 'active',

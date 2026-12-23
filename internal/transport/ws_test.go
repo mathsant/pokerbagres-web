@@ -346,3 +346,43 @@ func TestSocketBotCommands(t *testing.T) {
 		}
 	}
 }
+
+func TestSocketReactions(t *testing.T) {
+	rules := fastRules()
+	rules.DealGrace = 2 * time.Second
+	s := newTestServerWith(t, rules)
+	ana, bia := s.client(t), s.client(t)
+	code := createTable(t, s, ana, 2)
+	seatAt(t, s, ana, code, "Ana")
+	seatAt(t, s, bia, code, "Bia")
+	wa := dial(t, s, ana, code)
+	first, _ := wa.read()
+	wb := dial(t, s, bia, code)
+	wb.read()
+
+	// The new fields of the state.
+	if g := first["clock"].(map[string]any)["graceRemainingMs"].(float64); g <= 0 || g > 2000 {
+		t.Fatalf("graceRemainingMs %v", g)
+	}
+	id0 := first["seats"].([]any)[0].(map[string]any)["playerId"]
+	id1 := first["seats"].([]any)[1].(map[string]any)["playerId"]
+	if id0 == "" || id0 == id1 {
+		t.Fatalf("playerId %v and %v", id0, id1)
+	}
+
+	// No actionSeq is needed; both get it, the sender included.
+	wb.send(ClientMessage{Type: "react", Reaction: "fish"})
+	for _, w := range []*wsClient{wa, wb} {
+		if m := w.readType("reaction"); m["seat"].(float64) != 1 || m["reaction"] != "fish" {
+			t.Fatalf("reaction %v", m)
+		}
+	}
+	wb.send(ClientMessage{Type: "react", Reaction: "fish"})
+	if m := wb.readType("action_rejected"); m["reason"] != "reaction_limit" {
+		t.Fatalf("reason %v", m["reason"])
+	}
+	wa.send(ClientMessage{Type: "react", Reaction: "<b>oi</b>"})
+	if m := wa.readType("action_rejected"); m["reason"] != "invalid_reaction" {
+		t.Fatalf("reason %v", m["reason"])
+	}
+}

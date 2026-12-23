@@ -24,7 +24,8 @@ var discard = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 func fastRules() table.Rules {
 	r := table.DefaultRules()
-	r.ShowdownPause = 10 * time.Millisecond
+	r.FoldPause, r.ShowdownPause, r.RunoutStreetPause = 10*time.Millisecond, 10*time.Millisecond, 0
+	r.DealGrace = 0
 	return r
 }
 
@@ -258,6 +259,9 @@ func isAlnum(b byte) bool {
 func allErrors() []error {
 	out := []error{errors.New("some internal failure with As Kd")}
 	for _, e := range httpErrors {
+		out = append(out, e.err)
+	}
+	for _, e := range wsReasons {
 		out = append(out, e.err)
 	}
 	return out

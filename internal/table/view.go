@@ -1,6 +1,8 @@
 package table
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
@@ -46,11 +48,16 @@ type YouView struct {
 	HoleCards []card.Card
 	BestHand  *eval.HandRank
 	Legal     *poker.LegalActions
+	// HandNet is what the viewer won or lost in the hand, once it ended.
+	HandNet *int64
 }
 
 // SeatView is the public state of one occupied seat.
 type SeatView struct {
-	Seat             int
+	Seat int
+	// PlayerID names the person at this table, whatever their seat or
+	// nickname. It does not reveal the guest id (spec 004, research E7).
+	PlayerID         string
 	Nickname         string
 	Stack            int64
 	Status           PlayerStatus
@@ -87,6 +94,7 @@ type HandView struct {
 // does not matter.
 type ClockView struct {
 	Seat             int
+	GraceRemaining   time.Duration // the turn time starts after it
 	TurnRemaining    time.Duration
 	ReserveRemaining time.Duration
 	UsingReserve     bool
@@ -112,7 +120,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 	var pv *poker.PlayerView
 	if t.hand != nil {
 		viewSeat := poker.Spectator
-		if me != nil && me.Seat >= 0 && t.dealt[me.Seat] {
+		if me != nil && me.Seat >= 0 && t.dealtTo[me.Seat] == me.Guest {
 			viewSeat = me.Seat
 		}
 		hv := t.hand.View(viewSeat)
@@ -123,6 +131,10 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		}
 		if viewSeat != poker.Spectator {
 			v.You.BestHand, v.You.Legal = hv.BestHand, hv.Legal
+			if hv.Result != nil {
+				net := hv.Result.FinalStacks[viewSeat] - t.startStacks[viewSeat]
+				v.You.HandNet = &net
+			}
 		}
 	}
 
@@ -135,7 +147,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 			continue
 		}
 		sv := &SeatView{
-			Seat: s, Nickname: p.Nickname, Stack: p.Stack, Status: p.Status,
+			Seat: s, PlayerID: t.publicID(p), Nickname: p.Nickname, Stack: p.Stack, Status: p.Status,
 			Connected: p.connections > 0, LeavingAfterHand: p.leaveAfterHand || p.exitAfterHand,
 			JoiningNextHand: t.phase == PhasePlaying && !t.dealt[s],
 		}
@@ -145,7 +157,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		if p.Bot != nil {
 			sv.Bot = &BotSeatView{Level: p.Bot.Level}
 		}
-		if pv != nil {
+		if pv != nil && t.dealtTo[s] == p.Guest {
 			for _, ps := range pv.Players {
 				if ps.Seat != s {
 					continue
@@ -167,10 +179,18 @@ func (t *Table) buildView(g account.GuestID) TableView {
 	}
 
 	if t.phase == PhasePlaying && t.clock != nil && t.clock.seat >= 0 {
-		turn, reserve := t.clock.remaining()
+		grace, turn, reserve := t.clock.remaining()
 		v.Clock = &ClockView{
-			Seat: t.clock.seat, TurnRemaining: turn, ReserveRemaining: reserve, UsingReserve: t.clock.usingReserve,
+			Seat: t.clock.seat, GraceRemaining: grace, TurnRemaining: turn, ReserveRemaining: reserve,
+			UsingReserve: t.clock.usingReserve,
 		}
 	}
 	return v
+}
+
+// publicID names p at this table without revealing the guest id, which is a
+// long random value: the digest cannot be traced back to it.
+func (t *Table) publicID(p *Player) string {
+	sum := sha256.Sum256([]byte(t.code + "/" + string(p.Guest)))
+	return hex.EncodeToString(sum[:8])
 }

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { TableStateMessage } from '../../generated/messages'
 import { clockProgress, nextTotals } from './clock'
 
-const clock = (turn: number, reserve: number, usingReserve = false) => ({
+const clock = (turn: number, reserve: number, usingReserve = false, grace = 0) => ({
   seat: 1,
+  graceRemainingMs: grace,
   turnRemainingMs: turn,
   reserveRemainingMs: reserve,
   usingReserve,
@@ -18,6 +19,13 @@ describe('clockProgress', () => {
       fraction: 0.75,
       seconds: 15,
     })
+  })
+
+  it('stays full during the grace and drains after it', () => {
+    const c = clock(20000, 30000, false, 2500)
+    expect(clockProgress(c, totals, 2500)).toMatchObject({ phase: 'turn', fraction: 1 })
+    expect(clockProgress(c, totals, 12500)).toMatchObject({ phase: 'turn', fraction: 0.5 })
+    expect(clockProgress(c, totals, 25500)).toMatchObject({ phase: 'reserve', fraction: 0.9 })
   })
 
   it('moves to the reserve when the turn time runs out', () => {
