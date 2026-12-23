@@ -322,3 +322,59 @@ func waitFor(t *testing.T, cond func() bool) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+func TestTablesWithBotsHTTP(t *testing.T) {
+	s := newTestServer(t)
+	var cfg ConfigResponse
+	call(t, http.DefaultClient, "GET", s.URL+"/api/config", nil, &cfg)
+	if strings.Join(cfg.BotLevels, ",") != "easy,medium,hard" || cfg.BotStackBB != 100 {
+		t.Fatalf("config = %+v", cfg)
+	}
+
+	ana, bia, caio := s.client(t), s.client(t), s.client(t)
+	for _, tt := range []struct {
+		name string
+		req  CreateTableRequest
+		code string
+	}{
+		{"bots fill the table", CreateTableRequest{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 2, Bots: 2, BotLevel: "easy"}, "invalid_bots"},
+		{"negative bots", CreateTableRequest{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 2, Bots: -1}, "invalid_bots"},
+		{"bad level", CreateTableRequest{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 2, Bots: 1, BotLevel: "expert"}, "invalid_level"},
+	} {
+		var e ErrorResponse
+		if st := call(t, ana, "POST", s.URL+"/api/tables", tt.req, &e); st != 400 || e.Error != tt.code {
+			t.Errorf("%s: %d %+v", tt.name, st, e)
+		}
+	}
+
+	var created CreateTableResponse
+	if st := call(t, ana, "POST", s.URL+"/api/tables", CreateTableRequest{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 2, Bots: 1, BotLevel: "medium"}, &created); st != 201 {
+		t.Fatalf("create with bots: %d", st)
+	}
+	url := s.URL + "/api/tables/" + created.Code
+	var sum TableSummary
+	call(t, bia, "GET", url, nil, &sum)
+	if sum.Occupied != 1 || !sum.CanSit || sum.ReplacesBot || len(sum.Players) != 1 || !sum.Players[0].IsBot {
+		t.Fatalf("summary with a free seat = %+v", sum)
+	}
+
+	var seat SeatResponse
+	if st := call(t, ana, "POST", url+"/seat", SeatRequest{Nickname: "Ana"}, &seat); st != 200 || seat.Seat != 1 || seat.Waiting {
+		t.Fatalf("Ana: %d %+v", st, seat)
+	}
+	call(t, bia, "GET", url, nil, &sum)
+	if !sum.CanSit || !sum.ReplacesBot {
+		t.Fatalf("full with a bot = %+v", sum)
+	}
+	if st := call(t, bia, "POST", url+"/seat", SeatRequest{Nickname: "Bia"}, &seat); st != 200 || seat.Seat != -1 || !seat.Waiting {
+		t.Fatalf("Bia: %d %+v", st, seat)
+	}
+	call(t, bia, "GET", url, nil, &sum)
+	if !sum.You.Waiting || sum.You.Seated {
+		t.Fatalf("Bia waiting: %+v", sum.You)
+	}
+	var e ErrorResponse
+	if st := call(t, caio, "POST", url+"/seat", SeatRequest{Nickname: "Caio"}, &e); st != 409 || e.Error != "table_full" {
+		t.Fatalf("Caio: %d %+v", st, e)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/poker/card"
 	"github.com/mathsant/pokerbagres-web/internal/poker/eval"
@@ -20,6 +21,8 @@ type TableView struct {
 	Hand       *HandView   // nil between hands
 	Clock      *ClockView  // nil when no one acts
 	Scoreboard []ScoreRow
+	// WaitingCount is how many people wait for a bot's seat (research B8).
+	WaitingCount int
 }
 
 // TableInfo is the public description of the table.
@@ -58,6 +61,15 @@ type SeatView struct {
 	LastAction       poker.ActionType
 	HoleCards        []card.Card // only the viewer's own, or cards the engine exposed
 	LeavingAfterHand bool
+	// JoiningNextHand: seated during the running hand, plays from the next.
+	JoiningNextHand bool
+	Bot             *BotSeatView // nil for a person
+}
+
+// BotSeatView marks a bot. Level is the one of the running hand: a change
+// asked during it shows from the next hand.
+type BotSeatView struct {
+	Level bot.Level
 }
 
 // HandView is the public state of the hand, with the result once it ended.
@@ -114,13 +126,24 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		}
 	}
 
+	yielding := map[*Player]bool{}
+	if t.phase == PhasePlaying {
+		yielding = t.yieldingBots()
+	}
 	for s, p := range t.seats {
 		if p == nil {
 			continue
 		}
 		sv := &SeatView{
 			Seat: s, Nickname: p.Nickname, Stack: p.Stack, Status: p.Status,
-			Connected: p.connections > 0, LeavingAfterHand: p.leaveAfterHand,
+			Connected: p.connections > 0, LeavingAfterHand: p.leaveAfterHand || p.exitAfterHand,
+			JoiningNextHand: t.phase == PhasePlaying && !t.dealt[s],
+		}
+		if yielding[p] {
+			sv.LeavingAfterHand = true
+		}
+		if p.Bot != nil {
+			sv.Bot = &BotSeatView{Level: p.Bot.Level}
 		}
 		if pv != nil {
 			for _, ps := range pv.Players {
@@ -135,6 +158,12 @@ func (t *Table) buildView(g account.GuestID) TableView {
 			}
 		}
 		v.Seats[s] = sv
+	}
+
+	for _, p := range t.players {
+		if p.Status == StatusWaiting {
+			v.WaitingCount++
+		}
 	}
 
 	if t.phase == PhasePlaying && t.clock != nil && t.clock.seat >= 0 {

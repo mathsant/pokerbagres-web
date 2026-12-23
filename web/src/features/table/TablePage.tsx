@@ -10,6 +10,8 @@ import { PlayingCard } from '../../shared/components/PlayingCard'
 import { formatChips, inviteUrl } from '../../shared/format'
 import type { ClockTotals } from './clock'
 import { ActionBar } from './components/ActionBar'
+import { AddBotDialog } from './components/AddBotDialog'
+import { BotDialog } from './components/BotDialog'
 import { ClosedNotice } from './components/ClosedNotice'
 import { Dialog } from './components/Dialog'
 import { EmptySeat } from './components/EmptySeat'
@@ -56,7 +58,10 @@ export function TablePage({ code }: { code: string }) {
   const queryClient = useQueryClient()
 
   // Left the table, or the server refused the connection: the invite page decides what to show.
-  const gone = (view !== null && view.you.seat < 0) || (status === 'closed' && ending === null)
+  // Someone waiting for a bot's seat has no seat yet but stays (spec 003).
+  const gone =
+    (view !== null && view.you.seat < 0 && view.you.status !== 'waiting') ||
+    (status === 'closed' && ending === null)
   useEffect(() => {
     if (gone) void queryClient.invalidateQueries({ queryKey: tableQueryKey(code) })
   }, [gone, code, queryClient])
@@ -77,6 +82,7 @@ export function TablePage({ code }: { code: string }) {
     )
   }
   const startingStack = config.data ? view.table.bigBlind * config.data.startingStackBB : undefined
+  const botStack = config.data ? view.table.bigBlind * config.data.botStackBB : undefined
   return (
     <TableScreen
       code={code}
@@ -86,6 +92,7 @@ export function TablePage({ code }: { code: string }) {
       receivedAt={receivedAt}
       clockTotals={clockTotals}
       startingStack={startingStack}
+      botStack={botStack}
       send={send}
     />
   )
@@ -99,18 +106,22 @@ interface ScreenProps {
   receivedAt: number
   clockTotals: ClockTotals | null
   startingStack: number | undefined
+  botStack: number | undefined
   send: (cmd: Command) => void
 }
 
 /** Draws one table_state as it is, without animation (RF-036). */
 export function TableScreen(props: ScreenProps) {
-  const { code, view, status, rejected, receivedAt, clockTotals, startingStack, send } = props
+  const { code, view, status, rejected, receivedAt, clockTotals, startingStack, botStack, send } =
+    props
   const viewport = useViewport()
   const { mode, scale, top } = fit(viewport.w, viewport.h)
   const g = geometry(mode)
   const [copied, setCopied] = useState(false)
   const [dialog, setDialog] = useState<'score' | 'menu' | 'close' | null>(null)
   const [removing, setRemoving] = useState<Seat | null>(null)
+  const [botSeatAt, setBotSeatAt] = useState<number | null>(null)
+  const [addingAt, setAddingAt] = useState<number | null>(null)
 
   useEffect(() => {
     if (!copied) return
@@ -123,6 +134,8 @@ export function TableScreen(props: ScreenProps) {
   }, [copied])
 
   const { table, you, hand, clock } = view
+  // The bot of the open dialog, as the last state shows it (it may have left).
+  const botSeat = botSeatAt === null ? null : (view.seats[botSeatAt] ?? null)
   const mySeat = you.seat
   const me = view.seats.find((s) => s?.seat === mySeat) ?? null
   const nameOf = (seat: number) => view.seats[seat]?.nickname ?? `Lugar ${seat + 1}`
@@ -140,9 +153,15 @@ export function TableScreen(props: ScreenProps) {
     for (const w of pot.winners) for (const c of w.rank?.cards ?? []) winning.add(c)
   }
 
+  // Players with chips who are not sitting out; the server decides when a hand starts.
+  const able = view.seats.filter((s) => s?.status === 'active' && s.stack > 0).length
   let message: string | null = null
-  if (table.phase === 'waiting') message = 'Esperando jogadores. Mande o convite para mais gente.'
-  else if (hand?.result) message = resultText(hand.result, nameOf, mySeat)
+  if (table.phase === 'waiting') {
+    message =
+      you.isHost && able < 2
+        ? 'Adicione um bot para jogar'
+        : 'Esperando jogadores. Mande o convite para mais gente.'
+  } else if (hand?.result) message = resultText(hand.result, nameOf, mySeat)
 
   const actedThisStreet = new Set(
     (hand?.history ?? []).filter((h) => h.street === hand?.street).map((h) => h.seat),
@@ -257,7 +276,20 @@ export function TableScreen(props: ScreenProps) {
             if (pos === 0 && mySeat >= 0) return null
             if (!seat) {
               return (
-                <EmptySeat key={i} position={pos} mode={mode} copied={copied} onCopy={copyInvite} />
+                <EmptySeat
+                  key={i}
+                  position={pos}
+                  mode={mode}
+                  copied={copied}
+                  onCopy={copyInvite}
+                  onAddBot={
+                    you.isHost
+                      ? () => {
+                          setAddingAt(i)
+                        }
+                      : undefined
+                  }
+                />
               )
             }
             return (
@@ -271,7 +303,8 @@ export function TableScreen(props: ScreenProps) {
                 onSelect={
                   you.isHost
                     ? () => {
-                        setRemoving(seat)
+                        if (seat.bot) setBotSeatAt(i)
+                        else setRemoving(seat)
                       }
                     : undefined
                 }
@@ -394,6 +427,11 @@ export function TableScreen(props: ScreenProps) {
             }}
           />
         )}
+        {you.status === 'waiting' && (
+          <p className={styles.waitingNotice} role="status">
+            Você entra na próxima mão, no lugar de um bot
+          </p>
+        )}
         {you.status === 'sitting_out' && (
           <SitOutBanner
             onSitBack={() => {
@@ -459,6 +497,36 @@ export function TableScreen(props: ScreenProps) {
             </button>
           </div>
         </Dialog>
+      )}
+      {addingAt !== null && (
+        <AddBotDialog
+          stack={botStack}
+          onAdd={(level) => {
+            send({ type: 'add_bot', seat: addingAt, level })
+          }}
+          onClose={() => {
+            setAddingAt(null)
+          }}
+        />
+      )}
+      {botSeat?.bot && (
+        <BotDialog
+          nickname={botSeat.nickname}
+          level={botSeat.bot.level}
+          leaving={botSeat.leavingAfterHand}
+          onLevel={(level) => {
+            send({ type: 'set_bot_level', seat: botSeat.seat, level })
+          }}
+          onRemove={() => {
+            send({ type: 'remove_bot', seat: botSeat.seat })
+          }}
+          onKeep={() => {
+            send({ type: 'keep_bot', seat: botSeat.seat })
+          }}
+          onClose={() => {
+            setBotSeatAt(null)
+          }}
+        />
       )}
       {removing && (
         <RemovePlayerDialog

@@ -3,8 +3,12 @@ package table
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/poker/card"
 )
@@ -173,4 +177,127 @@ func shuffleWith(rng *rand.Rand) card.Deck {
 	d := fixedDeck()
 	rng.Shuffle(len(d), func(i, j int) { d[i], d[j] = d[j], d[i] })
 	return d
+}
+
+// TestConservationWithBots: like TestConservation, with bots coming and going,
+// level changes, people waiting for their seats, automatic stacks for busted
+// bots and timeouts (spec 003, RF-015).
+func TestConservationWithBots(t *testing.T) {
+	hands := 2000
+	if testing.Short() {
+		hands = 200
+	}
+	rng := rand.New(rand.NewPCG(3, 5))
+	tbl, _ := syncTable(t, 6)
+	tbl.shuffle = func() card.Deck { return shuffleWith(rng) }
+	tbl.botRand = rand.New(rand.NewPCG(9, 9))
+	tbl.decide = func(poker.PlayerView, bot.Level, *rand.Rand) poker.Action { return poker.Action{} } // never applied
+	levels := []bot.Level{bot.Easy, bot.Medium, bot.Hard}
+	host := func(c Command) { _ = tbl.do(tbl.host, withSeq(c, tbl.stateSeq)) }
+	nextGuest := 0
+	sitNew := func() {
+		nextGuest++
+		_, _ = tbl.sit(guest(100+nextGuest), fmt.Sprintf("N%d", nextGuest))
+	}
+	randomSeat := func() int { return rng.IntN(len(tbl.seats)) }
+	sitNew()
+	for range 3 {
+		host(AddBot{Seat: slices.Index(tbl.seats, nil), Level: levels[rng.IntN(3)]})
+	}
+
+	sawWaiting := false
+	for steps := 0; tbl.handSeq < int64(hands); steps++ {
+		if steps > hands*200 {
+			t.Fatalf("table stuck at hand %d, phase %s", tbl.handSeq, tbl.phase)
+		}
+		switch tbl.phase {
+		case PhasePlaying:
+			l, _ := tbl.hand.Legal()
+			if p := tbl.seats[l.Seat]; p.isBot() {
+				a := randomAction(l, rng)
+				if rng.IntN(20) == 0 {
+					tbl.onReserveTimer(tbl.clock, tbl.clock.turnSeq) // a stuck bot
+				} else {
+					tbl.onBotAction(tbl.clock, tbl.clock.turnSeq, a)
+				}
+			} else {
+				playStep(t, tbl, rng)
+			}
+		case PhaseShowdownPause:
+			for _, p := range tbl.seats {
+				if p != nil && p.isBot() && (p.Status != StatusActive || p.Stack == 0) {
+					t.Fatalf("bot after the hand: %+v", p)
+				}
+			}
+			checkNetZero(t, tbl)
+			tbl.endPause(tbl.handSeq)
+		default:
+			sitNew()
+			for _, p := range tbl.seats {
+				if p != nil && !p.isBot() {
+					_ = tbl.do(p.Guest, Rebuy{ActionSeq: tbl.stateSeq})
+					_ = tbl.do(p.Guest, SitBack{ActionSeq: tbl.stateSeq})
+				}
+			}
+		}
+		switch rng.IntN(30) {
+		case 0:
+			host(AddBot{Seat: randomSeat(), Level: levels[rng.IntN(3)]})
+		case 1:
+			host(SetBotLevel{Seat: randomSeat(), Level: levels[rng.IntN(3)]})
+		case 2:
+			host(RemoveBot{Seat: randomSeat()})
+		case 3:
+			host(KeepBot{Seat: randomSeat()})
+		case 4:
+			sitNew() // may wait for a bot's seat
+		case 5:
+			if p := randomSeated(tbl, rng); p != nil && !p.isBot() {
+				_ = tbl.do(p.Guest, Leave{ActionSeq: tbl.stateSeq})
+			}
+		case 6:
+			if len(tbl.waiting) > 0 {
+				_ = tbl.do(tbl.waiting[rng.IntN(len(tbl.waiting))].Guest, Leave{ActionSeq: tbl.stateSeq})
+			}
+		}
+		checkChips(t, tbl)
+		sawWaiting = sawWaiting || len(tbl.waiting) > 0
+		for _, w := range tbl.waiting {
+			if w.Stack != 0 || w.Seat != -1 || w.Status != StatusWaiting {
+				t.Fatalf("waiting person = %+v", w)
+			}
+		}
+	}
+	if !sawWaiting || botRebuys(tbl) == 0 {
+		t.Fatalf("cases not reached: waiting %v, bot rebuys %d", sawWaiting, botRebuys(tbl))
+	}
+	if err := tbl.do(tbl.host, CloseTable{ActionSeq: tbl.stateSeq}); err != nil {
+		t.Fatal(err)
+	}
+	checkChips(t, tbl)
+	checkNetZero(t, tbl)
+}
+
+func randomAction(l poker.LegalActions, rng *rand.Rand) poker.Action {
+	a := poker.Action{Type: l.Types[rng.IntN(len(l.Types))]}
+	if a.Type == poker.Bet || a.Type == poker.Raise {
+		a.Amount = l.MinTo + rng.Int64N(l.MaxTo-l.MinTo+1)
+	}
+	return a
+}
+
+// botRebuys counts the automatic stacks: bot buy-ins beyond the first.
+func botRebuys(tbl *Table) int {
+	seen := map[account.GuestID]bool{}
+	n := 0
+	for _, e := range tbl.ledger {
+		if e.Kind != BuyIn || !strings.HasPrefix(string(e.Guest), "bot:") {
+			continue
+		}
+		if seen[e.Guest] {
+			n++
+		}
+		seen[e.Guest] = true
+	}
+	return n
 }

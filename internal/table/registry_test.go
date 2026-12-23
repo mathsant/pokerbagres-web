@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 )
 
 func newTestRegistry(t *testing.T) (*Registry, *memStore) {
@@ -155,5 +157,70 @@ func TestRegistryLoadAndShutdown(t *testing.T) {
 	}
 	if _, err := r2.Get(ctx, closed); !errors.Is(err, ErrClosed) {
 		t.Fatalf("closed table: %v", err)
+	}
+}
+
+func TestRegistryCreateWithBots(t *testing.T) {
+	r, store := newTestRegistry(t)
+	ctx := context.Background()
+	for _, tt := range []struct {
+		name string
+		cfg  CreateConfig
+		err  error
+	}{
+		{"negative", CreateConfig{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 3, Bots: -1}, ErrInvalidBots},
+		{"no seat left for a person", CreateConfig{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 3, Bots: 3, BotLevel: bot.Easy}, ErrInvalidBots},
+		{"no level", CreateConfig{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 3, Bots: 1}, bot.ErrInvalidLevel},
+		{"bad level", CreateConfig{Name: "x", SmallBlind: 25, BigBlind: 50, Seats: 3, Bots: 1, BotLevel: "expert"}, bot.ErrInvalidLevel},
+	} {
+		if _, err := r.Create(ctx, guest(0), tt.cfg); !errors.Is(err, tt.err) {
+			t.Fatalf("%s: err = %v, want %v", tt.name, err, tt.err)
+		}
+	}
+
+	code, err := r.Create(ctx, guest(0), CreateConfig{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 6, Bots: 4, BotLevel: bot.Medium})
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap := store.tables[code]
+	if len(snap.Players) != 4 || len(snap.Ledger) != 4 {
+		t.Fatalf("stored players %d, ledger %d; want 4 bots with buy-ins", len(snap.Players), len(snap.Ledger))
+	}
+	for i, p := range snap.Players {
+		if p.Seat != i || p.BotLevel != bot.Medium || p.Stack != 5000 || p.SatSeq != snap.Ledger[i].Seq {
+			t.Fatalf("bot %d = %+v", i, p)
+		}
+	}
+	tbl, _ := r.Get(ctx, code)
+	var phase Phase
+	_ = tbl.exec(ctx, func() error { phase = tbl.phase; return nil })
+	if phase != PhaseWaiting {
+		t.Fatalf("bots alone: phase %s", phase)
+	}
+	s, _ := r.Summary(ctx, code, guest(1))
+	if s.Occupied != 4 || !s.CanSit || s.ReplacesBot || len(s.Players) != 4 || !s.Players[0].IsBot {
+		t.Fatalf("summary with free seats = %+v", s)
+	}
+}
+
+func TestRegistrySummaryFullTable(t *testing.T) {
+	r, _ := newTestRegistry(t)
+	ctx := context.Background()
+	code, _ := r.Create(ctx, guest(0), CreateConfig{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 2, Bots: 1, BotLevel: bot.Easy})
+	tbl, _ := r.Get(ctx, code)
+	sit(t, tbl, guest(1), "Ana") // a hand starts: Ana and the bot
+
+	s, _ := r.Summary(ctx, code, guest(2))
+	if !s.CanSit || !s.ReplacesBot {
+		t.Fatalf("full with a bot: %+v", s)
+	}
+	if seat, err := tbl.Sit(ctx, guest(2), "Bia"); err != nil || seat != -1 {
+		t.Fatalf("seat %d, err %v", seat, err)
+	}
+	if s, _ := r.Summary(ctx, code, guest(2)); !s.You.Waiting || s.You.Seated {
+		t.Fatalf("waiting you = %+v", s.You)
+	}
+	if s, _ := r.Summary(ctx, code, guest(3)); s.CanSit || s.ReplacesBot {
+		t.Fatalf("full, the bot already taken: %+v", s)
 	}
 }

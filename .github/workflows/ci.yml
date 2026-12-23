@@ -39,6 +39,22 @@ jobs:
           go run github.com/gzuidhof/tygo@v0.2.21 generate
           git diff --exit-code web/src/generated
 
+  # Full-size bot simulation, no -race (research B15). It takes longer than the
+  # default 10 min of go test on a runner, so each test has its own job.
+  bot-sim:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [TestSimValidity, TestSimRanking]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Bot simulation, full size
+        run: BOT_SIM=full go test ./internal/bot -run '^${{ matrix.test }}$' -timeout 20m -v
+
   web:
     runs-on: ubuntu-latest
     defaults:

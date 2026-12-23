@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 )
 
@@ -15,6 +16,10 @@ const maxBody = 4 << 10
 func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	resp := ConfigResponse{
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
+		BotStackBB: s.Rules.BotStackBB,
+	}
+	for _, l := range bot.Levels() {
+		resp.BotLevels = append(resp.BotLevels, string(l))
 	}
 	for _, b := range s.Rules.BlindOptions {
 		resp.BlindOptions = append(resp.BlindOptions, BlindOption{Small: b.Small, Big: b.Big})
@@ -33,6 +38,7 @@ func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 	}
 	code, err := s.Registry.Create(r.Context(), g, table.CreateConfig{
 		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
+		Bots: req.Bots, BotLevel: bot.Level(req.BotLevel),
 	})
 	if err != nil {
 		s.writeError(w, err)
@@ -60,11 +66,11 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 	resp := TableSummary{
 		Code: sum.Code, Name: sum.Name, SmallBlind: sum.SmallBlind, BigBlind: sum.BigBlind,
 		SeatCount: sum.SeatCount, Occupied: sum.Occupied, StartingStack: sum.StartingStack,
-		HostNickname: sum.HostNickname, Players: []SummarySeat{},
-		You: SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Removed: sum.You.Removed},
+		HostNickname: sum.HostNickname, CanSit: sum.CanSit, ReplacesBot: sum.ReplacesBot, Players: []SummarySeat{},
+		You: SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed},
 	}
 	for _, p := range sum.Players {
-		resp.Players = append(resp.Players, SummarySeat{Seat: p.Seat, Nickname: p.Nickname})
+		resp.Players = append(resp.Players, SummarySeat{Seat: p.Seat, Nickname: p.Nickname, IsBot: p.IsBot})
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -93,7 +99,8 @@ func (s *server) seat(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, SeatResponse{Seat: seat})
+	// Seat -1: waiting for a bot's seat (contracts/http-api.md).
+	writeJSON(w, http.StatusOK, SeatResponse{Seat: seat, Waiting: seat < 0})
 }
 
 // guest returns the guest of the request. With create, a browser without a

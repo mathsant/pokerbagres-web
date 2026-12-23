@@ -1,4 +1,4 @@
-import type { PlayerStatus, RejectReason, Seat } from '../../generated/messages'
+import type { BotLevel, PlayerStatus, RejectReason, Seat } from '../../generated/messages'
 import { formatChips } from '../../shared/format'
 
 /**
@@ -63,6 +63,7 @@ const REASONS: Record<RejectReason, string> = {
   amount_too_high: 'Valor acima do que você tem.',
   not_host: 'Só quem criou a mesa pode fazer isso.',
   invalid_seat: 'Esse lugar não pode ser escolhido.',
+  invalid_level: 'Esse nível de bot não existe.',
   not_allowed_now: 'Não dá para fazer isso agora.',
 }
 
@@ -80,4 +81,23 @@ export function statusTag(status: PlayerStatus): string | null {
     default:
       return null
   }
+}
+
+const LEVELS: Record<BotLevel, string> = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' }
+
+/** Name of a bot level ("Médio"). */
+export function levelText(level: BotLevel): string {
+  return LEVELS[level]
+}
+
+/**
+ * Badge under a plate, or null: leaving, joining, a status, or disconnected.
+ * A bot has no connection, so it is never "Desconectado".
+ */
+export function seatBadge(seat: Seat): string | null {
+  if (seat.leavingAfterHand) return 'Sai após a mão'
+  if (seat.joiningNextHand) return 'Entra na próxima'
+  const status = statusTag(seat.status)
+  if (status) return status
+  return seat.connected || seat.bot ? null : 'Desconectado'
 }

@@ -81,3 +81,46 @@ func TestCheckConservation(t *testing.T) {
 		}
 	}
 }
+
+func TestScoreboardWithBots(t *testing.T) {
+	players := []*Player{
+		{Guest: "ana", Nickname: "Ana", Seat: 0, Stack: 7000, Status: StatusActive, Played: true},
+		{Guest: "bot:a", Nickname: "Dourado", Seat: 1, Stack: 2000, Status: StatusActive, Played: true, Bot: &BotInfo{Level: "hard"}},
+		// Played and left with 6000.
+		{Guest: "bot:b", Nickname: "Piaba", Seat: -1, Status: StatusLeft, Played: true, Bot: &BotInfo{Level: "easy"}},
+		// Added and removed before any hand: not on the scoreboard.
+		{Guest: "bot:c", Nickname: "Lambari", Seat: -1, Status: StatusLeft, Bot: &BotInfo{Level: "easy"}},
+		// Waiting for a bot's seat, no chips yet: not on the scoreboard.
+		{Guest: "wil", Nickname: "Wil", Seat: -1, Status: StatusWaiting},
+	}
+	ledger := []LedgerEntry{
+		{Seq: 1, Guest: "ana", Kind: BuyIn, Amount: 5000},
+		{Seq: 2, Guest: "bot:a", Kind: BuyIn, Amount: 5000},
+		{Seq: 3, Guest: "bot:b", Kind: BuyIn, Amount: 5000},
+		{Seq: 4, Guest: "bot:c", Kind: BuyIn, Amount: 5000},
+		{Seq: 5, Guest: "bot:c", Kind: CashOut, Amount: 5000},
+		{Seq: 6, Guest: "bot:b", Kind: CashOut, Amount: 6000},
+	}
+	rows := buildScoreboard(players, ledger)
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v, want Ana, Dourado and Piaba", rows)
+	}
+	var sum int64
+	byName := map[string]ScoreRow{}
+	for _, r := range rows {
+		sum += r.Net
+		byName[r.Nickname] = r
+	}
+	if sum != 0 {
+		t.Fatalf("Σ net = %d, want 0", sum)
+	}
+	if r := byName["Dourado"]; !r.IsBot || r.Net != -3000 || !r.Seated {
+		t.Fatalf("Dourado = %+v", r)
+	}
+	if r := byName["Piaba"]; !r.IsBot || r.Net != 1000 || r.Seated {
+		t.Fatalf("Piaba = %+v", r)
+	}
+	if r := byName["Ana"]; r.IsBot || r.Net != 2000 {
+		t.Fatalf("Ana = %+v", r)
+	}
+}

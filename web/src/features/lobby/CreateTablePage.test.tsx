@@ -14,6 +14,8 @@ const CONFIG = {
   minSeats: 2,
   maxSeats: 6,
   startingStackBB: 100,
+  botLevels: ['easy', 'medium', 'hard'],
+  botStackBB: 100,
 }
 
 function setup(
@@ -31,14 +33,15 @@ afterEach(() => {
 })
 
 describe('CreateTablePage', () => {
-  it('shows only name, blinds and seats, with the starting stack of the blind', async () => {
+  it('shows name, blinds, seats and bots, with the starting stack of the blind', async () => {
     setup()
     expect(await screen.findByLabelText('Nome da mesa')).toHaveAttribute('maxLength', '24')
     expect(screen.getByText('Só com o link')).toBeInTheDocument()
     expect(screen.getByText('Cada um começa com 5.000 fichas.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '100/200' }))
     expect(screen.getByText('Cada um começa com 20.000 fichas.')).toBeInTheDocument()
-    expect(screen.queryByText(/bot/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Bots para completar')).toBeInTheDocument()
+    expect(screen.queryByText('Nível dos bots')).not.toBeInTheDocument()
     expect(screen.queryByText('Qualquer pessoa')).not.toBeInTheDocument()
     expect(screen.queryByText('Só contas')).not.toBeInTheDocument()
   })
@@ -62,6 +65,35 @@ describe('CreateTablePage', () => {
       smallBlind: 25,
       bigBlind: 50,
       seats: 4,
+    })
+  })
+
+  it('adds bots up to seats − 1, with their level, and sends them', async () => {
+    const fetch = setup()
+    await userEvent.type(await screen.findByLabelText('Nome da mesa'), 'Mesa')
+    const more = screen.getByRole('button', { name: 'Mais um bot' })
+    const less = screen.getByRole('button', { name: 'Menos um bot' })
+    expect(less).toBeDisabled()
+    for (let i = 0; i < 6; i++) await userEvent.click(more)
+    expect(screen.getByRole('status', { name: 'Bots para completar' })).toHaveTextContent('5')
+    expect(more).toBeDisabled()
+    expect(screen.getByRole('img', { name: 'Mesa com 6 de 6 lugares ocupados' })).toHaveTextContent(
+      'bot',
+    )
+    fireEvent.change(screen.getByLabelText('Lugares'), { target: { value: '3' } })
+    expect(screen.getByRole('status', { name: 'Bots para completar' })).toHaveTextContent('2')
+    expect(screen.getByRole('button', { name: 'Médio' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Difícil' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
+    await screen.findByText('Mesa pronta. Chame o pessoal')
+    const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
+    expect(JSON.parse(call?.[1]?.body as string)).toEqual({
+      name: 'Mesa',
+      smallBlind: 25,
+      bigBlind: 50,
+      seats: 3,
+      bots: 2,
+      botLevel: 'hard',
     })
   })
 

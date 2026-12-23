@@ -1,6 +1,8 @@
 # Render Blueprint (research R16): two equal environments, each a Docker
 # web service with its own Postgres 18. One instance, no autoscaling: each
 # table lives in one process. Check plans and prices on the day of deploy.
+# Table and bot rules (TURN_TIME, BOT_THINK_MIN/MAX, BOT_STACK_BB, BOT_NAMES…)
+# use the code defaults; add them to envVars only to change a value.
 services:
   - type: web
     name: pokerbagres-staging

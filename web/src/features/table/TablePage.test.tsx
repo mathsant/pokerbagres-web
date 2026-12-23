@@ -17,6 +17,8 @@ const seat = (i: number, nickname: string, patch: Partial<Seat> = {}): Seat => (
   lastAction: '',
   holeCards: null,
   leavingAfterHand: false,
+  joiningNextHand: false,
+  bot: null,
   ...patch,
 })
 
@@ -66,9 +68,10 @@ function preflop(): TableStateMessage {
       ],
     },
     clock: { seat: 1, turnRemainingMs: 18000, reserveRemainingMs: 30000, usingReserve: false },
+    waitingCount: 0,
     scoreboard: [
-      { nickname: 'Bia', buyIns: 1, stack: 5000, net: 0, seated: true },
-      { nickname: 'Você', buyIns: 1, stack: 5000, net: 0, seated: true },
+      { nickname: 'Bia', buyIns: 1, stack: 5000, net: 0, seated: true, isBot: false },
+      { nickname: 'Você', buyIns: 1, stack: 5000, net: 0, seated: true, isBot: false },
     ],
   }
 }
@@ -85,6 +88,7 @@ function draw(view: TableStateMessage) {
         receivedAt={performance.now()}
         clockTotals={{ key: 'k', turn: 20000, reserve: 30000 }}
         startingStack={5000}
+        botStack={5000}
         send={send}
       />
     </MemoryRouter>,
@@ -190,12 +194,102 @@ describe('TableScreen', () => {
     view.table.phase = 'waiting'
     view.hand = null
     view.clock = null
-    view.you = { seat: 1, status: 'active', isHost: true }
+    view.you = { seat: 1, status: 'active', isHost: false }
     view.seats = [null, seat(1, 'Você', { inHand: false }), null, null]
     draw(view)
     expect(screen.getByText(/Esperando jogadores/)).toBeInTheDocument()
     expect(faces()).toEqual([])
     expect(screen.getAllByRole('button', { name: 'Lugar vago. Copiar convite' })).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Adicionar bot' })).toBeNull()
+  })
+
+  it('waiting, host alone: asks for a bot and adds one', async () => {
+    const view = preflop()
+    view.table.phase = 'waiting'
+    view.hand = null
+    view.clock = null
+    view.you = { seat: 1, status: 'active', isHost: true }
+    view.seats = [null, seat(1, 'Você', { inHand: false }), null, null]
+    const { send } = draw(view)
+    expect(screen.getByText('Adicione um bot para jogar')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Lugar vago/ })).toBeNull()
+    const add = screen.getAllByRole('button', { name: 'Adicionar bot' })
+    expect(add).toHaveLength(3)
+    await userEvent.click(add[0] as HTMLElement)
+    const dialog = screen.getByRole('dialog', { name: 'Adicionar bot' })
+    expect(dialog).toHaveTextContent('com 5.000 fichas')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Médio' }))
+    expect(send).toHaveBeenCalledWith({ type: 'add_bot', seat: 0, level: 'medium' })
+  })
+
+  it('host: changes, removes and keeps a bot', async () => {
+    const view = preflop()
+    view.you.isHost = true
+    view.seats[0] = seat(0, 'Dourado', { connected: false, bot: { level: 'medium' } })
+    const { send, rerender } = draw(view)
+    expect(screen.getByRole('group', { name: 'Cartas de Dourado' })).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: /^Dourado, bot nível médio.*Mudar ou remover$/ }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar para Difícil' }))
+    expect(send).toHaveBeenCalledWith({ type: 'set_bot_level', seat: 0, level: 'hard' })
+    await userEvent.click(screen.getByRole('button', { name: /^Dourado.*Mudar ou remover$/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remover da mesa' }))
+    expect(send).toHaveBeenCalledWith({ type: 'remove_bot', seat: 0 })
+
+    const leaving = preflop()
+    leaving.you.isHost = true
+    leaving.seats[0] = seat(0, 'Dourado', {
+      connected: false,
+      leavingAfterHand: true,
+      bot: { level: 'medium' },
+    })
+    rerender(
+      <MemoryRouter>
+        <TableScreen
+          code="7K2QM9XA"
+          view={leaving}
+          status="open"
+          rejected={null}
+          receivedAt={performance.now()}
+          clockTotals={{ key: 'k', turn: 20000, reserve: 30000 }}
+          startingStack={5000}
+          botStack={5000}
+          send={send}
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Sai após a mão')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Dourado.*Mudar ou remover$/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Manter na mesa' }))
+    expect(send).toHaveBeenCalledWith({ type: 'keep_bot', seat: 0 })
+  })
+
+  it('a guest sees the bot badge but cannot open the bot dialog', () => {
+    const view = preflop()
+    view.seats[0] = seat(0, 'Dourado', { connected: false, bot: { level: 'easy' } })
+    draw(view)
+    expect(screen.getByRole('group', { name: /^Dourado, bot nível fácil/ })).toHaveTextContent(
+      'bot',
+    )
+    expect(screen.queryByRole('button', { name: /Mudar ou remover/ })).toBeNull()
+  })
+
+  it('waiting for a bot seat: the public table and the notice', () => {
+    const view = preflop()
+    view.you = { seat: -1, status: 'waiting', isHost: false }
+    view.clock = { seat: 0, turnRemainingMs: 18000, reserveRemainingMs: 30000, usingReserve: false }
+    view.waitingCount = 1
+    view.seats[3] = seat(3, 'Dourado', {
+      connected: false,
+      leavingAfterHand: true,
+      bot: { level: 'hard' },
+    })
+    draw(view)
+    expect(screen.getByText('Você entra na próxima mão, no lugar de um bot')).toBeInTheDocument()
+    expect(faces()).toEqual([])
+    expect(screen.queryByRole('group', { name: 'Você, você' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sair da mesa' })).toBeInTheDocument()
   })
 
   it('busted: offers a new stack', async () => {

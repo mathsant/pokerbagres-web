@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 )
@@ -126,6 +127,14 @@ func command(m ClientMessage) (table.Command, bool) {
 		return table.RemovePlayer{ActionSeq: m.ActionSeq, Seat: m.Seat}, true
 	case "close_table":
 		return table.CloseTable{ActionSeq: m.ActionSeq}, true
+	case "add_bot":
+		return table.AddBot{ActionSeq: m.ActionSeq, Seat: m.Seat, Level: bot.Level(m.Level)}, true
+	case "set_bot_level":
+		return table.SetBotLevel{ActionSeq: m.ActionSeq, Seat: m.Seat, Level: bot.Level(m.Level)}, true
+	case "remove_bot":
+		return table.RemoveBot{ActionSeq: m.ActionSeq, Seat: m.Seat}, true
+	case "keep_bot":
+		return table.KeepBot{ActionSeq: m.ActionSeq, Seat: m.Seat}, true
 	}
 	return nil, false
 }

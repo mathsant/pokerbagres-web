@@ -6,6 +6,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 )
 
@@ -230,4 +231,40 @@ func TestIdleClose(t *testing.T) {
 			t.Fatalf("sit after idle close: %v", err)
 		}
 	})
+}
+
+// --- pause without people (spec 003, RF-024) ---
+
+func TestBotsDoNotPlayAlone(t *testing.T) {
+	// Seat 0 is a person sitting out, seat 1 a busted person, seats 2-4 bots.
+	tbl, _ := syncTable(t, 5, StatusSittingOut, StatusBusted, StatusActive, StatusActive, StatusActive)
+	for s := 2; s < 5; s++ {
+		makeBot(t, tbl, s, bot.Medium)
+	}
+	tbl.maybeStartHand()
+	if tbl.phase != PhaseWaiting || tbl.hand != nil {
+		t.Fatalf("bots alone: phase %s, want waiting", tbl.phase)
+	}
+	// The person comes back: the hand starts.
+	if err := tbl.do(guest(0), SitBack{ActionSeq: tbl.stateSeq}); err != nil {
+		t.Fatal(err)
+	}
+	if tbl.phase != PhasePlaying {
+		t.Fatalf("after sit back: phase %s, want a hand", tbl.phase)
+	}
+}
+
+func TestRebuyWakesATableOfBots(t *testing.T) {
+	tbl, _ := syncTable(t, 3, StatusBusted, StatusActive)
+	makeBot(t, tbl, 1, bot.Easy)
+	tbl.maybeStartHand()
+	if tbl.phase != PhaseWaiting {
+		t.Fatalf("phase %s, want waiting", tbl.phase)
+	}
+	if err := tbl.do(guest(0), Rebuy{ActionSeq: tbl.stateSeq}); err != nil {
+		t.Fatal(err)
+	}
+	if tbl.phase != PhasePlaying || !tbl.dealt[0] || !tbl.dealt[1] {
+		t.Fatalf("heads-up person and bot: phase %s, dealt %v", tbl.phase, tbl.dealt)
+	}
 }

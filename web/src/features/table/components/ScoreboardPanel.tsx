@@ -1,4 +1,5 @@
 import type { ScoreRow } from '../../../generated/messages'
+import { BotBadge } from '../../../shared/components/BotBadge'
 import { Button } from '../../../shared/components/Button'
 import { DataTable } from '../../../shared/components/DataTable'
 import { formatChips, formatNet } from '../../../shared/format'
@@ -25,7 +26,15 @@ export function ScoreboardTable({
         { label: 'Saldo', align: 'right' },
       ]}
       rows={rows.map((r) => [
-        r.seated ? r.nickname : `${r.nickname} (saiu)`,
+        <>
+          {r.seated ? r.nickname : `${r.nickname} (saiu)`}
+          {r.isBot && (
+            <>
+              {' '}
+              <BotBadge />
+            </>
+          )}
+        </>,
         r.buyIns,
         formatChips(r.stack),
         formatNet(r.net),

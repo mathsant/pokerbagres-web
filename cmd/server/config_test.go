@@ -37,12 +37,24 @@ func TestLoadConfigOverrides(t *testing.T) {
 	m["BLIND_OPTIONS"] = "1/2, 5/10"
 	m["MAX_SEATS"] = "9"
 	m["COOKIE_SECURE"] = "true"
+	m["BOT_THINK_MIN"] = "200ms"
+	m["BOT_THINK_MAX"] = "400ms"
+	m["BOT_STACK_BB"] = "50"
+	// 9 seats need 9 bot names.
+	m["BOT_NAMES"] = "Ana, Bia, Caio, Duda, Edu, Fê, Gui, Hugo, Iara"
 	cfg, err := loadConfig(env(m))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.Addr != ":9000" || cfg.Rules.TurnTime != 5*time.Second || cfg.Rules.MaxSeats != 9 || !cfg.SecureCookie {
 		t.Fatalf("cfg = %+v", cfg)
+	}
+	r := cfg.Rules
+	if r.BotThinkMin != 200*time.Millisecond || r.BotThinkMax != 400*time.Millisecond || r.BotStackBB != 50 {
+		t.Fatalf("bot rules = %v %v %d", r.BotThinkMin, r.BotThinkMax, r.BotStackBB)
+	}
+	if len(r.BotNames) != 9 || r.BotNames[5] != "Fê" {
+		t.Fatalf("bot names = %q", r.BotNames)
 	}
 	if b := cfg.Rules.BlindOptions; len(b) != 2 || b[1] != (table.BlindLevel{Small: 5, Big: 10}) {
 		t.Fatalf("blinds = %+v", b)
@@ -61,6 +73,11 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"BLIND_OPTIONS", "10-20", "BLIND_OPTIONS"},
 		{"BLIND_OPTIONS", "20/10", "invalid blinds"},
 		{"MAX_SEATS", "12", "max seats"},
+		{"MAX_SEATS", "9", "bot names"},
+		{"BOT_THINK_MIN", "x", "BOT_THINK_MIN"},
+		{"BOT_THINK_MAX", "30s", "bot think max"},
+		{"BOT_STACK_BB", "x", "BOT_STACK_BB"},
+		{"BOT_NAMES", "Ana,Bia", "bot names"},
 	}
 	for _, tt := range tests {
 		m := base()

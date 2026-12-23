@@ -37,8 +37,16 @@ button.plate {
   min-width: 0;
 }
 
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .name {
   display: block;
+  min-width: 0;
   font-weight: var(--weight-semibold);
   font-size: 16px;
   line-height: 1.25;
@@ -146,6 +154,11 @@ button.plate {
 :global(.mob) .info {
   text-align: center;
   width: 100%;
+}
+
+:global(.mob) .nameRow {
+  justify-content: center;
+  gap: 3px;
 }
 
 :global(.mob) .name {

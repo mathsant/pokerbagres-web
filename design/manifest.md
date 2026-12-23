@@ -18,10 +18,10 @@ Cada tela é um arquivo só, com as seções "Computador" e "Celular". Nomes, sa
 
 | Tela | Slug | Artboards (computador / celular) | Arquivo | Componentes principais | Feature | Status |
 |---|---|---|---|---|---|---|
-| Mesa | `table` | `Main` / `TableMobile` | `screens/table.md` | PlayerSeat, PlayingCard, ChipStack, PotDisplay, ActionBar | specs/002-private-table | — |
+| Mesa | `table` | `Main` / `TableMobile` | `screens/table.md` | PlayerSeat, PlayingCard, ChipStack, PotDisplay, ActionBar | specs/002-private-table, specs/003-table-bots | — |
 | Início | `home` | `Home` / `HomeMobile` | `screens/home.md` | TopBar, Button, TextInput, MiniTable, Panel, SeatDots | specs/002-private-table | — |
-| Criar mesa | `create-table` | `CreateTable` / `CreateTableMobile` | `screens/create-table.md` | TopBar, TextInput, Button, MiniTable, Panel | specs/002-private-table | — |
-| Entrar na mesa | `join-table` | `JoinTable` / `JoinTableMobile` | `screens/join-table.md` | TopBar, MiniTable, TextInput, Button | specs/002-private-table | — |
+| Criar mesa | `create-table` | `CreateTable` / `CreateTableMobile` | `screens/create-table.md` | TopBar, TextInput, Button, MiniTable, Panel | specs/002-private-table, specs/003-table-bots | — |
+| Entrar na mesa | `join-table` | `JoinTable` / `JoinTableMobile` | `screens/join-table.md` | TopBar, MiniTable, TextInput, Button | specs/002-private-table, specs/003-table-bots | — |
 | Sit & Go | `sit-and-go` | `SitAndGo` / `SitAndGoMobile` | `screens/sit-and-go.md` | TopBar, Panel, Chip, SeatDots, Button, DataTable | — | — |
 | Resultado do Sit & Go | `sit-and-go-result` | `SitAndGoResult` / `SitAndGoResultMobile` | `screens/sit-and-go-result.md` | TopBar, ChipStack, Button, Panel, DataTable | — | — |
 | Liga | `league` | `League` / `LeagueMobile` | `screens/league.md` | TopBar, Button, Panel, DataTable | — | — |

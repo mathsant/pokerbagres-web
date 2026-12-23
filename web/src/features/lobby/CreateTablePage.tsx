@@ -1,13 +1,16 @@
 import { useState, type SubmitEvent } from 'react'
+import type { BotLevel } from '../../generated/messages'
 import { useConfig, useCreateTable } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
+import { avatarColor } from '../../shared/components/avatar'
 import { Panel } from '../../shared/components/Panel'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { LoadingPage } from '../../shared/components/LoadingPage'
 import { copyText } from '../../shared/clipboard'
 import { formatChips } from '../../shared/format'
+import { levelText } from '../table/labels'
 import { errorText } from './errors'
 import layout from './lobby.module.css'
 import styles from './CreateTablePage.module.css'
@@ -15,8 +18,8 @@ import styles from './CreateTablePage.module.css'
 const MAX_NAME = 24
 
 /**
- * Create a table (design/screens/create-table.md): name, blinds and seats
- * only. Bots, "Qualquer pessoa" and "Só contas" come in later deliveries.
+ * Create a table (design/screens/create-table.md): name, blinds, seats and
+ * bots. "Qualquer pessoa" and "Só contas" come in later deliveries.
  */
 export function CreateTablePage() {
   const config = useConfig()
@@ -24,6 +27,8 @@ export function CreateTablePage() {
   const [name, setName] = useState('')
   const [blind, setBlind] = useState(1)
   const [seats, setSeats] = useState<number>()
+  const [bots, setBots] = useState(0)
+  const [botLevel, setBotLevel] = useState<BotLevel>('medium')
   const [copied, setCopied] = useState(false)
 
   if (config.isPending) return <LoadingPage />
@@ -38,9 +43,11 @@ export function CreateTablePage() {
     )
   }
 
-  const { blindOptions, minSeats, maxSeats, startingStackBB } = config.data
+  const { blindOptions, minSeats, maxSeats, startingStackBB, botLevels } = config.data
   const chosen = blindOptions[Math.min(blind, blindOptions.length - 1)]
   const seatCount = seats ?? maxSeats
+  // At least one seat stays for a person (RF-001).
+  const botCount = Math.min(bots, seatCount - 1)
   const created = create.data
 
   // Changing any option goes back to the draft.
@@ -58,6 +65,7 @@ export function CreateTablePage() {
       smallBlind: chosen.small,
       bigBlind: chosen.big,
       seats: seatCount,
+      ...(botCount > 0 ? { bots: botCount, botLevel } : {}),
     })
   }
 
@@ -69,7 +77,9 @@ export function CreateTablePage() {
           caption: 'você',
           captionColor: 'var(--color-accent)',
         }
-      : null,
+      : i <= botCount
+        ? { initial: 'B', color: avatarColor(i), caption: 'bot' }
+        : null,
   )
 
   return (
@@ -142,6 +152,64 @@ export function CreateTablePage() {
                 </output>
               </div>
             </div>
+            <div className={styles.group}>
+              <span id="bots" className={styles.legend}>
+                Bots para completar
+              </span>
+              <div className={styles.stepper}>
+                <Button
+                  size="square"
+                  variant="secondary"
+                  aria-label="Menos um bot"
+                  disabled={botCount === 0}
+                  onClick={() => {
+                    edit(() => {
+                      setBots(botCount - 1)
+                    })
+                  }}
+                >
+                  −
+                </Button>
+                <output role="status" aria-labelledby="bots" className={styles.seatCount}>
+                  {botCount}
+                </output>
+                <Button
+                  size="square"
+                  variant="secondary"
+                  aria-label="Mais um bot"
+                  disabled={botCount >= seatCount - 1}
+                  onClick={() => {
+                    edit(() => {
+                      setBots(botCount + 1)
+                    })
+                  }}
+                >
+                  +
+                </Button>
+              </div>
+            </div>
+            {botCount > 0 && (
+              <fieldset className={styles.group}>
+                <legend className={styles.legend}>Nível dos bots</legend>
+                <div className={styles.segments}>
+                  {botLevels.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      className={styles.segment}
+                      aria-pressed={l === botLevel}
+                      onClick={() => {
+                        edit(() => {
+                          setBotLevel(l)
+                        })
+                      }}
+                    >
+                      {levelText(l)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </div>
           <div className={layout.stack}>
             <MiniTable seats={preview} />

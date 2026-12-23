@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/db"
 )
 
@@ -65,6 +66,8 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 			if err := q.UpsertTablePlayer(ctx, db.UpsertTablePlayerParams{
 				TableID: t.ID, GuestID: string(p.Guest), Nickname: p.Nickname, NicknameKey: p.NicknameKey,
 				Seat: seat, Stack: p.Stack, Status: string(p.Status), TimeoutsInARow: int16(p.TimeoutsInARow),
+				BotLevel: pgtype.Text{String: string(p.BotLevel), Valid: p.BotLevel != ""},
+				SatSeq:   p.SatSeq, ExitAfterHand: p.ExitAfterHand, Played: p.Played,
 			}); err != nil {
 				return err
 			}
@@ -134,6 +137,7 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 		snap.Players = append(snap.Players, PlayerRecord{
 			Guest: account.GuestID(p.GuestID), Nickname: p.Nickname, NicknameKey: p.NicknameKey,
 			Seat: seat, Stack: p.Stack, Status: PlayerStatus(p.Status), TimeoutsInARow: int(p.TimeoutsInARow),
+			BotLevel: bot.Level(p.BotLevel.String), SatSeq: p.SatSeq, ExitAfterHand: p.ExitAfterHand, Played: p.Played,
 		})
 	}
 	entries, err := s.q.ListLedgerEntries(ctx, r.ID)

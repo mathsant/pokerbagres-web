@@ -2,10 +2,14 @@ package table
 
 import (
 	"context"
+	crand "crypto/rand"
+	"encoding/binary"
 	"log/slog"
+	"math/rand/v2"
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 )
 
@@ -36,22 +40,45 @@ const (
 	StatusBusted     PlayerStatus = "busted"
 	StatusLeft       PlayerStatus = "left"
 	StatusRemoved    PlayerStatus = "removed"
+	// StatusWaiting is a person with no seat yet, who takes a bot's seat
+	// between hands (research B8).
+	StatusWaiting PlayerStatus = "waiting"
 )
 
-// Player is one person who sat at the table, and one scoreboard row.
+// Player is one person or bot who sat at the table, and one scoreboard row.
 type Player struct {
-	Guest          account.GuestID
+	Guest          account.GuestID // for a bot, a synthetic "bot:" id
 	Nickname       string
 	NicknameKey    string
-	Seat           int   // -1 when left or removed
+	Seat           int   // -1 when left, removed or waiting
 	Stack          int64 // while a hand runs: the stack at its start
 	Status         PlayerStatus
 	TimeoutsInARow int
+	Bot            *BotInfo // nil for a person
+	SatSeq         int64    // seq of the buy-in that seated the player (research B9)
+	Played         bool     // dealt into at least one hand (research B10)
 
 	connections     int  // open WebSocket connections
 	leaveAfterHand  bool // leave asked during a hand
 	removeAfterHand bool // removal asked during a hand
+	exitAfterHand   bool // bot removed during a hand: plays it out, then leaves
 }
+
+// BotInfo is what makes a player a bot.
+type BotInfo struct {
+	Level     bot.Level // level of the running hand
+	nextLevel bot.Level // set during a hand, applied at its end; "" = no change
+}
+
+// level returns the level the bot will have after the running hand.
+func (b *BotInfo) level() bot.Level {
+	if b.nextLevel != "" {
+		return b.nextLevel
+	}
+	return b.Level
+}
+
+func (p *Player) isBot() bool { return p.Bot != nil }
 
 // Table is one live table. Its state belongs to the goroutine started by
 // start: every method sends a function to that goroutine through cmds and
@@ -68,6 +95,7 @@ type Table struct {
 
 	dealerSeat int
 	players    []*Player // join order; includes who left (scoreboard rows)
+	waiting    []*Player // people waiting for a bot's seat, in order of arrival
 	seats      []*Player // len seatCount; nil = empty
 
 	hand      *poker.Hand
@@ -88,6 +116,8 @@ type Table struct {
 
 	rules    Rules
 	shuffle  Shuffler
+	botRand  *rand.Rand // bot think times and decisions; only this goroutine uses it
+	decide   func(poker.PlayerView, bot.Level, *rand.Rand) poker.Action
 	store    Store
 	log      *slog.Logger
 	onClosed func(code string)
@@ -129,6 +159,8 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		conns:      map[*conn]struct{}{},
 		rules:      rules,
 		shuffle:    shuffle,
+		botRand:    newBotRand(),
+		decide:     bot.Decide,
 		store:      store,
 		log:        log.With("table_code", s.Table.Code),
 		cmds:       make(chan func()),
@@ -138,10 +170,17 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		p := &Player{
 			Guest: r.Guest, Nickname: r.Nickname, NicknameKey: r.NicknameKey,
 			Seat: r.Seat, Stack: r.Stack, Status: r.Status, TimeoutsInARow: r.TimeoutsInARow,
+			SatSeq: r.SatSeq, Played: r.Played, exitAfterHand: r.ExitAfterHand,
+		}
+		if r.BotLevel != "" {
+			p.Bot = &BotInfo{Level: r.BotLevel}
 		}
 		t.players = append(t.players, p)
 		if p.Seat >= 0 && p.Seat < len(t.seats) {
 			t.seats[p.Seat] = p
+		}
+		if p.Status == StatusWaiting {
+			t.waiting = append(t.waiting, p)
 		}
 	}
 	for _, e := range t.ledger {
@@ -165,6 +204,7 @@ func (t *Table) run(ctx context.Context) {
 	// Before any command: a loaded table deals at once, so the first one to
 	// connect after a restart already sees the new hand.
 	t.resetIdleTimer()
+	t.finishLoad()
 	t.maybeStartHand()
 	for {
 		select {
@@ -289,10 +329,17 @@ func (t *Table) snapshot() Snapshot {
 		s.Table.ClosedAt = &now
 	}
 	for _, p := range t.players {
-		s.Players = append(s.Players, PlayerRecord{
+		r := PlayerRecord{
 			Guest: p.Guest, Nickname: p.Nickname, NicknameKey: p.NicknameKey, Seat: p.Seat,
 			Stack: p.Stack, Status: p.Status, TimeoutsInARow: p.TimeoutsInARow,
-		})
+			SatSeq: p.SatSeq, Played: p.Played, ExitAfterHand: p.exitAfterHand,
+		}
+		if p.Bot != nil {
+			// What the bot will be after the running hand: a crash annuls the
+			// hand, so the pending change must survive it (research B11).
+			r.BotLevel = p.Bot.level()
+		}
+		s.Players = append(s.Players, r)
 	}
 	return s
 }
@@ -319,4 +366,14 @@ func (t *Table) addEntry(g account.GuestID, kind EntryKind, amount int64) {
 
 func (t *Table) scoreboard() []ScoreRow {
 	return buildScoreboard(t.players, t.ledger)
+}
+
+// newBotRand returns a generator seeded from crypto/rand (research B4). Tests
+// replace Table.botRand with a fixed seed.
+func newBotRand() *rand.Rand {
+	var b [16]byte
+	if _, err := crand.Read(b[:]); err != nil {
+		panic("table: crypto/rand failed: " + err.Error())
+	}
+	return rand.New(rand.NewPCG(binary.LittleEndian.Uint64(b[:8]), binary.LittleEndian.Uint64(b[8:])))
 }

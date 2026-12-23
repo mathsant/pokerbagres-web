@@ -33,23 +33,23 @@ type ScoreRow struct {
 	Stack    int64
 	Net      int64
 	Seated   bool
+	IsBot    bool
 }
 
 // buildScoreboard computes net = stack + Σcash_out − Σbuy_in per player,
-// sorted by net (highest first), then by nickname.
+// sorted by net (highest first), then by nickname. Rows with nothing to show
+// are left out, and their net is always 0 (spec 003, research B10): a bot
+// that left without playing a hand, and a person still waiting for a seat.
 func buildScoreboard(players []*Player, ledger []LedgerEntry) []ScoreRow {
+	all := make([]ScoreRow, len(players))
 	byGuest := make(map[account.GuestID]*ScoreRow, len(players))
-	rows := make([]ScoreRow, 0, len(players))
-	for _, p := range players {
-		row := ScoreRow{Nickname: p.Nickname, Seated: p.Seat >= 0}
-		if p.Seat >= 0 {
-			row.Stack = p.Stack
-			row.Net = p.Stack
-		}
-		rows = append(rows, row)
-	}
 	for i, p := range players {
-		byGuest[p.Guest] = &rows[i]
+		all[i] = ScoreRow{Nickname: p.Nickname, Seated: p.Seat >= 0, IsBot: p.isBot()}
+		if p.Seat >= 0 {
+			all[i].Stack = p.Stack
+			all[i].Net = p.Stack
+		}
+		byGuest[p.Guest] = &all[i]
 	}
 	for _, e := range ledger {
 		r, ok := byGuest[e.Guest]
@@ -62,6 +62,15 @@ func buildScoreboard(players []*Player, ledger []LedgerEntry) []ScoreRow {
 			r.Net -= e.Amount
 		case CashOut:
 			r.Net += e.Amount
+		}
+	}
+	rows := make([]ScoreRow, 0, len(all))
+	for i, p := range players {
+		switch {
+		case p.isBot() && !p.Played && p.Seat < 0:
+		case all[i].BuyIns == 0:
+		default:
+			rows = append(rows, all[i])
 		}
 	}
 	slices.SortFunc(rows, func(a, b ScoreRow) int {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 )
@@ -18,6 +19,8 @@ var httpErrors = []struct {
 	{table.ErrInvalidName, http.StatusBadRequest, "invalid_name"},
 	{table.ErrInvalidBlinds, http.StatusBadRequest, "invalid_blinds"},
 	{table.ErrInvalidSeats, http.StatusBadRequest, "invalid_seats"},
+	{table.ErrInvalidBots, http.StatusBadRequest, "invalid_bots"},
+	{bot.ErrInvalidLevel, http.StatusBadRequest, "invalid_level"},
 	{table.ErrInvalidNickname, http.StatusBadRequest, "invalid_nickname"},
 	{table.ErrNotFound, http.StatusNotFound, "table_not_found"},
 	{table.ErrInvalidCode, http.StatusNotFound, "table_not_found"},
@@ -50,6 +53,7 @@ var wsReasons = []struct {
 	{poker.ErrAmountTooHigh, "amount_too_high"},
 	{table.ErrNotHost, "not_host"},
 	{table.ErrInvalidSeat, "invalid_seat"},
+	{bot.ErrInvalidLevel, "invalid_level"},
 }
 
 func rejectReason(err error) string {

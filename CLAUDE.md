@@ -11,7 +11,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 
 - **Público e uso:** grupo de amigos, no celular (mesa em pé) e no computador (mesa deitada).
 - **Stack:** Go no servidor, React + Vite + TypeScript no front, WebSocket e PostgreSQL, em um repositório só.
-- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos.
+- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde.
 
 ### Onde está cada coisa
 
@@ -140,6 +140,8 @@ TEST_DATABASE_URL=postgres://pokerbagres:pokerbagres@localhost:5432/pokerbagres?
 go test -race ./...                                   # tudo, como o CI (sem TEST_DATABASE_URL, os testes de banco são pulados)
 go test ./internal/poker -run Conservation -v         # 100 mil mãos aleatórias
 go test ./internal/poker -run Reference -v            # 1.000 mãos contra engine.js
+BOT_SIM=full go test ./internal/bot -run Sim -v       # simulação completa entre níveis de bot, sem -race (~7 min; o CI roda)
+BOT_THINK_MIN=100ms BOT_THINK_MAX=200ms go run ./cmd/server   # bots rápidos para testar à mão
 go test -short ./internal/poker                       # rápido: conservação com 5 mil mãos
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...   # lint, como o CI
 node docs/brief/reference/engine.test.js              # confere o motor de referência do protótipo
@@ -156,21 +158,21 @@ docker build -t pokerbagres .                         # imagem de produção (fr
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
 
 <!-- SDD:AUTO-GERADO:INICIO -->
-<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/002-private-table/plan.md. -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/003-table-bots/plan.md. -->
 <!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
 
-## Stack ativa (feature: feat/private-table)
+## Stack ativa (feature: feat/table-bots)
 
 
 
 **Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
-**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0 (nova, R10); React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9
-**Armazenamento**: PostgreSQL 18.7 (local via `compose.yaml`; Render Postgres em teste e produção)
-**Testes**: `go test -race ./...` (em tabela; `testing/synctest` para tempo; banco atrás de `TEST_DATABASE_URL`); Vitest 5.1.2; Playwright 1.66.1
+**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, golang.org/x/text v0.45.0; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9. Nenhuma nova: `math/rand/v2` (biblioteca padrão) para o sorteio dos bots (B4)
+**Armazenamento**: PostgreSQL 18.7; migration `00002_add_table_bots.sql` em `table_players`
+**Testes**: `go test -race ./...` (em tabela; `testing/synctest` para o tempo de pensar); simulação entre níveis com `BOT_SIM=full` sem `-race` no CI (B15); Vitest 5.1.2; Playwright 1.66.1
 **Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador
 **Tipo de projeto**: web (backend Go + SPA embutida no mesmo binário)
-**Metas de performance**: `table_state` entregue a todos em < 200 ms após a ação no mesmo processo; gravação entre mãos < 50 ms; 6 jogadores por mesa, dezenas de mesas por processo
-**Restrições**: um processo, uma instância; nenhuma carta alheia em mensagem, log ou erro; fichas `int64` conservadas; `internal/poker` intocado e puro; textos de interface em pt-BR
-**Escala/escopo**: 4 telas, 3 tabelas, 2 contratos de rede, ~20 componentes de front, 2 ambientes de deploy
+**Metas de performance**: `Decide` < 10 ms no nível Difícil com 5 oponentes; a goroutine da mesa nunca espera a decisão; simulação padrão (`go test`) < 30 s com `-race`
+**Restrições**: o bot vê só `hand.View(seat)`; `internal/bot` puro como `internal/poker`; `internal/poker` intocado; fichas `int64` conservadas com bots; toda entrada e saída de bot entre mãos; textos em pt-BR
+**Escala/escopo**: 1 pacote novo, 1 migration, 4 comandos novos, 3 telas tocadas, até 5 bots por mesa
 
 <!-- SDD:AUTO-GERADO:FIM -->

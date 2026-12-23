@@ -9,9 +9,9 @@ import { ScoreboardPanel } from './ScoreboardPanel'
 import { SitOutBanner } from './SitOutBanner'
 
 const ROWS = [
-  { nickname: 'Bia', buyIns: 1, stack: 7000, net: 2000, seated: true },
-  { nickname: 'Rafa', buyIns: 2, stack: 0, net: -500, seated: false },
-  { nickname: 'Você', buyIns: 1, stack: 3500, net: -1500, seated: true },
+  { nickname: 'Bia', buyIns: 1, stack: 7000, net: 2000, seated: true, isBot: false },
+  { nickname: 'Rafa', buyIns: 2, stack: 0, net: -500, seated: false, isBot: false },
+  { nickname: 'Você', buyIns: 1, stack: 3500, net: -1500, seated: true, isBot: false },
 ]
 
 describe('table panels', () => {
@@ -21,6 +21,17 @@ describe('table panels', () => {
     expect(table).toHaveTextContent('Rafa (saiu)')
     expect(table).toHaveTextContent('+2.000')
     expect(screen.getByRole('rowheader', { name: 'Você' }).closest('tr')).toHaveClass('highlight')
+  })
+
+  it('scoreboard marks the bots', () => {
+    const rows = [
+      ...ROWS,
+      { nickname: 'Dourado', buyIns: 2, stack: 4000, net: -6000, seated: true, isBot: true },
+    ]
+    render(<ScoreboardPanel rows={rows} me="Você" onClose={vi.fn()} />)
+    const header = screen.getByRole('rowheader', { name: 'Dourado bot' })
+    expect(header).toHaveTextContent('Dourado')
+    expect(screen.getByRole('rowheader', { name: 'Bia' })).not.toHaveTextContent('bot')
   })
 
   it('remove dialog sends the removal', async () => {

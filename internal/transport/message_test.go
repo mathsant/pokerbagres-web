@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/poker/card"
 	"github.com/mathsant/pokerbagres-web/internal/table"
@@ -200,7 +201,7 @@ func TestLeakOtherMessages(t *testing.T) {
 	for _, err := range []error{
 		table.ErrStale, poker.ErrNotYourTurn, poker.ErrActionNotAllowed, poker.ErrAmountTooLow,
 		poker.ErrAmountTooHigh, table.ErrNotHost, table.ErrInvalidSeat, table.ErrNotAllowedNow,
-		table.ErrNotSeated, poker.ErrHandFinished,
+		table.ErrNotSeated, poker.ErrHandFinished, bot.ErrInvalidLevel,
 	} {
 		msgs = append(msgs, rejectedMessage(s.last[0].StateSeq, err))
 	}
@@ -260,4 +261,90 @@ func allErrors() []error {
 		out = append(out, e.err)
 	}
 	return out
+}
+
+// TestLeakWithBots plays hands at a full 6-seat table with 3 bots, 3 people
+// and a fourth person waiting for a bot's seat. Every JSON any of them gets
+// may hold only their own cards, the board and the cards the engine showed.
+func TestLeakWithBots(t *testing.T) {
+	rules := fastRules()
+	rules.BotThinkMin, rules.BotThinkMax = time.Millisecond, 2*time.Millisecond
+	reg := table.NewRegistry(tabletest.NewMemStore(), rules, table.CryptoShuffle, discard)
+	t.Cleanup(func() { reg.Shutdown(context.Background()) })
+	code, err := reg.Create(t.Context(), "host", table.CreateConfig{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 6, Bots: 3, BotLevel: bot.Medium})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tbl, _ := reg.Get(t.Context(), code)
+	guests := []account.GuestID{"p0", "p1", "p2", "w"}
+	for i, g := range guests {
+		seat, err := tbl.Sit(t.Context(), g, fmt.Sprintf("P%d", i))
+		if err != nil || (g == "w") != (seat == -1) {
+			t.Fatalf("%s: seat %d, err %v", g, seat, err)
+		}
+	}
+	conns := make([]<-chan table.Outbound, len(guests))
+	for i, g := range guests {
+		if conns[i], _, err = tbl.Connect(t.Context(), g); err != nil {
+			t.Fatalf("connect %s: %v", g, err)
+		}
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	sawWaiting, sawBotSeat := false, false
+	var hand int64
+	for hand < 4 {
+		if time.Now().After(deadline) {
+			t.Fatalf("stuck at hand %d", hand)
+		}
+		time.Sleep(3 * time.Millisecond)
+		for i, ch := range conns {
+			for len(ch) > 0 {
+				v, ok := (<-ch).(table.TableView)
+				if !ok {
+					continue
+				}
+				b, _ := json.Marshal(outboundMessage(v))
+				js := string(b)
+				checkOnlyVisibleCards(t, guests[i], v, js)
+				sawWaiting = sawWaiting || (v.You.Status == table.StatusWaiting && strings.Contains(js, `"waitingCount":1`))
+				sawBotSeat = sawBotSeat || (strings.Contains(js, `"bot":{"level":"medium"}`) && strings.Contains(js, `"isBot":true`) && strings.Contains(js, `"joiningNextHand":`))
+				hand = max(hand, v.Table.HandSeq)
+				if l := v.You.Legal; l != nil {
+					_ = tbl.Do(context.Background(), guests[i], table.PlayerAction{ActionSeq: v.StateSeq, Action: checkOrCall(toLegal(l))})
+				}
+			}
+		}
+	}
+	if !sawWaiting || !sawBotSeat {
+		t.Fatalf("fields not seen: waiting %v, bot seat %v", sawWaiting, sawBotSeat)
+	}
+}
+
+func toLegal(l *poker.LegalActions) poker.LegalActions { return *l }
+
+// checkOnlyVisibleCards fails if js holds a card that is not the recipient's,
+// on the board or shown by the engine.
+func checkOnlyVisibleCards(t *testing.T, g account.GuestID, v table.TableView, js string) {
+	t.Helper()
+	visible := map[card.Card]bool{}
+	for _, c := range v.You.HoleCards {
+		visible[c] = true
+	}
+	if v.Hand != nil {
+		for _, c := range v.Hand.Board {
+			visible[c] = true
+		}
+		if v.Hand.Result != nil {
+			for _, s := range v.Hand.Result.Shown {
+				for _, c := range s.HoleCards {
+					visible[c] = true
+				}
+			}
+		}
+	}
+	for _, c := range card.NewOrderedDeck() {
+		if !visible[c] && containsCard(js, c) {
+			t.Fatalf("message to %s (status %s, phase %s) leaks %s:\n%s", g, v.You.Status, v.Table.Phase, c, js)
+		}
+	}
 }

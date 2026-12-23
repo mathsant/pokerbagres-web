@@ -81,6 +81,8 @@ A tela mistura o que é de várias entregas: nome, blinds e lugares são da mesa
 
 specs/002-private-table: nome, blinds e lugares, só com "Só com o link". Sem controles de bot, "Qualquer pessoa" e "Só contas".
 
+specs/003-table-bots: "Bots para completar" e "Nível dos bots", com os bots na prévia.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

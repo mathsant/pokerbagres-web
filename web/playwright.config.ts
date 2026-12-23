@@ -32,6 +32,8 @@ export default defineConfig({
       TURN_TIME: '5s',
       RESERVE_TIME: '2s',
       SHOWDOWN_PAUSE: '1s',
+      BOT_THINK_MIN: '100ms',
+      BOT_THINK_MAX: '200ms',
     },
   },
 })

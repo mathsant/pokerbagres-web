@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/poker/card"
 )
@@ -186,5 +187,78 @@ func TestViewWaiting(t *testing.T) {
 	}
 	if !v.You.IsHost {
 		t.Fatal("guest 0 is the host")
+	}
+}
+
+// A table with bots and a person waiting for a bot's seat: no view, the
+// waiting person's included, carries a hidden card, and bot cards stay hidden
+// until the engine shows them.
+func TestViewWithBotsNeverLeaksCards(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		policy policy
+	}{{"showdown", callDown}, {"showdown with folds", foldSome}, {"all-in", shoveThenCallThenFold}} {
+		t.Run(tt.name, func(t *testing.T) {
+			tbl, _ := syncTable(t, 6, actives(6)...)
+			for _, s := range []int{1, 3, 5} {
+				makeBot(t, tbl, s, bot.Medium)
+			}
+			w := addWaiting(tbl, "waiting", "Wil")
+			tbl.maybeStartHand()
+			dealt := holeCards(tbl.hand)
+			check := func() {
+				checkAllViews(t, tbl, dealt)
+				public := map[card.Card]bool{}
+				for _, c := range viewCards(spectatorView(tbl)) {
+					public[c] = true
+				}
+				for _, c := range viewCards(tbl.buildView(w.Guest)) {
+					if !public[c] {
+						t.Fatalf("waiting person sees hidden card %s", c)
+					}
+				}
+			}
+			check()
+			for step := 0; !tbl.hand.Finished(); step++ {
+				l, _ := tbl.hand.Legal()
+				act(t, tbl, tt.policy(step, l))
+				check()
+			}
+		})
+	}
+}
+
+func TestViewBotSeats(t *testing.T) {
+	tbl, _ := syncTable(t, 6, StatusActive, StatusActive, StatusActive)
+	b := makeBot(t, tbl, 1, bot.Medium)
+	tbl.maybeStartHand()
+
+	// Changes asked during the hand: the view keeps the level of the hand.
+	b.Bot.nextLevel = bot.Hard
+	b.exitAfterHand = true
+	// A bot seated during the hand joins the next one.
+	late := &Player{Guest: "bot:late", Nickname: "Piaba", NicknameKey: "piaba", Seat: 4, Stack: 5000, Status: StatusActive, Bot: &BotInfo{Level: bot.Easy}}
+	tbl.players = append(tbl.players, late)
+	tbl.seats[4] = late
+	addWaiting(tbl, "w1", "Wil")
+
+	v := tbl.buildView(guest(0))
+	s1 := v.Seats[1]
+	if s1.Bot == nil || s1.Bot.Level != bot.Medium || !s1.LeavingAfterHand || s1.Connected {
+		t.Fatalf("bot seat = %+v (bot %+v)", s1, s1.Bot)
+	}
+	if s := v.Seats[0]; s.Bot != nil || s.JoiningNextHand {
+		t.Fatalf("person seat = %+v", s)
+	}
+	if s := v.Seats[4]; !s.JoiningNextHand || s.InHand || s.Bot == nil || s.Bot.Level != bot.Easy {
+		t.Fatalf("late bot seat = %+v", s)
+	}
+	if v.WaitingCount != 1 {
+		t.Fatalf("waiting count = %d", v.WaitingCount)
+	}
+
+	w := tbl.buildView("w1")
+	if w.You.Seat != -1 || w.You.Status != StatusWaiting || w.You.HoleCards != nil || w.You.Legal != nil {
+		t.Fatalf("waiting you = %+v", w.You)
 	}
 }
