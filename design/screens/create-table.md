@@ -83,6 +83,8 @@ specs/002-private-table: nome, blinds e lugares, só com "Só com o link". Sem c
 
 specs/003-table-bots: "Bots para completar" e "Nível dos bots", com os bots na prévia.
 
+specs/005-public-tables: "Quem pode entrar" com "Só com o link" e "Qualquer pessoa". "Só contas" continua fora (entrega 6).
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

@@ -301,3 +301,56 @@ func botRebuys(tbl *Table) int {
 	}
 	return n
 }
+
+// TestConservationPublic: a public table where people lose their seats at any
+// moment and everyone is gone in the end (spec 005, RF-027).
+func TestConservationPublic(t *testing.T) {
+	hands := 1000
+	if testing.Short() {
+		hands = 200
+	}
+	rng := rand.New(rand.NewPCG(13, 17))
+	tbl := syncPublicTable(t, 6)
+	tbl.shuffle = func() card.Deck { return shuffleWith(rng) }
+	nextGuest, lost := 0, 0
+	sitNew := func() {
+		nextGuest++
+		_, _ = tbl.sit(guest(100+nextGuest), fmt.Sprintf("N%d", nextGuest))
+	}
+	for steps := 0; tbl.handSeq < int64(hands); steps++ {
+		if steps > hands*200 {
+			t.Fatalf("table stuck at hand %d, phase %s", tbl.handSeq, tbl.phase)
+		}
+		switch tbl.phase {
+		case PhasePlaying:
+			playStep(t, tbl, rng)
+		case PhaseShowdownPause:
+			checkNetZero(t, tbl)
+			tbl.endPause(tbl.handSeq)
+		default:
+			sitNew()
+			for _, p := range tbl.seats {
+				if p != nil && p.Status != StatusActive && rng.IntN(2) == 0 {
+					tbl.loseSeat(p)
+					lost++
+				}
+			}
+		}
+		switch rng.IntN(20) {
+		case 0:
+			sitNew()
+		case 1:
+			if p := tbl.seats[rng.IntN(len(tbl.seats))]; p != nil {
+				tbl.loseSeat(p)
+				lost++
+			}
+		}
+		checkChips(t, tbl)
+	}
+	if lost == 0 {
+		t.Fatal("no one lost a seat")
+	}
+	tbl.closeTable()
+	checkChips(t, tbl)
+	checkNetZero(t, tbl)
+}

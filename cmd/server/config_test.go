@@ -28,6 +28,39 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.Rules.TurnTime != def.TurnTime || len(cfg.Rules.BlindOptions) != 4 || cfg.Rules.IdleClose != def.IdleClose {
 		t.Fatalf("rules = %+v", cfg.Rules)
 	}
+	if cfg.Rules.PublicTables || cfg.ClientIPHeader != "" {
+		t.Fatalf("public tables %v, client ip header %q", cfg.Rules.PublicTables, cfg.ClientIPHeader)
+	}
+}
+
+func TestLoadConfigPublicTables(t *testing.T) {
+	m := base()
+	m["PUBLIC_TABLES"] = "true"
+	m["PUBLIC_TABLES_PER_GUEST"] = "2"
+	m["PUBLIC_TABLES_PER_ADDRESS"] = "7"
+	m["PUBLIC_ABSENCE_LIMIT"] = "30s"
+	m["PUBLIC_IDLE_CLOSE"] = "40s"
+	m["BLOCKED_TERMS"] = "droga, cão sarnento"
+	m["CLIENT_IP_HEADER"] = "True-Client-IP"
+	cfg, err := loadConfig(env(m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := cfg.Rules
+	if !r.PublicTables || r.PublicTablesPerGuest != 2 || r.PublicTablesPerAddress != 7 ||
+		r.PublicAbsenceLimit != 30*time.Second || r.PublicIdleClose != 40*time.Second {
+		t.Fatalf("rules = %+v", r)
+	}
+	if len(r.BlockedTerms) != 2 || r.BlockedTerms[1] != "cão sarnento" {
+		t.Fatalf("blocked terms = %q", r.BlockedTerms)
+	}
+	if cfg.ClientIPHeader != "True-Client-IP" {
+		t.Fatalf("client ip header = %q", cfg.ClientIPHeader)
+	}
+	m["PUBLIC_TABLES"] = "false"
+	if cfg, err := loadConfig(env(m)); err != nil || cfg.Rules.PublicTables {
+		t.Fatalf("false: %v, %v", cfg.Rules.PublicTables, err)
+	}
 }
 
 func TestLoadConfigOverrides(t *testing.T) {
@@ -89,6 +122,10 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"BOT_THINK_MAX", "30s", "bot think max"},
 		{"BOT_STACK_BB", "x", "BOT_STACK_BB"},
 		{"BOT_NAMES", "Ana,Bia", "bot names"},
+		{"PUBLIC_TABLES", "yes", "PUBLIC_TABLES"},
+		{"PUBLIC_TABLES_PER_GUEST", "0", "per guest"},
+		{"PUBLIC_ABSENCE_LIMIT", "x", "PUBLIC_ABSENCE_LIMIT"},
+		{"BLOCKED_TERMS", "droga,,", "blocked term"},
 	}
 	for _, tt := range tests {
 		m := base()

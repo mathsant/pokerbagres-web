@@ -71,6 +71,8 @@ A seção "Mesas abertas" depende de mesas públicas (`feat/public-tables`, item
 
 specs/002-private-table: só a abertura, com "Criar mesa" e "Recebeu um convite?". "Mesas abertas" fica para a entrega 5.
 
+specs/005-public-tables: "Mesas abertas" com o filtro "Só com lugar vago". Diverge do design: a linha separa pessoas de bots, e "Cheia" só aparece quando ninguém consegue sentar, nem no lugar de um bot. Os estados vazio, carregando e erro vêm da spec.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

@@ -37,6 +37,7 @@ type TableInfo struct {
 	Phase      Phase
 	HandSeq    int64
 	DealerSeat int
+	Public     bool // the host cannot remove people nor close the table
 }
 
 // YouView is the viewer's own state. HoleCards, BestHand and Legal are set
@@ -107,6 +108,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		Table: TableInfo{
 			Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Phase: t.phase, HandSeq: t.handSeq, DealerSeat: t.dealerSeat,
+			Public: t.public,
 		},
 		You:        YouView{Seat: -1, IsHost: g == t.host},
 		Seats:      make([]*SeatView, t.seatCount),

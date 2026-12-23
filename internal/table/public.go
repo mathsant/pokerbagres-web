@@ -1,0 +1,158 @@
+package table
+
+import "errors"
+
+// Rules that only public tables have (spec 005): the host is whoever has been
+// seated longest, absent people lose their seats, and the table closes soon
+// after everyone is gone. All of it runs on the table goroutine.
+
+// ErrNotAllowedInPublic refuses removing people and closing the table, which
+// no one may do to strangers (RF-021).
+var ErrNotAllowedInPublic = errors.New("table: not allowed at a public table")
+
+// SeatLost is sent to someone who lost the seat for being absent; the
+// connection ends after it.
+type SeatLost struct{}
+
+func (SeatLost) isOutbound() {}
+
+// passHost gives the bots to the person seated for the longest time, when the
+// host's seat is freed. With no one seated the host stays until someone sits.
+func (t *Table) passHost() {
+	var next *Player
+	for _, p := range t.seats {
+		if p != nil && !p.isBot() && (next == nil || p.SatSeq < next.SatSeq) {
+			next = p
+		}
+	}
+	if next != nil {
+		t.host = next.Guest
+	}
+}
+
+// hostSeated reports whether the host has a seat.
+func (t *Table) hostSeated() bool {
+	p := t.player(t.host)
+	return p != nil && p.Seat >= 0
+}
+
+// absent: sitting out, out of chips or disconnected.
+func (p *Player) absent() bool {
+	return p.Status == StatusSittingOut || p.Status == StatusBusted || p.connections == 0
+}
+
+// syncPublic brings the timers and the list row of a public table in line
+// with who is here. It runs after every visible change and every connection
+// that comes or goes, and does nothing at a private table.
+func (t *Table) syncPublic() {
+	if !t.public || t.status != TableOpen {
+		return
+	}
+	for _, p := range t.seats {
+		if p != nil && !p.isBot() {
+			t.syncAbsence(p)
+		}
+	}
+
+	present, listed := false, false
+	for _, p := range t.players {
+		if p.isBot() || p.connections == 0 {
+			continue
+		}
+		listed = listed || p.Seat >= 0
+		present = present || p.Seat >= 0 || p.Status == StatusWaiting
+	}
+	switch {
+	case present:
+		t.stopIdleTimer()
+	case t.idleTimer == nil:
+		seq := t.idleSeq
+		t.idleTimer = t.afterFunc(t.rules.PublicIdleClose, func() {
+			if seq == t.idleSeq && t.status == TableOpen {
+				t.closeTable()
+			}
+		})
+	}
+
+	if !listed {
+		t.index.setListing(t.code, nil)
+		return
+	}
+	l := Listing{
+		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
+		SeatCount: t.seatCount, CanSit: t.canSit(), id: t.id,
+	}
+	for _, p := range t.seats {
+		switch {
+		case p == nil:
+		case p.isBot():
+			l.Bots++
+		default:
+			l.People++
+		}
+	}
+	t.index.setListing(t.code, &l)
+}
+
+// syncAbsence starts the timer of p when they become absent and stops it when
+// they are back. Going from one kind of absence to another keeps it running.
+func (t *Table) syncAbsence(p *Player) {
+	if !p.absent() {
+		p.stopAbsentTimer()
+		return
+	}
+	if p.absentTimer != nil {
+		return
+	}
+	p.absentSeq++
+	seq := p.absentSeq
+	p.absentTimer = t.afterFunc(t.rules.PublicAbsenceLimit, func() {
+		if seq == p.absentSeq && p.Seat >= 0 {
+			t.loseSeat(p)
+		}
+	})
+}
+
+func (p *Player) stopAbsentTimer() {
+	p.absentSeq++ // a timer that already fired is ignored
+	if p.absentTimer != nil {
+		p.absentTimer.Stop()
+		p.absentTimer = nil
+	}
+}
+
+// loseSeat takes the seat of someone absent for too long, as if they had
+// asked to leave: during a hand they fold and go at its end.
+func (t *Table) loseSeat(p *Player) {
+	if p.leaveAfterHand {
+		return // already leaving
+	}
+	p.lostSeat = true
+	if err := t.doLeave(p); err != nil {
+		t.log.Error("lose seat", "hand_seq", t.handSeq, "seat", p.Seat, "error", err)
+	}
+}
+
+// leavePublic runs when p's seat at a public table is freed.
+func (t *Table) leavePublic(p *Player) {
+	p.stopAbsentTimer()
+	t.index.freeSeat(p.Guest, t.code)
+	if p.Guest == t.host {
+		t.passHost()
+	}
+	if p.lostSeat {
+		t.endConns(p, SeatLost{})
+	}
+}
+
+// closePublic takes a closed public table out of the index.
+func (t *Table) closePublic() {
+	for _, p := range t.players {
+		if !p.isBot() {
+			p.stopAbsentTimer()
+			t.index.freeSeat(p.Guest, t.code)
+		}
+	}
+	t.index.setListing(t.code, nil)
+	t.index.release(t.creator, t.creatorAddress)
+}

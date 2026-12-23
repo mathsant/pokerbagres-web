@@ -6,8 +6,16 @@ import (
 )
 
 func TestRulesValidate(t *testing.T) {
-	if err := DefaultRules().Validate(); err != nil {
+	def := DefaultRules()
+	if err := def.Validate(); err != nil {
 		t.Fatalf("defaults: %v", err)
+	}
+	if def.PublicTables {
+		t.Fatal("public tables are on by default")
+	}
+	if def.PublicTablesPerGuest != 1 || def.PublicTablesPerAddress != 5 ||
+		def.PublicAbsenceLimit != 5*time.Minute || def.PublicIdleClose != 5*time.Minute {
+		t.Fatalf("public defaults = %+v", def)
 	}
 	tests := []struct {
 		name   string
@@ -35,6 +43,11 @@ func TestRulesValidate(t *testing.T) {
 		{"bot stack zero", func(r *Rules) { r.BotStackBB = 0 }},
 		{"fewer bot names than seats", func(r *Rules) { r.BotNames = r.BotNames[:r.MaxSeats-1] }},
 		{"bot name too long", func(r *Rules) { r.BotNames = append(r.BotNames, "Tucunaréaçuzão") }},
+		{"public tables per guest zero", func(r *Rules) { r.PublicTablesPerGuest = 0 }},
+		{"public tables per address zero", func(r *Rules) { r.PublicTablesPerAddress = 0 }},
+		{"public absence limit zero", func(r *Rules) { r.PublicAbsenceLimit = 0 }},
+		{"public idle close zero", func(r *Rules) { r.PublicIdleClose = 0 }},
+		{"blocked term with no letters", func(r *Rules) { r.BlockedTerms = []string{"ok", " - "} }},
 		{"bot names with the same key", func(r *Rules) { r.BotNames = append(r.BotNames, "TRAIRA") }},
 	}
 	for _, tt := range tests {

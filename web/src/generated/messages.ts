@@ -3,6 +3,7 @@
 // change the Go structs and run `go run github.com/gzuidhof/tygo@v0.2.21 generate`.
 export type PlayerStatus = 'active' | 'sitting_out' | 'busted' | 'left' | 'removed' | 'waiting'
 export type BotLevel = 'easy' | 'medium' | 'hard'
+export type Visibility = 'private' | 'public'
 export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
 export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
 export type RejectReason =
@@ -16,6 +17,7 @@ export type RejectReason =
   | 'invalid_level'
   | 'invalid_reaction'
   | 'reaction_limit'
+  | 'not_allowed_in_public'
   | 'not_allowed_now'
 
 //////////
@@ -51,6 +53,7 @@ export interface TableInfo {
   phase: "waiting" | "playing" | "showdown_pause" | "closed";
   handSeq: number /* int64 */;
   dealerSeat: number /* int */;
+  visibility: Visibility;
 }
 export interface You {
   seat: number /* int */;
@@ -183,6 +186,14 @@ export interface RemovedMessage {
   type: "removed";
 }
 /**
+ * SeatLostMessage goes to someone who lost the seat at a public table for
+ * being absent.
+ */
+export interface SeatLostMessage {
+  type: "seat_lost";
+  reason: "absent";
+}
+/**
  * ReactionMessage goes to everyone at the table and is never repeated.
  */
 export interface ReactionMessage {
@@ -215,6 +226,10 @@ export interface TableSummary {
   seatCount: number /* int */;
   occupied: number /* int */;
   startingStack: number /* int64 */;
+  visibility: Visibility;
+  /**
+   * HostNickname is always null at public tables: no one invited anyone.
+   */
   hostNickname?: string | null;
   canSit: boolean;
   replacesBot: boolean;
@@ -231,6 +246,29 @@ export interface SummaryYou {
   seated: boolean;
   waiting: boolean;
   removed: boolean;
+  /**
+   * LostSeat: lost the seat for being absent, and has not sat again.
+   */
+  lostSeat: boolean;
+}
+/**
+ * OpenTablesResponse is the answer of GET /api/tables.
+ */
+export interface OpenTablesResponse {
+  tables: OpenTable[];
+}
+/**
+ * OpenTable is one public table with someone connected.
+ */
+export interface OpenTable {
+  code: string;
+  name: string;
+  smallBlind: number /* int64 */;
+  bigBlind: number /* int64 */;
+  seatCount: number /* int */;
+  people: number /* int */;
+  bots: number /* int */;
+  canSit: boolean;
 }
 export interface BlindOption {
   small: number /* int64 */;
@@ -250,6 +288,7 @@ export interface ConfigResponse {
    * ReactionIntervalMs is the least time between two reactions of a person.
    */
   reactionIntervalMs: number /* int64 */;
+  publicTables: boolean;
 }
 export interface CreateTableRequest {
   name: string;
@@ -258,6 +297,10 @@ export interface CreateTableRequest {
   seats: number /* int */;
   bots?: number /* int */;
   botLevel?: BotLevel;
+  /**
+   * Visibility is private when missing.
+   */
+  visibility?: Visibility;
 }
 export interface CreateTableResponse {
   code: string;
@@ -271,9 +314,18 @@ export interface SeatResponse {
   waiting: boolean;
 }
 /**
- * ErrorResponse is every HTTP error. Scoreboard comes only with table_closed.
+ * ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
+ * and Table, the public table the person is at, with seated_elsewhere.
  */
 export interface ErrorResponse {
   error: string;
   scoreboard?: ScoreRow[];
+  table?: TableRef;
+}
+/**
+ * TableRef points to a table.
+ */
+export interface TableRef {
+  code: string;
+  name: string;
 }

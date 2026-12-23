@@ -61,7 +61,7 @@ func (c RemovePlayer) actionSeq() int64 { return c.ActionSeq }
 func (c CloseTable) actionSeq() int64   { return c.ActionSeq }
 
 // Outbound is a message the table sends to one connection: TableView, Reaction,
-// Closed or Removed.
+// Closed, Removed or SeatLost.
 type Outbound interface{ isOutbound() }
 
 // Closed is sent to everyone when the table closes; the connection ends after it.
@@ -102,6 +102,9 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if t.public && NewBlockedTerms(t.rules.BlockedTerms).Match(nick) {
+		return 0, ErrBlockedNickname
+	}
 	seat := slices.Index(t.seats, nil)
 	if seat < 0 && !t.canWait() {
 		return 0, ErrTableFull
@@ -109,6 +112,12 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	for _, s := range t.players {
 		if (s.Seat >= 0 || s.Status == StatusWaiting) && s.NicknameKey == key {
 			return 0, ErrNicknameTaken
+		}
+	}
+	if t.public {
+		// Last check: from here on nothing refuses the seat.
+		if err := t.index.claimSeat(g, t.code, t.name); err != nil {
+			return 0, err
 		}
 	}
 	if p == nil {
@@ -136,6 +145,10 @@ func (t *Table) seatPerson(p *Player, seat int) {
 	t.seats[seat] = p
 	t.addEntry(p.Guest, BuyIn, p.Stack)
 	p.SatSeq = t.entrySeq
+	p.lostSeat = false
+	if t.public && !t.hostSeated() {
+		t.host = p.Guest
+	}
 }
 
 // Connect registers a connection of g. The first message on the channel is
@@ -154,7 +167,7 @@ func (t *Table) Connect(ctx context.Context, g account.GuestID) (<-chan Outbound
 		c = &conn{guest: g, out: make(chan Outbound, outboundBuffer)}
 		t.conns[c] = struct{}{}
 		p.connections++
-		t.stopIdleTimer()
+		t.resetIdleTimer()
 		c.out <- t.buildView(g) // empty queue: cannot block
 		if p.connections == 1 {
 			t.broadcastExcept(c) // "connected" changed for the others; not a game change
@@ -197,6 +210,12 @@ func (t *Table) do(g account.GuestID, c Command) error {
 		return ErrClosed
 	}
 	p := t.player(g)
+	if t.public {
+		switch c.(type) {
+		case RemovePlayer, CloseTable:
+			return ErrNotAllowedInPublic
+		}
+	}
 	// The host keeps their powers after leaving (spec, edge cases).
 	hostCommand := false
 	switch c.(type) {
@@ -284,6 +303,9 @@ func (t *Table) doLeave(p *Player) error {
 	if p.Status == StatusWaiting {
 		t.dequeue(p)
 		p.Status = StatusLeft
+		if t.public {
+			t.index.freeSeat(p.Guest, t.code)
+		}
 		t.save()
 		t.changed()
 		return nil
@@ -341,11 +363,19 @@ func (t *Table) unseat(p *Player, status PlayerStatus) {
 	p.Seat, p.Stack, p.Status = -1, 0, status
 	p.leaveAfterHand, p.removeAfterHand, p.exitAfterHand = false, false, false
 	if status == StatusRemoved {
-		for c := range t.conns {
-			if c.guest == p.Guest {
-				t.send(c, Removed{})
-				t.dropConn(c)
-			}
+		t.endConns(p, Removed{})
+	}
+	if t.public && !p.isBot() {
+		t.leavePublic(p)
+	}
+}
+
+// endConns sends a last message to every connection of p and drops them.
+func (t *Table) endConns(p *Player, m Outbound) {
+	for c := range t.conns {
+		if c.guest == p.Guest {
+			t.send(c, m)
+			t.dropConn(c)
 		}
 	}
 }

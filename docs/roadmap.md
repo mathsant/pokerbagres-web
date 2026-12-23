@@ -14,7 +14,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | 2 | `feat/private-table` | Mesa privada por link | 1 | G | em spec |
 | 3 | `feat/table-bots` | Bots | 1, 2 | M | em spec |
 | 4 | `feat/table-experience` | Fichas, cartas, animações, sons e reações | 2, 3 | G | em spec |
-| 5 | `feat/public-tables` | Mesas públicas | 2, 3 | M | não iniciada |
+| 5 | `feat/public-tables` | Mesas públicas | 2, 3 | M | em implementação |
 | 6 | `feat/accounts-wallet` | Conta, carteira e recarga | 2 | G | não iniciada |
 | 7 | `feat/sit-and-go` | Sit & Go | 2, 6 | M | não iniciada |
 | 8 | `feat/leagues` | Ligas | 6, 7 | M | não iniciada |

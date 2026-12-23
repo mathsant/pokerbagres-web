@@ -19,6 +19,11 @@ func (t *Table) canWait() bool {
 	return len(t.waiting) < free
 }
 
+// canSit reports whether one more person may ask for a seat.
+func (t *Table) canSit() bool {
+	return slices.Contains(t.seats, nil) || t.canWait()
+}
+
 // enqueue puts p at the end of the queue.
 func (t *Table) enqueue(p *Player) {
 	p.Seat, p.Stack, p.Status = -1, 0, StatusWaiting

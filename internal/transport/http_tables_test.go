@@ -378,3 +378,149 @@ func TestTablesWithBotsHTTP(t *testing.T) {
 		t.Fatalf("Caio: %d %+v", st, e)
 	}
 }
+
+func publicRules() table.Rules {
+	r := fastRules()
+	r.PublicTables = true
+	r.BlockedTerms = []string{"droga"}
+	return r
+}
+
+func publicReq(name string) CreateTableRequest {
+	return CreateTableRequest{Name: name, SmallBlind: 25, BigBlind: 50, Seats: 6, Visibility: "public"}
+}
+
+// raw returns the status and the whole body, to look for what must not be there.
+func raw(t *testing.T, c *http.Client, method, url string, body any) (int, string) {
+	t.Helper()
+	b, _ := json.Marshal(body)
+	req, _ := http.NewRequest(method, url, bytes.NewReader(b))
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var buf bytes.Buffer
+	_, _ = buf.ReadFrom(resp.Body)
+	return resp.StatusCode, buf.String()
+}
+
+func TestPublicTablesOff(t *testing.T) {
+	s := newTestServer(t)
+	c := s.client(t)
+	var cfg ConfigResponse
+	call(t, c, "GET", s.URL+"/api/config", nil, &cfg)
+	if cfg.PublicTables {
+		t.Fatal("config says public tables are on")
+	}
+	var e ErrorResponse
+	if st := call(t, c, "GET", s.URL+"/api/tables", nil, &e); st != 403 || e.Error != "public_tables_disabled" {
+		t.Fatalf("list: %d %+v", st, e)
+	}
+	if st := call(t, c, "POST", s.URL+"/api/tables", publicReq("Mesa"), &e); st != 403 || e.Error != "public_tables_disabled" {
+		t.Fatalf("create: %d %+v", st, e)
+	}
+	createTable(t, s, c, 2) // private ones work
+}
+
+func TestPublicTablesHTTP(t *testing.T) {
+	s := newTestServerWith(t, publicRules())
+	ana, bia := s.client(t), s.client(t)
+	var cfg ConfigResponse
+	call(t, ana, "GET", s.URL+"/api/config", nil, &cfg)
+	if !cfg.PublicTables {
+		t.Fatal("config says public tables are off")
+	}
+	if st, body := raw(t, bia, "GET", s.URL+"/api/tables", nil); st != 200 || strings.TrimSpace(body) != `{"tables":[]}` {
+		t.Fatalf("empty list: %d %s", st, body)
+	}
+
+	bad := publicReq("Mesa")
+	bad.Visibility = "friends"
+	for _, tt := range []struct {
+		req    CreateTableRequest
+		status int
+		code   string
+	}{
+		{bad, 400, "invalid_visibility"},
+		{publicReq("Mesa da Dr0ga"), 400, "blocked_name"},
+	} {
+		st, body := raw(t, ana, "POST", s.URL+"/api/tables", tt.req)
+		if st != tt.status || strings.TrimSpace(body) != `{"error":"`+tt.code+`"}` {
+			t.Fatalf("%s: %d %s", tt.code, st, body)
+		}
+	}
+	var created CreateTableResponse
+	if st := call(t, ana, "POST", s.URL+"/api/tables", publicReq("Aberta"), &created); st != 201 {
+		t.Fatalf("create: %d", st)
+	}
+	var e ErrorResponse
+	if st := call(t, ana, "POST", s.URL+"/api/tables", publicReq("Outra"), &e); st != 409 || e.Error != "guest_table_limit" {
+		t.Fatalf("guest limit: %d %+v", st, e)
+	}
+	private := createTable(t, s, ana, 4) // not limited, and never listed
+
+	url := s.URL + "/api/tables/" + created.Code
+	seatAt(t, s, ana, created.Code, "Ana")
+	seatAt(t, s, ana, private, "Ana")
+	dial(t, s, ana, created.Code)
+	dial(t, s, ana, private)
+	var list OpenTablesResponse
+	waitFor(t, func() bool {
+		call(t, bia, "GET", s.URL+"/api/tables", nil, &list)
+		return len(list.Tables) > 0
+	})
+	want := OpenTable{Code: created.Code, Name: "Aberta", SmallBlind: 25, BigBlind: 50, SeatCount: 6, People: 1, CanSit: true}
+	if len(list.Tables) != 1 || list.Tables[0] != want {
+		t.Fatalf("list = %+v", list.Tables)
+	}
+
+	var sum TableSummary
+	call(t, bia, "GET", url, nil, &sum)
+	if sum.Visibility != "public" || sum.HostNickname != nil || sum.You.LostSeat {
+		t.Fatalf("summary = %+v", sum)
+	}
+	call(t, bia, "GET", s.URL+"/api/tables/"+private, nil, &sum)
+	if sum.Visibility != "private" || sum.HostNickname == nil {
+		t.Fatalf("private summary = %+v", sum)
+	}
+
+	st, body := raw(t, bia, "POST", url+"/seat", SeatRequest{Nickname: "DROGA"})
+	if st != 400 || strings.TrimSpace(body) != `{"error":"blocked_nickname"}` {
+		t.Fatalf("nickname: %d %s", st, body)
+	}
+	seatAt(t, s, bia, created.Code, "Bia") // no invite needed
+
+	// Bia may not sit at a second public table.
+	caio := s.client(t)
+	var other CreateTableResponse
+	call(t, caio, "POST", s.URL+"/api/tables", publicReq("Segunda"), &other)
+	st, body = raw(t, bia, "POST", s.URL+"/api/tables/"+other.Code+"/seat", SeatRequest{Nickname: "Bia"})
+	if st != 409 || strings.TrimSpace(body) != `{"error":"seated_elsewhere","table":{"code":"`+created.Code+`","name":"Aberta"}}` {
+		t.Fatalf("elsewhere: %d %s", st, body)
+	}
+
+	// Nothing public carries who created the table or from where.
+	for _, u := range []string{s.URL + "/api/tables", url} {
+		_, body := raw(t, bia, "GET", u, nil)
+		for _, secret := range []string{"127.0.0.1", string(hostGuest(t, s, ana)), string(hostGuest(t, s, bia))} {
+			if strings.Contains(body, secret) {
+				t.Fatalf("%s carries %q: %s", u, secret, body)
+			}
+		}
+	}
+}
+
+func TestPublicTableAddressLimit(t *testing.T) {
+	s := newTestServerWith(t, publicRules())
+	for i := range 6 {
+		var e ErrorResponse
+		st := call(t, s.client(t), "POST", s.URL+"/api/tables", publicReq("Mesa"), &e)
+		if i < 5 && st != 201 {
+			t.Fatalf("table %d: %d %+v", i, st, e)
+		}
+		if i == 5 && (st != 429 || e.Error != "address_table_limit") {
+			t.Fatalf("sixth table: %d %+v", st, e)
+		}
+	}
+}

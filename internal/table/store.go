@@ -35,6 +35,11 @@ type NewTable struct {
 	BigBlind   int64
 	SeatCount  int
 	Host       account.GuestID
+	Creator    account.GuestID
+	Public     bool
+	// CreatorAddress is kept only while a public table is open, for the limit
+	// of tables per address. It is never logged nor sent to anyone.
+	CreatorAddress string
 }
 
 // Snapshot is a table as stored between hands. When saving, Ledger holds only
@@ -53,11 +58,15 @@ type TableRecord struct {
 	SmallBlind int64
 	BigBlind   int64
 	SeatCount  int
-	Host       account.GuestID
+	Host       account.GuestID // who manages the bots now; changes only at public tables
+	Creator    account.GuestID
+	Public     bool
 	Status     TableStatus
 	DealerSeat int
 	HandSeq    int64
 	ClosedAt   *time.Time
+
+	CreatorAddress string
 }
 
 // PlayerRecord is the stored row of one player of a table. Seat is -1 when

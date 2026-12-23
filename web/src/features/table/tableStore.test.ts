@@ -16,6 +16,7 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
       phase: 'playing',
       handSeq: 1,
       dealerSeat: 0,
+      visibility: 'private',
     },
     you: { seat: 0, status: 'active', isHost: true },
     seats: [null, null],
@@ -255,5 +256,44 @@ describe('reactions', () => {
     store().receive(dealt(3))
     store().receive({ type: 'action_rejected', actionSeq: 0, reason: 'reaction_limit' })
     expect(store().rejected).toBeNull()
+  })
+})
+
+describe('public tables', () => {
+  it('ends on seat_lost', () => {
+    const s = useTableStore.getState()
+    s.receive(state(1))
+    s.receive({ type: 'seat_lost', reason: 'absent' })
+    expect(useTableStore.getState().ending).toEqual({ kind: 'seat_lost' })
+  })
+
+  describe('the notice of who became host', () => {
+    const at = (seq: number, isHost: boolean, visibility: 'private' | 'public' = 'public') => {
+      const m = state(seq)
+      return { ...m, table: { ...m.table, visibility }, you: { ...m.you, isHost } }
+    }
+    const receive = (m: TableStateMessage) => {
+      useTableStore.getState().receive(m)
+      return useTableStore.getState().becameHost
+    }
+
+    it('shows once, when the control passes to the player', () => {
+      expect(receive(at(1, false))).toBe(false)
+      expect(receive(at(2, true))).toBe(true)
+      expect(receive(at(3, true))).toBe(true)
+      useTableStore.getState().dismissBecameHost()
+      expect(receive(at(4, true))).toBe(false)
+    })
+
+    it('does not show on the first view', () => {
+      expect(receive(at(1, true))).toBe(false)
+      expect(receive(at(2, true))).toBe(false)
+    })
+
+    it('goes away with the control', () => {
+      receive(at(1, false))
+      receive(at(2, true))
+      expect(receive(at(3, false))).toBe(false)
+    })
   })
 })

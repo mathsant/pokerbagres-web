@@ -10,6 +10,13 @@ const MESSAGES: Record<string, string> = {
   table_not_found: 'Convite inválido ou mesa fechada.',
   table_closed: 'Convite inválido ou mesa fechada.',
   removed: 'Você foi removido desta mesa.',
+  blocked_name: 'Escolha outro nome para a mesa.',
+  blocked_nickname: 'Escolha outro apelido.',
+  guest_table_limit:
+    'Você já tem uma mesa pública aberta. Quando ela fechar, dá para abrir outra. Mesas só com o link continuam liberadas.',
+  address_table_limit:
+    'Há mesas públicas demais abertas da sua rede. Tente mais tarde ou crie uma mesa só com o link.',
+  public_tables_disabled: 'As mesas públicas estão desligadas. Crie uma mesa só com o link.',
 }
 
 /** pt-BR text for an error of the HTTP API. */

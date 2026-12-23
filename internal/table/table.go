@@ -64,6 +64,11 @@ type Player struct {
 	exitAfterHand   bool // bot removed during a hand: plays it out, then leaves
 
 	lastReaction time.Time // last accepted reaction; not stored
+
+	// Public tables only; none of it is stored.
+	absentTimer *time.Timer // running while the person is absent
+	absentSeq   int64
+	lostSeat    bool // lost the seat for being absent, until they sit again
 }
 
 // BotInfo is what makes a player a bot.
@@ -92,8 +97,13 @@ type Table struct {
 	smallBlind int64
 	bigBlind   int64
 	seatCount  int
-	host       account.GuestID
+	host       account.GuestID // changes only at public tables
 	status     TableStatus
+
+	public         bool
+	creator        account.GuestID
+	creatorAddress string // only for the limit of public tables; never logged
+	index          *publicIndex
 
 	dealerSeat int
 	players    []*Player // join order; includes who left (scoreboard rows)
@@ -150,28 +160,32 @@ const saveTimeout = 5 * time.Second
 // goroutine.
 func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.Logger) *Table {
 	t := &Table{
-		id:         s.Table.ID,
-		code:       s.Table.Code,
-		name:       s.Table.Name,
-		smallBlind: s.Table.SmallBlind,
-		bigBlind:   s.Table.BigBlind,
-		seatCount:  s.Table.SeatCount,
-		host:       s.Table.Host,
-		status:     s.Table.Status,
-		dealerSeat: s.Table.DealerSeat,
-		handSeq:    s.Table.HandSeq,
-		seats:      make([]*Player, s.Table.SeatCount),
-		ledger:     append([]LedgerEntry(nil), s.Ledger...),
-		phase:      PhaseWaiting,
-		conns:      map[*conn]struct{}{},
-		rules:      rules,
-		shuffle:    shuffle,
-		botRand:    newBotRand(),
-		decide:     bot.Decide,
-		store:      store,
-		log:        log.With("table_code", s.Table.Code),
-		cmds:       make(chan func()),
-		done:       make(chan struct{}),
+		id:             s.Table.ID,
+		code:           s.Table.Code,
+		name:           s.Table.Name,
+		smallBlind:     s.Table.SmallBlind,
+		bigBlind:       s.Table.BigBlind,
+		seatCount:      s.Table.SeatCount,
+		host:           s.Table.Host,
+		status:         s.Table.Status,
+		public:         s.Table.Public,
+		creator:        s.Table.Creator,
+		creatorAddress: s.Table.CreatorAddress,
+		index:          newPublicIndex(), // the registry sets its own
+		dealerSeat:     s.Table.DealerSeat,
+		handSeq:        s.Table.HandSeq,
+		seats:          make([]*Player, s.Table.SeatCount),
+		ledger:         append([]LedgerEntry(nil), s.Ledger...),
+		phase:          PhaseWaiting,
+		conns:          map[*conn]struct{}{},
+		rules:          rules,
+		shuffle:        shuffle,
+		botRand:        newBotRand(),
+		decide:         bot.Decide,
+		store:          store,
+		log:            log.With("table_code", s.Table.Code),
+		cmds:           make(chan func()),
+		done:           make(chan struct{}),
 	}
 	for _, r := range s.Players {
 		p := &Player{
@@ -210,8 +224,8 @@ func (t *Table) run(ctx context.Context) {
 	defer t.stopTimers()
 	// Before any command: a loaded table deals at once, so the first one to
 	// connect after a restart already sees the new hand.
-	t.resetIdleTimer()
 	t.finishLoad()
+	t.resetIdleTimer()
 	t.maybeStartHand()
 	for {
 		select {
@@ -273,6 +287,9 @@ func (t *Table) stopTimers() {
 			tm.Stop()
 		}
 	}
+	for _, p := range t.players {
+		p.stopAbsentTimer()
+	}
 	if t.clock != nil {
 		t.clock.stop()
 	}
@@ -290,6 +307,7 @@ func (t *Table) player(g account.GuestID) *Player {
 // changed marks a visible change: new stateSeq and a view to every connection.
 func (t *Table) changed() {
 	t.stateSeq++
+	t.syncPublic()
 	t.broadcast()
 }
 
@@ -328,12 +346,14 @@ func (t *Table) snapshot() Snapshot {
 		Table: TableRecord{
 			ID: t.id, Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Host: t.host, Status: t.status, DealerSeat: t.dealerSeat, HandSeq: t.handSeq,
+			Creator: t.creator, Public: t.public, CreatorAddress: t.creatorAddress,
 		},
 		Ledger: append([]LedgerEntry(nil), t.pending...),
 	}
 	if t.status == TableClosed {
 		now := time.Now().UTC()
 		s.Table.ClosedAt = &now
+		s.Table.CreatorAddress = ""
 	}
 	for _, p := range t.players {
 		r := PlayerRecord{

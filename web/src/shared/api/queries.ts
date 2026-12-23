@@ -6,6 +6,17 @@ export function useConfig() {
   return useQuery({ queryKey: ['config'], queryFn: api.config, staleTime: Infinity })
 }
 
+/** The public tables, asked again every 3 s while the tab is visible (RF-014). */
+export function useOpenTables() {
+  return useQuery({
+    queryKey: ['open-tables'],
+    queryFn: api.openTables,
+    refetchInterval: 3000,
+    // The next round is the retry.
+    retry: false,
+  })
+}
+
 export function useCreateTable() {
   return useMutation({ mutationFn: (req: CreateTableRequest) => api.createTable(req) })
 }

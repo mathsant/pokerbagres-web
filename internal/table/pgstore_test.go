@@ -137,3 +137,43 @@ func TestPgStoreBotsRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// Visibility, creator, a host that changed and the address survive; closing
+// erases the address (spec 005, RF-008, RF-029).
+func TestPgStorePublicTable(t *testing.T) {
+	store := NewPgStore(dbtest.Schema(t, true))
+	ctx := context.Background()
+	nt := NewTable{
+		Code: "CDEFGHJK", Name: "Mesa", SmallBlind: 25, BigBlind: 50, SeatCount: 6, Host: "ana",
+		Creator: "ana", Public: true, CreatorAddress: "203.0.113.7",
+	}
+	id, err := store.CreateTable(ctx, nt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.LoadTable(ctx, nt.Code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := got.Table; r.ID != id || !r.Public || r.Creator != "ana" || r.CreatorAddress != "203.0.113.7" {
+		t.Fatalf("created = %+v", r)
+	}
+
+	got.Table.Host = "bia"
+	if err := store.SaveBetweenHands(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = store.LoadTable(ctx, nt.Code)
+	if got.Table.Host != "bia" || got.Table.Creator != "ana" || got.Table.CreatorAddress != "203.0.113.7" {
+		t.Fatalf("after the host changed = %+v", got.Table)
+	}
+
+	now := time.Now().UTC()
+	got.Table.Status, got.Table.ClosedAt = TableClosed, &now
+	if err := store.SaveBetweenHands(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = store.LoadTable(ctx, nt.Code); got.Table.CreatorAddress != "" {
+		t.Fatal("the address outlived the table")
+	}
+}

@@ -28,11 +28,22 @@ var httpErrors = []struct {
 	{table.ErrTableFull, http.StatusConflict, "table_full"},
 	{table.ErrNicknameTaken, http.StatusConflict, "nickname_taken"},
 	{table.ErrRemoved, http.StatusForbidden, "removed"},
+	{table.ErrPublicDisabled, http.StatusForbidden, "public_tables_disabled"},
+	{table.ErrBlockedName, http.StatusBadRequest, "blocked_name"},
+	{table.ErrBlockedNickname, http.StatusBadRequest, "blocked_nickname"},
+	{table.ErrGuestTableLimit, http.StatusConflict, "guest_table_limit"},
+	{table.ErrAddressTableLimit, http.StatusTooManyRequests, "address_table_limit"},
 }
 
 // errorResponse returns the status and body for err. Unknown errors are a
 // 500 with a fixed code: their text never reaches the client.
 func errorResponse(err error) (int, ErrorResponse) {
+	var elsewhere table.SeatedElsewhereError
+	if errors.As(err, &elsewhere) {
+		return http.StatusConflict, ErrorResponse{
+			Error: "seated_elsewhere", Table: &TableRef{Code: elsewhere.Code, Name: elsewhere.Name},
+		}
+	}
 	for _, e := range httpErrors {
 		if errors.Is(err, e.err) {
 			return e.status, ErrorResponse{Error: e.code}
@@ -56,6 +67,7 @@ var wsReasons = []struct {
 	{bot.ErrInvalidLevel, "invalid_level"},
 	{table.ErrInvalidReaction, "invalid_reaction"},
 	{table.ErrReactionLimit, "reaction_limit"},
+	{table.ErrNotAllowedInPublic, "not_allowed_in_public"},
 }
 
 func rejectReason(err error) string {

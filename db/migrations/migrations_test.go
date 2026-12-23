@@ -107,3 +107,68 @@ func TestMigrationBotsChecks(t *testing.T) {
 		t.Fatal("bot_level still exists after down")
 	}
 }
+
+func TestMigrationPublicTables(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	ctx := context.Background()
+	db := stdlib.OpenDBFromPool(pool)
+	defer func() { _ = db.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(sql string) error {
+		_, err := pool.Exec(ctx, sql)
+		return err
+	}
+
+	// A table from before 00003 becomes private, created by its host.
+	if _, err := p.DownTo(ctx, 2); err != nil {
+		t.Fatalf("down to 2: %v", err)
+	}
+	if err := exec(`INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status)
+		VALUES ('ABCDEFGH', 'old', 10, 20, 6, 'g', 'open')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	var visibility, creator string
+	if err := pool.QueryRow(ctx, "SELECT visibility, creator_guest_id FROM tables WHERE code = 'ABCDEFGH'").Scan(&visibility, &creator); err != nil {
+		t.Fatal(err)
+	}
+	if visibility != "private" || creator != "g" {
+		t.Fatalf("old table: visibility %q, creator %q", visibility, creator)
+	}
+
+	insert := func(code, visibility, status, address string) error {
+		return exec(`INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, creator_guest_id, status, visibility, creator_address)
+			VALUES ('` + code + `', 'x', 10, 20, 6, 'g', 'g', '` + status + `', '` + visibility + `', ` + address + `)`)
+	}
+	if err := insert("BCDEFGHJ", "public", "open", "'203.0.113.7'"); err != nil {
+		t.Fatalf("open public table with address: %v", err)
+	}
+	for _, tt := range []struct{ name, visibility, status, address string }{
+		{"address on a private table", "private", "open", "'203.0.113.7'"},
+		{"address on a closed table", "public", "closed", "'203.0.113.7'"},
+		{"unknown visibility", "friends", "open", "NULL"},
+	} {
+		if err := insert("CDEFGHJK", tt.visibility, tt.status, tt.address); err == nil {
+			t.Fatalf("%s accepted, want a check violation", tt.name)
+		}
+	}
+
+	// Rolling back closes the public tables: they must not become private ones.
+	if _, err := p.DownTo(ctx, 2); err != nil {
+		t.Fatalf("down to 2 again: %v", err)
+	}
+	for code, want := range map[string]string{"ABCDEFGH": "open", "BCDEFGHJ": "closed"} {
+		var status string
+		if err := pool.QueryRow(ctx, "SELECT status FROM tables WHERE code = $1", code).Scan(&status); err != nil {
+			t.Fatal(err)
+		}
+		if status != want {
+			t.Fatalf("%s after down: %s, want %s", code, status, want)
+		}
+	}
+}

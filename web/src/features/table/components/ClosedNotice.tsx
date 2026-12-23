@@ -5,17 +5,26 @@ import { ScoreboardTable } from './ScoreboardPanel'
 import styles from './panels.module.css'
 
 type Props =
-  { kind: 'closed'; scoreboard: ScoreRow[]; me?: string | undefined } | { kind: 'removed' }
+  | { kind: 'closed'; scoreboard: ScoreRow[]; me?: string | undefined }
+  | { kind: 'removed' }
+  | { kind: 'seat_lost' }
 
-/** End of the table for this browser: closed with the final scoreboard (RF-035), or removed. */
+const TITLES = {
+  closed: 'Mesa fechada',
+  removed: 'Você foi removido desta mesa',
+  seat_lost: 'Você ficou ausente e perdeu o lugar',
+}
+
+/**
+ * End of the table for this browser: closed with the final scoreboard (RF-035),
+ * removed, or the seat lost (until the join page takes over).
+ */
 export function ClosedNotice(props: Props) {
   return (
     <div className="page-root">
       <TopBar active="none" />
       <main className={styles.notice}>
-        <h1 className={styles.noticeTitle}>
-          {props.kind === 'closed' ? 'Mesa fechada' : 'Você foi removido desta mesa'}
-        </h1>
+        <h1 className={styles.noticeTitle}>{TITLES[props.kind]}</h1>
         {props.kind === 'closed' && (
           <>
             <p className={styles.text}>As fichas desta mesa deixaram de existir. O placar final:</p>

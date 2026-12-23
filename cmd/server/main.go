@@ -58,7 +58,8 @@ func run(log *slog.Logger) error {
 		Addr: cfg.Addr,
 		Handler: transport.Router(transport.Deps{
 			Registry: reg, Rules: cfg.Rules, CookieSecret: cfg.CookieSecret, SecureCookie: cfg.SecureCookie,
-			Log: log, Ping: pool.Ping, Static: static,
+			ClientIPHeader: cfg.ClientIPHeader,
+			Log:            log, Ping: pool.Ping, Static: static,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Seat, TableStateMessage } from '../../generated/messages'
 import { TableScreen } from './TablePage'
+import { useTableStore } from './tableStore'
 
 const seat = (i: number, nickname: string, patch: Partial<Seat> = {}): Seat => ({
   seat: i,
@@ -36,6 +37,7 @@ function preflop(): TableStateMessage {
       phase: 'playing',
       handSeq: 3,
       dealerSeat: 2,
+      visibility: 'private',
     },
     you: {
       seat: 1,
@@ -353,5 +355,50 @@ describe('TableScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sair da mesa' }))
     expect(send).toHaveBeenCalledWith({ type: 'leave' })
+  })
+
+  describe('host of a public table', () => {
+    const hosting = (visibility: 'private' | 'public') => {
+      const v = preflop()
+      return {
+        ...v,
+        table: { ...v.table, visibility },
+        you: { ...v.you, isHost: true },
+        seats: [
+          seat(0, 'Bia'),
+          seat(1, 'Você'),
+          seat(2, 'Dourado', { bot: { level: 'easy' } }),
+          null,
+        ],
+      } satisfies TableStateMessage
+    }
+
+    it('takes care of the bots, but not of the people nor of the end', async () => {
+      const { send } = draw(hosting('public'))
+      expect(screen.queryByRole('button', { name: 'Fechar mesa' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /tirar da mesa/ })).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /Bia.*Silenciar reações/ }))
+      const dialog = screen.getByRole('dialog', { name: 'Bia' })
+      expect(within(dialog).queryByText(/Tirar da mesa/)).not.toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: /Silenciar/ })).toBeInTheDocument()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+      expect(screen.getByRole('button', { name: 'Adicionar bot' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Dourado.*Mudar ou remover/ })).toBeInTheDocument()
+      expect(send).not.toHaveBeenCalled()
+    })
+
+    it('keeps both controls at a private table', () => {
+      draw(hosting('private'))
+      expect(screen.getByRole('button', { name: 'Fechar mesa' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Bia.*tirar da mesa/ })).toBeInTheDocument()
+    })
+
+    it('says that the player now takes care of the bots, until dismissed', async () => {
+      useTableStore.setState({ becameHost: true })
+      draw(hosting('public'))
+      expect(screen.getByText(/Agora você cuida dos bots/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Entendi' }))
+      expect(screen.queryByText(/Agora você cuida dos bots/)).not.toBeInTheDocument()
+    })
   })
 })

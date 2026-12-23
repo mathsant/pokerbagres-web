@@ -69,7 +69,13 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   const blinds = `Blinds ${formatChips(summary.smallBlind)}/${formatChips(summary.bigBlind)}`
   const occupancy = `${summary.occupied} de ${summary.seatCount} lugares ocupados`
   let intro
-  if (summary.hostNickname) {
+  if (summary.visibility === 'public') {
+    intro = (
+      <>
+        A <strong>{summary.name}</strong> está aberta a qualquer pessoa.
+      </>
+    )
+  } else if (summary.hostNickname) {
     intro = (
       <>
         {summary.hostNickname} chamou você para a <strong>{summary.name}</strong>.
@@ -95,9 +101,16 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   }
 
   const fieldError =
-    failure === 'nickname_taken' || failure === 'invalid_nickname'
+    failure === 'nickname_taken' || failure === 'invalid_nickname' || failure === 'blocked_nickname'
       ? errorText(seat.error)
       : undefined
+  const elsewhere = seat.error instanceof ApiError ? seat.error.table : undefined
+  const lostSeat = summary.you.lostSeat && (
+    <p role="status" className={styles.error}>
+      Você ficou ausente e perdeu o lugar.
+      {!full && ' Se quiser voltar, sente de novo com fichas novas.'}
+    </p>
+  )
 
   return (
     <div className="page-root">
@@ -108,6 +121,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
           {full ? (
             <div className={layout.stack}>
               <h1 className={layout.h1}>Mesa cheia</h1>
+              {lostSeat}
               <p className={layout.lead}>
                 Todos os {summary.seatCount} lugares da <strong>{summary.name}</strong> estão
                 ocupados.
@@ -119,6 +133,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
           ) : (
             <form className={layout.stack} onSubmit={submit} noValidate>
               <h1 className={layout.h1}>Tem um lugar para você</h1>
+              {lostSeat}
               <p className={layout.lead}>
                 {intro} {blinds}, com {occupancy}.
               </p>
@@ -140,7 +155,13 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                   seat.reset()
                 }}
               />
-              {seat.isError && !fieldError && (
+              {elsewhere && (
+                <p role="alert" className={styles.error}>
+                  Você já está na {elsewhere.name}. Saia dela para sentar em outra mesa pública.{' '}
+                  <Link to={`/m/${elsewhere.code}`}>Voltar para a {elsewhere.name}</Link>
+                </p>
+              )}
+              {seat.isError && !fieldError && !elsewhere && (
                 <p role="alert" className={styles.error}>
                   {errorText(seat.error)}
                 </p>

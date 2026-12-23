@@ -5,6 +5,7 @@ import type { RejectReason, Seat, TableStateMessage } from '../../generated/mess
 import { tableQueryKey, useConfig } from '../../shared/api/queries'
 import type { SocketStatus } from '../../shared/api/socket'
 import { copyText } from '../../shared/clipboard'
+import { Button } from '../../shared/components/Button'
 import { ChipStack } from '../../shared/components/ChipStack'
 import { formatChips, inviteUrl } from '../../shared/format'
 import { payoutPlace } from './animations/playMotions'
@@ -73,7 +74,8 @@ export function TablePage({ code }: { code: string }) {
   // Someone waiting for a bot's seat has no seat yet but stays (spec 003).
   const gone =
     (view !== null && view.you.seat < 0 && view.you.status !== 'waiting') ||
-    (status === 'closed' && ending === null)
+    (status === 'closed' && ending === null) ||
+    ending?.kind === 'seat_lost'
   useEffect(() => {
     if (gone) void queryClient.invalidateQueries({ queryKey: tableQueryKey(code) })
   }, [gone, code, queryClient])
@@ -98,7 +100,7 @@ export function TablePage({ code }: { code: string }) {
     return ending.kind === 'closed' ? (
       <ClosedNotice kind="closed" scoreboard={ending.scoreboard} me={me} />
     ) : (
-      <ClosedNotice kind="removed" />
+      <ClosedNotice kind={ending.kind} />
     )
   }
   if (!view) {
@@ -164,6 +166,8 @@ export function TableScreen(props: ScreenProps) {
   const hands = useTableStore((s) => s.hands)
   const muted = useTableStore((s) => s.muted)
   const toggleMuted = useTableStore((s) => s.toggleMuted)
+  const becameHost = useTableStore((s) => s.becameHost)
+  const dismissBecameHost = useTableStore((s) => s.dismissBecameHost)
 
   useEffect(() => {
     if (!copied) return
@@ -176,6 +180,8 @@ export function TableScreen(props: ScreenProps) {
   }, [copied])
 
   const { you, clock } = view
+  // At a public table the host takes care of the bots only (spec 005, RF-021).
+  const rulesTable = you.isHost && view.table.visibility !== 'public'
   const shown = frame?.view ?? view
   const { table, hand } = shown
   const deal = frame?.deal ?? 'up'
@@ -274,7 +280,7 @@ export function TableScreen(props: ScreenProps) {
               >
                 Placar
               </button>
-              {you.isHost && (
+              {rulesTable && (
                 <button
                   type="button"
                   onClick={() => {
@@ -388,7 +394,7 @@ export function TableScreen(props: ScreenProps) {
                 selectLabel={
                   seat.bot
                     ? 'Mudar ou remover'
-                    : you.isHost
+                    : rulesTable
                       ? 'Silenciar ou tirar da mesa'
                       : 'Silenciar reações'
                 }
@@ -514,6 +520,14 @@ export function TableScreen(props: ScreenProps) {
 
       <section className={styles.hud} aria-label="Suas ações">
         {mode === 'mob' && myBar}
+        {becameHost && (
+          <div className={styles.hostNotice} role="status">
+            <span>Agora você cuida dos bots desta mesa</span>
+            <Button size="sm" variant="secondary" onClick={dismissBecameHost}>
+              Entendi
+            </Button>
+          </div>
+        )}
         {rejected && (
           <p className={styles.rejected} role="alert">
             {rejectText(rejected)}
@@ -604,7 +618,7 @@ export function TableScreen(props: ScreenProps) {
             >
               Últimas mãos
             </button>
-            {you.isHost && (
+            {rulesTable && (
               <button
                 type="button"
                 onClick={() => {
@@ -656,7 +670,7 @@ export function TableScreen(props: ScreenProps) {
           }}
         />
       )}
-      {person && you.isHost && (
+      {person && rulesTable && (
         <RemovePlayerDialog
           nickname={person.nickname}
           muted={muted.includes(person.playerId)}
@@ -671,7 +685,7 @@ export function TableScreen(props: ScreenProps) {
           }}
         />
       )}
-      {person && !you.isHost && (
+      {person && !rulesTable && (
         <PlayerDialog
           nickname={person.nickname}
           muted={muted.includes(person.playerId)}

@@ -386,3 +386,43 @@ func TestSocketReactions(t *testing.T) {
 		t.Fatalf("reason %v", m["reason"])
 	}
 }
+
+func TestSocketPublicTable(t *testing.T) {
+	rules := publicRules()
+	rules.PublicAbsenceLimit = 700 * time.Millisecond
+	rules.TurnTime, rules.ReserveTime = 20*time.Millisecond, 20*time.Millisecond
+	s := newTestServerWith(t, rules)
+	ana := s.client(t)
+	var created CreateTableResponse
+	call(t, ana, "POST", s.URL+"/api/tables", publicReq("Aberta"), &created)
+	seatAt(t, s, ana, created.Code, "Ana")
+	bia := s.client(t)
+	seatAt(t, s, bia, created.Code, "Bia")
+	w, wb := dial(t, s, ana, created.Code), dial(t, s, bia, created.Code)
+	first := wb.readType("table_state")
+	if v := first["table"].(map[string]any)["visibility"]; v != "public" {
+		t.Fatalf("visibility = %v", v)
+	}
+	if first["you"].(map[string]any)["isHost"] != false {
+		t.Fatal("Bia starts as host")
+	}
+	for _, typ := range []string{"remove_player", "close_table"} {
+		w.send(ClientMessage{Type: typ, ActionSeq: 1, Seat: 1})
+		if r := w.readType("action_rejected")["reason"]; r != "not_allowed_in_public" {
+			t.Fatalf("%s: %v", typ, r)
+		}
+	}
+	// Neither acts: both end up sitting out, and then lose their seats.
+	m := w.readType("seat_lost")
+	if len(m) != 2 || m["reason"] != "absent" {
+		t.Fatalf("seat_lost = %v", m)
+	}
+	if st := w.closeStatus(); st != 4403 {
+		t.Fatalf("close %d, want 4403", st)
+	}
+	var sum TableSummary
+	call(t, ana, "GET", s.URL+"/api/tables/"+created.Code, nil, &sum)
+	if !sum.You.LostSeat || sum.You.Seated {
+		t.Fatalf("you = %+v", sum.You)
+	}
+}

@@ -191,6 +191,8 @@ specs/003-table-bots: estado "Bot" com selo e etiquetas "Entra na próxima"/"Sai
 
 specs/004-table-experience: animações, sons, reações, "Últimas mãos" e relógio animado. Diverge do design: sem "Pular", meia velocidade nem botão "Próxima mão"; a pausa entre mãos depende do final, e o relógio só começa depois de uma folga quando há cartas novas. As reações, o seletor delas e "Silenciar reações" não estão no design. No celular o aviso tem 184px, para não encostar nas cartas abertas dos lados, e no computador o pote ganha um fundo quando as cartas abertas do lugar do topo chegam até ele.
 
+specs/005-public-tables: em mesa pública, sem "Remover" pessoa e sem "Fechar mesa"; avisos de quem passou a cuidar dos bots e de lugar perdido por ausência.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

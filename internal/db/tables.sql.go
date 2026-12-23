@@ -23,18 +23,22 @@ func (q *Queries) ClearTableSeats(ctx context.Context, tableID int64) error {
 }
 
 const createTable = `-- name: CreateTable :one
-INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status)
-VALUES ($1, $2, $3, $4, $5, $6, 'open')
+INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status,
+                    visibility, creator_guest_id, creator_address)
+VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9)
 RETURNING id
 `
 
 type CreateTableParams struct {
-	Code        string
-	Name        string
-	SmallBlind  int64
-	BigBlind    int64
-	SeatCount   int16
-	HostGuestID string
+	Code           string
+	Name           string
+	SmallBlind     int64
+	BigBlind       int64
+	SeatCount      int16
+	HostGuestID    string
+	Visibility     string
+	CreatorGuestID string
+	CreatorAddress pgtype.Text
 }
 
 func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64, error) {
@@ -45,6 +49,9 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64
 		arg.BigBlind,
 		arg.SeatCount,
 		arg.HostGuestID,
+		arg.Visibility,
+		arg.CreatorGuestID,
+		arg.CreatorAddress,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -52,7 +59,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64
 }
 
 const getTableByCode = `-- name: GetTableByCode :one
-SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at FROM tables WHERE code = $1
+SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address FROM tables WHERE code = $1
 `
 
 func (q *Queries) GetTableByCode(ctx context.Context, code string) (Table, error) {
@@ -71,6 +78,9 @@ func (q *Queries) GetTableByCode(ctx context.Context, code string) (Table, error
 		&i.HandSeq,
 		&i.CreatedAt,
 		&i.ClosedAt,
+		&i.Visibility,
+		&i.CreatorGuestID,
+		&i.CreatorAddress,
 	)
 	return i, err
 }
@@ -134,7 +144,7 @@ func (q *Queries) ListLedgerEntries(ctx context.Context, tableID int64) ([]Table
 }
 
 const listOpenTables = `-- name: ListOpenTables :many
-SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at FROM tables WHERE status = 'open' ORDER BY id
+SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address FROM tables WHERE status = 'open' ORDER BY id
 `
 
 func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
@@ -159,6 +169,9 @@ func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
 			&i.HandSeq,
 			&i.CreatedAt,
 			&i.ClosedAt,
+			&i.Visibility,
+			&i.CreatorGuestID,
+			&i.CreatorAddress,
 		); err != nil {
 			return nil, err
 		}
@@ -210,18 +223,21 @@ func (q *Queries) ListTablePlayers(ctx context.Context, tableID int64) ([]TableP
 
 const updateTable = `-- name: UpdateTable :exec
 UPDATE tables
-SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5
+SET dealer_seat = $2, hand_seq = $3, status = $4, closed_at = $5, host_guest_id = $6,
+    creator_address = CASE WHEN $4 = 'closed' THEN NULL ELSE creator_address END
 WHERE id = $1
 `
 
 type UpdateTableParams struct {
-	ID         int64
-	DealerSeat int16
-	HandSeq    int64
-	Status     string
-	ClosedAt   pgtype.Timestamptz
+	ID          int64
+	DealerSeat  int16
+	HandSeq     int64
+	Status      string
+	ClosedAt    pgtype.Timestamptz
+	HostGuestID string
 }
 
+// UpdateTable also erases the address of the creator when the table closes.
 func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) error {
 	_, err := q.db.Exec(ctx, updateTable,
 		arg.ID,
@@ -229,6 +245,7 @@ func (q *Queries) UpdateTable(ctx context.Context, arg UpdateTableParams) error 
 		arg.HandSeq,
 		arg.Status,
 		arg.ClosedAt,
+		arg.HostGuestID,
 	)
 	return err
 }

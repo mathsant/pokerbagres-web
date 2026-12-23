@@ -9,18 +9,21 @@ import (
 )
 
 type Table struct {
-	ID          int64
-	Code        string
-	Name        string
-	SmallBlind  int64
-	BigBlind    int64
-	SeatCount   int16
-	HostGuestID string
-	Status      string
-	DealerSeat  int16
-	HandSeq     int64
-	CreatedAt   pgtype.Timestamptz
-	ClosedAt    pgtype.Timestamptz
+	ID             int64
+	Code           string
+	Name           string
+	SmallBlind     int64
+	BigBlind       int64
+	SeatCount      int16
+	HostGuestID    string
+	Status         string
+	DealerSeat     int16
+	HandSeq        int64
+	CreatedAt      pgtype.Timestamptz
+	ClosedAt       pgtype.Timestamptz
+	Visibility     string
+	CreatorGuestID string
+	CreatorAddress pgtype.Text
 }
 
 type TableLedgerEntry struct {

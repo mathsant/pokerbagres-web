@@ -37,6 +37,14 @@ type Rules struct {
 	BotThinkMax time.Duration
 	BotStackBB  int64    // stack of each bot buy-in, in big blinds
 	BotNames    []string // nicknames drawn for new bots
+
+	// Public tables (spec 005).
+	PublicTables           bool          // off: none can be listed or created
+	PublicTablesPerGuest   int           // open public tables a guest may have created
+	PublicTablesPerAddress int           // and all the guests of an internet address
+	PublicAbsenceLimit     time.Duration // an absent person loses the seat after this
+	PublicIdleClose        time.Duration // like IdleClose, for public tables
+	BlockedTerms           []string      // refused in nicknames and names of public tables
 }
 
 // DefaultRules returns the values of the spec.
@@ -59,6 +67,12 @@ func DefaultRules() Rules {
 		BotThinkMax:       4 * time.Second,
 		BotStackBB:        100,
 		BotNames:          []string{"Traíra", "Dourado", "Piaba", "Pintado", "Lambari", "Cascudo", "Tucunaré", "Surubim"},
+
+		PublicTablesPerGuest:   1,
+		PublicTablesPerAddress: 5,
+		PublicAbsenceLimit:     5 * time.Minute,
+		PublicIdleClose:        5 * time.Minute,
+		BlockedTerms:           DefaultBlockedTerms(),
 	}
 }
 
@@ -67,7 +81,8 @@ func (r Rules) Validate() error {
 	for name, d := range map[string]time.Duration{
 		"turn time": r.TurnTime, "reserve time": r.ReserveTime,
 		"fold pause": r.FoldPause, "showdown pause": r.ShowdownPause, "idle close": r.IdleClose,
-		"reaction interval": r.ReactionInterval,
+		"reaction interval": r.ReactionInterval, "public absence limit": r.PublicAbsenceLimit,
+		"public idle close": r.PublicIdleClose,
 	} {
 		if d <= 0 {
 			return fmt.Errorf("rules: %s must be positive, got %s", name, d)
@@ -96,7 +111,25 @@ func (r Rules) Validate() error {
 			return fmt.Errorf("rules: invalid blinds %d/%d", b.Small, b.Big)
 		}
 	}
+	if err := r.validatePublic(); err != nil {
+		return err
+	}
 	return r.validateBots()
+}
+
+func (r Rules) validatePublic() error {
+	switch {
+	case r.PublicTablesPerGuest <= 0:
+		return errors.New("rules: public tables per guest must be positive")
+	case r.PublicTablesPerAddress <= 0:
+		return errors.New("rules: public tables per address must be positive")
+	}
+	for _, t := range r.BlockedTerms {
+		if len(filterWords(t, true)) == 0 {
+			return fmt.Errorf("rules: blocked term %q has no letters", t)
+		}
+	}
+	return nil
 }
 
 func (r Rules) validateBots() error {

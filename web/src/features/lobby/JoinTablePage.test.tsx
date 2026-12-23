@@ -13,6 +13,7 @@ const SUMMARY: TableSummary = {
   seatCount: 6,
   occupied: 2,
   startingStack: 5000,
+  visibility: 'private',
   hostNickname: 'Matheus',
   players: [
     { seat: 0, nickname: 'Matheus', isBot: false },
@@ -20,7 +21,7 @@ const SUMMARY: TableSummary = {
   ],
   canSit: true,
   replacesBot: false,
-  you: { isHost: false, seated: false, waiting: false, removed: false },
+  you: { isHost: false, seated: false, waiting: false, removed: false, lostSeat: false },
 }
 
 type Reply = { status?: number; body: unknown }
@@ -145,5 +146,53 @@ describe('JoinTablePage', () => {
       await screen.findByRole('heading', { name: 'Você foi removido desta mesa' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sentar na mesa' })).not.toBeInTheDocument()
+  })
+
+  describe('at a public table', () => {
+    const PUBLIC: TableSummary = { ...SUMMARY, visibility: 'public', hostNickname: null }
+
+    async function trySit(reply: Reply) {
+      setup({ body: PUBLIC }, reply)
+      await userEvent.type(await screen.findByLabelText('Como quer aparecer na mesa?'), 'Duda')
+      await userEvent.click(screen.getByRole('button', { name: 'Sentar na mesa' }))
+    }
+
+    it('does not say that someone invited the person', async () => {
+      setup({ body: PUBLIC })
+      expect(await screen.findByText(/aberta a qualquer pessoa/)).toHaveTextContent('Mesa de terça')
+      expect(screen.queryByText(/chamou|chamado/)).not.toBeInTheDocument()
+    })
+
+    it('refuses a blocked nickname on the field', async () => {
+      await trySit({ status: 400, body: { error: 'blocked_nickname' } })
+      expect(await screen.findByRole('alert')).toHaveTextContent('Escolha outro apelido.')
+      expect(screen.getByLabelText('Como quer aparecer na mesa?')).toBeInvalid()
+    })
+
+    it('leads back to the public table the person is at', async () => {
+      await trySit({
+        status: 409,
+        body: { error: 'seated_elsewhere', table: { code: 'BBBBBBBB', name: 'Mesa B' } },
+      })
+      expect(await screen.findByRole('alert')).toHaveTextContent('Você já está na Mesa B')
+      expect(screen.getByRole('link', { name: 'Voltar para a Mesa B' })).toHaveAttribute(
+        'href',
+        '/m/BBBBBBBB',
+      )
+    })
+
+    it('says why the seat was lost, and lets the person sit again', async () => {
+      setup({ body: { ...PUBLIC, you: { ...PUBLIC.you, lostSeat: true } } })
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Você ficou ausente e perdeu o lugar',
+      )
+      expect(screen.getByRole('button', { name: 'Sentar na mesa' })).toBeInTheDocument()
+    })
+
+    it('says why the seat was lost at a full table too', async () => {
+      setup({ body: { ...PUBLIC, canSit: false, you: { ...PUBLIC.you, lostSeat: true } } })
+      expect(await screen.findByRole('heading', { name: 'Mesa cheia' })).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Você ficou ausente e perdeu o lugar')
+    })
   })
 })

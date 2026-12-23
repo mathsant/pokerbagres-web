@@ -38,6 +38,7 @@ type TableInfo struct {
 	Phase      string `json:"phase" tstype:"\"waiting\" | \"playing\" | \"showdown_pause\" | \"closed\""`
 	HandSeq    int64  `json:"handSeq"`
 	DealerSeat int    `json:"dealerSeat"`
+	Visibility string `json:"visibility" tstype:"Visibility"`
 }
 
 type You struct {
@@ -174,6 +175,13 @@ type RemovedMessage struct {
 	Type string `json:"type" tstype:"\"removed\""`
 }
 
+// SeatLostMessage goes to someone who lost the seat at a public table for
+// being absent.
+type SeatLostMessage struct {
+	Type   string `json:"type" tstype:"\"seat_lost\""`
+	Reason string `json:"reason" tstype:"\"absent\""`
+}
+
 // ReactionMessage goes to everyone at the table and is never repeated.
 type ReactionMessage struct {
 	Type     string `json:"type" tstype:"\"reaction\""`
@@ -196,18 +204,20 @@ type ClientMessage struct {
 
 // TableSummary is the answer of GET /api/tables/{code}.
 type TableSummary struct {
-	Code          string        `json:"code"`
-	Name          string        `json:"name"`
-	SmallBlind    int64         `json:"smallBlind"`
-	BigBlind      int64         `json:"bigBlind"`
-	SeatCount     int           `json:"seatCount"`
-	Occupied      int           `json:"occupied"`
-	StartingStack int64         `json:"startingStack"`
-	HostNickname  *string       `json:"hostNickname" tstype:"string | null"`
-	CanSit        bool          `json:"canSit"`
-	ReplacesBot   bool          `json:"replacesBot"`
-	Players       []SummarySeat `json:"players"`
-	You           SummaryYou    `json:"you"`
+	Code          string `json:"code"`
+	Name          string `json:"name"`
+	SmallBlind    int64  `json:"smallBlind"`
+	BigBlind      int64  `json:"bigBlind"`
+	SeatCount     int    `json:"seatCount"`
+	Occupied      int    `json:"occupied"`
+	StartingStack int64  `json:"startingStack"`
+	Visibility    string `json:"visibility" tstype:"Visibility"`
+	// HostNickname is always null at public tables: no one invited anyone.
+	HostNickname *string       `json:"hostNickname" tstype:"string | null"`
+	CanSit       bool          `json:"canSit"`
+	ReplacesBot  bool          `json:"replacesBot"`
+	Players      []SummarySeat `json:"players"`
+	You          SummaryYou    `json:"you"`
 }
 
 type SummarySeat struct {
@@ -221,6 +231,25 @@ type SummaryYou struct {
 	Seated  bool `json:"seated"`
 	Waiting bool `json:"waiting"`
 	Removed bool `json:"removed"`
+	// LostSeat: lost the seat for being absent, and has not sat again.
+	LostSeat bool `json:"lostSeat"`
+}
+
+// OpenTablesResponse is the answer of GET /api/tables.
+type OpenTablesResponse struct {
+	Tables []OpenTable `json:"tables"`
+}
+
+// OpenTable is one public table with someone connected.
+type OpenTable struct {
+	Code       string `json:"code"`
+	Name       string `json:"name"`
+	SmallBlind int64  `json:"smallBlind"`
+	BigBlind   int64  `json:"bigBlind"`
+	SeatCount  int    `json:"seatCount"`
+	People     int    `json:"people"`
+	Bots       int    `json:"bots"`
+	CanSit     bool   `json:"canSit"`
 }
 
 type BlindOption struct {
@@ -238,6 +267,7 @@ type ConfigResponse struct {
 	BotStackBB      int64         `json:"botStackBB"`
 	// ReactionIntervalMs is the least time between two reactions of a person.
 	ReactionIntervalMs int64 `json:"reactionIntervalMs"`
+	PublicTables       bool  `json:"publicTables"`
 }
 
 type CreateTableRequest struct {
@@ -247,6 +277,8 @@ type CreateTableRequest struct {
 	Seats      int    `json:"seats"`
 	Bots       int    `json:"bots,omitempty"`
 	BotLevel   string `json:"botLevel,omitempty" tstype:"BotLevel"`
+	// Visibility is private when missing.
+	Visibility string `json:"visibility,omitempty" tstype:"Visibility"`
 }
 
 type CreateTableResponse struct {
@@ -263,10 +295,30 @@ type SeatResponse struct {
 	Waiting bool `json:"waiting"`
 }
 
-// ErrorResponse is every HTTP error. Scoreboard comes only with table_closed.
+// ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
+// and Table, the public table the person is at, with seated_elsewhere.
 type ErrorResponse struct {
 	Error      string     `json:"error"`
 	Scoreboard []ScoreRow `json:"scoreboard,omitempty"`
+	Table      *TableRef  `json:"table,omitempty"`
+}
+
+// TableRef points to a table.
+type TableRef struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+const (
+	visibilityPrivate = "private"
+	visibilityPublic  = "public"
+)
+
+func visibility(public bool) string {
+	if public {
+		return visibilityPublic
+	}
+	return visibilityPrivate
 }
 
 // toTableState converts a view. It copies only what the view holds: the view
@@ -278,7 +330,7 @@ func toTableState(v table.TableView) TableStateMessage {
 		Table: TableInfo{
 			Code: v.Table.Code, Name: v.Table.Name, SmallBlind: v.Table.SmallBlind, BigBlind: v.Table.BigBlind,
 			SeatCount: v.Table.SeatCount, Phase: string(v.Table.Phase), HandSeq: v.Table.HandSeq,
-			DealerSeat: v.Table.DealerSeat,
+			DealerSeat: v.Table.DealerSeat, Visibility: visibility(v.Table.Public),
 		},
 		You: You{
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
@@ -406,6 +458,8 @@ func outboundMessage(o table.Outbound) any {
 		return TableClosedMessage{Type: "table_closed", Scoreboard: scoreRows(m.Scoreboard)}
 	case table.Removed:
 		return RemovedMessage{Type: "removed"}
+	case table.SeatLost:
+		return SeatLostMessage{Type: "seat_lost", Reason: "absent"}
 	}
 	return nil
 }

@@ -52,6 +52,7 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       phase: 'playing',
       handSeq,
       dealerSeat: 0,
+      visibility: 'private',
     },
     you: {
       seat: 0,
