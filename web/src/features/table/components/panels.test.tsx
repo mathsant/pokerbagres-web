@@ -36,9 +36,20 @@ describe('table panels', () => {
 
   it('remove dialog sends the removal', async () => {
     const onRemove = vi.fn()
-    render(<RemovePlayerDialog nickname="Rafa" onRemove={onRemove} onClose={vi.fn()} />)
+    const onToggleMuted = vi.fn()
+    render(
+      <RemovePlayerDialog
+        nickname="Rafa"
+        muted={false}
+        onToggleMuted={onToggleMuted}
+        onRemove={onRemove}
+        onClose={vi.fn()}
+      />,
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Tirar da mesa' }))
     expect(onRemove).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('button', { name: 'Silenciar reações' }))
+    expect(onToggleMuted).toHaveBeenCalledOnce()
   })
 
   it('close dialog asks before closing', async () => {

@@ -3,6 +3,7 @@
 // change the Go structs and run `go run github.com/gzuidhof/tygo@v0.2.21 generate`.
 export type PlayerStatus = 'active' | 'sitting_out' | 'busted' | 'left' | 'removed' | 'waiting'
 export type BotLevel = 'easy' | 'medium' | 'hard'
+export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
 export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
 export type RejectReason =
   | 'stale'
@@ -13,6 +14,8 @@ export type RejectReason =
   | 'not_host'
   | 'invalid_seat'
   | 'invalid_level'
+  | 'invalid_reaction'
+  | 'reaction_limit'
   | 'not_allowed_now'
 
 //////////
@@ -56,6 +59,10 @@ export interface You {
   holeCards?: string[];
   bestHand?: HandRank;
   legal?: Legal;
+  /**
+   * HandNet is what the player won or lost, once the hand they played ended.
+   */
+  handNet?: number /* int64 */;
 }
 export interface HandRank {
   category: string;
@@ -70,6 +77,10 @@ export interface Legal {
 }
 export interface Seat {
   seat: number /* int */;
+  /**
+   * PlayerID names the person at this table, whatever their seat or nickname.
+   */
+  playerId: string;
   nickname: string;
   stack: number /* int64 */;
   status: PlayerStatus;
@@ -134,6 +145,10 @@ export interface Shown {
 }
 export interface Clock {
   seat: number /* int */;
+  /**
+   * GraceRemainingMs comes before the turn time, which is full until then.
+   */
+  graceRemainingMs: number /* int64 */;
   turnRemainingMs: number /* int64 */;
   reserveRemainingMs: number /* int64 */;
   usingReserve: boolean;
@@ -168,17 +183,26 @@ export interface RemovedMessage {
   type: "removed";
 }
 /**
+ * ReactionMessage goes to everyone at the table and is never repeated.
+ */
+export interface ReactionMessage {
+  type: "reaction";
+  seat: number /* int */;
+  reaction: ReactionKind;
+}
+/**
  * ClientMessage is any command from the client. Action and Amount are for
  * player_action; Seat is for remove_player and the bot commands; Level for
- * add_bot and set_bot_level.
+ * add_bot and set_bot_level; Reaction for react, which ignores ActionSeq.
  */
 export interface ClientMessage {
-  type: "player_action" | "sit_back" | "rebuy" | "leave" | "remove_player" | "close_table" | "add_bot" | "set_bot_level" | "remove_bot" | "keep_bot";
+  type: "player_action" | "sit_back" | "rebuy" | "leave" | "remove_player" | "close_table" | "add_bot" | "set_bot_level" | "remove_bot" | "keep_bot" | "react";
   actionSeq: number /* int64 */;
   action?: ActionType;
   amount?: number /* int64 */;
   seat?: number /* int */;
   level?: BotLevel;
+  reaction?: ReactionKind;
 }
 /**
  * TableSummary is the answer of GET /api/tables/{code}.
@@ -222,6 +246,10 @@ export interface ConfigResponse {
   startingStackBB: number /* int64 */;
   botLevels: BotLevel[];
   botStackBB: number /* int64 */;
+  /**
+   * ReactionIntervalMs is the least time between two reactions of a person.
+   */
+  reactionIntervalMs: number /* int64 */;
 }
 export interface CreateTableRequest {
   name: string;

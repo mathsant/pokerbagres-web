@@ -32,7 +32,7 @@ func TestTurnThenReserveThenAutoAction(t *testing.T) {
 		}
 		actor := v.Hand.ToAct
 
-		time.Sleep(25 * time.Second)
+		time.Sleep(DefaultRules().DealGrace + 25*time.Second)
 		synctest.Wait()
 		// Reconnect in the middle of the reserve: the clock says what is left.
 		c := connect(t, tbl, guest(1))
@@ -90,7 +90,7 @@ func TestActingInTimeKeepsReserveAndCancelsTimer(t *testing.T) {
 		a, _ := headsUp(t, tbl)
 		v := latest(t, a)
 		sb := guest(v.Hand.ToAct + 1)
-		time.Sleep(30 * time.Second) // 10 s into the reserve
+		time.Sleep(DefaultRules().DealGrace + 30*time.Second) // 10 s into the reserve
 		synctest.Wait()
 		if err := do(tbl, sb, PlayerAction{ActionSeq: v.StateSeq, Action: poker.Action{Type: poker.Call}}); err != nil {
 			t.Fatal(err)
@@ -156,12 +156,12 @@ func TestTwoTimedOutHandsSitOut(t *testing.T) {
 		var watch <-chan Outbound
 		// Hand 1 started before Caio sat: play it normally.
 		playUntilHandEnds(t, tbl, watch, "")
-		time.Sleep(3 * time.Second)
+		time.Sleep(DefaultRules().ShowdownPause)
 		synctest.Wait()
 		// Ana and Bia act at once on every turn; Caio never acts.
 		for range 2 {
 			playUntilHandEnds(t, tbl, watch, guest(3))
-			time.Sleep(3 * time.Second)
+			time.Sleep(DefaultRules().ShowdownPause)
 			synctest.Wait()
 		}
 		v := currentView(t, tbl, guest(1))
@@ -185,7 +185,7 @@ func TestTwoTimedOutHandsSitOut(t *testing.T) {
 			t.Fatalf("after sit back: %+v", v.Seats[2])
 		}
 		playUntilHandEnds(t, tbl, watch, "")
-		time.Sleep(3 * time.Second)
+		time.Sleep(DefaultRules().ShowdownPause)
 		synctest.Wait()
 		if v = currentView(t, tbl, guest(1)); !v.Seats[2].InHand {
 			t.Fatal("Caio not dealt after sitting back")
@@ -202,16 +202,16 @@ func TestActingInTimeResetsTimeouts(t *testing.T) {
 		synctest.Wait()
 		var watch <-chan Outbound
 		playUntilHandEnds(t, tbl, watch, "") // hand 1, without Caio
-		time.Sleep(3 * time.Second)
+		time.Sleep(DefaultRules().ShowdownPause)
 		synctest.Wait()
 		playUntilHandEnds(t, tbl, watch, guest(3)) // Caio times out
-		time.Sleep(3 * time.Second)
+		time.Sleep(DefaultRules().ShowdownPause)
 		synctest.Wait()
 		playUntilHandEnds(t, tbl, watch, "") // Caio acts in time
-		time.Sleep(3 * time.Second)
+		time.Sleep(DefaultRules().ShowdownPause)
 		synctest.Wait()
 		playUntilHandEnds(t, tbl, watch, guest(3)) // times out again: only 1 in a row
-		time.Sleep(3 * time.Second)
+		time.Sleep(DefaultRules().ShowdownPause)
 		synctest.Wait()
 		if v := currentView(t, tbl, guest(1)); v.Seats[2].Status != StatusActive {
 			t.Fatalf("Caio = %s, want active", v.Seats[2].Status)
@@ -238,7 +238,7 @@ func TestEveryoneDisconnectedHandStillEnds(t *testing.T) {
 // calls at once; slow lets the clock run out. It returns when the hand ends.
 func playUntilHandEnds(t *testing.T, tbl *Table, _ <-chan Outbound, slow account.GuestID) {
 	t.Helper()
-	for range 200 {
+	for range 1000 {
 		synctest.Wait()
 		v := currentView(t, tbl, guest(1))
 		if v.Table.Phase != PhasePlaying {
@@ -246,7 +246,7 @@ func playUntilHandEnds(t *testing.T, tbl *Table, _ <-chan Outbound, slow account
 		}
 		g := guest(v.Hand.ToAct + 1)
 		if slow != "" && g == slow {
-			time.Sleep(50 * time.Second)
+			time.Sleep(time.Second) // short: no one else may lose time
 			continue
 		}
 		mine := currentView(t, tbl, g)

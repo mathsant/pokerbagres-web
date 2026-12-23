@@ -47,6 +47,8 @@ type You struct {
 	HoleCards []string  `json:"holeCards,omitempty"`
 	BestHand  *HandRank `json:"bestHand,omitempty"`
 	Legal     *Legal    `json:"legal,omitempty"`
+	// HandNet is what the player won or lost, once the hand they played ended.
+	HandNet *int64 `json:"handNet,omitempty"`
 }
 
 type HandRank struct {
@@ -63,7 +65,9 @@ type Legal struct {
 }
 
 type Seat struct {
-	Seat             int      `json:"seat"`
+	Seat int `json:"seat"`
+	// PlayerID names the person at this table, whatever their seat or nickname.
+	PlayerID         string   `json:"playerId"`
 	Nickname         string   `json:"nickname"`
 	Stack            int64    `json:"stack"`
 	Status           string   `json:"status" tstype:"PlayerStatus"`
@@ -135,7 +139,9 @@ type Shown struct {
 }
 
 type Clock struct {
-	Seat               int   `json:"seat"`
+	Seat int `json:"seat"`
+	// GraceRemainingMs comes before the turn time, which is full until then.
+	GraceRemainingMs   int64 `json:"graceRemainingMs"`
 	TurnRemainingMs    int64 `json:"turnRemainingMs"`
 	ReserveRemainingMs int64 `json:"reserveRemainingMs"`
 	UsingReserve       bool  `json:"usingReserve"`
@@ -168,16 +174,24 @@ type RemovedMessage struct {
 	Type string `json:"type" tstype:"\"removed\""`
 }
 
+// ReactionMessage goes to everyone at the table and is never repeated.
+type ReactionMessage struct {
+	Type     string `json:"type" tstype:"\"reaction\""`
+	Seat     int    `json:"seat"`
+	Reaction string `json:"reaction" tstype:"ReactionKind"`
+}
+
 // ClientMessage is any command from the client. Action and Amount are for
 // player_action; Seat is for remove_player and the bot commands; Level for
-// add_bot and set_bot_level.
+// add_bot and set_bot_level; Reaction for react, which ignores ActionSeq.
 type ClientMessage struct {
-	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\" | \"add_bot\" | \"set_bot_level\" | \"remove_bot\" | \"keep_bot\""`
+	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\" | \"add_bot\" | \"set_bot_level\" | \"remove_bot\" | \"keep_bot\" | \"react\""`
 	ActionSeq int64  `json:"actionSeq"`
 	Action    string `json:"action,omitempty" tstype:"ActionType"`
 	Amount    int64  `json:"amount,omitempty"`
 	Seat      int    `json:"seat,omitempty"`
 	Level     string `json:"level,omitempty" tstype:"BotLevel"`
+	Reaction  string `json:"reaction,omitempty" tstype:"ReactionKind"`
 }
 
 // TableSummary is the answer of GET /api/tables/{code}.
@@ -222,6 +236,8 @@ type ConfigResponse struct {
 	StartingStackBB int64         `json:"startingStackBB"`
 	BotLevels       []string      `json:"botLevels" tstype:"BotLevel[]"`
 	BotStackBB      int64         `json:"botStackBB"`
+	// ReactionIntervalMs is the least time between two reactions of a person.
+	ReactionIntervalMs int64 `json:"reactionIntervalMs"`
 }
 
 type CreateTableRequest struct {
@@ -266,7 +282,7 @@ func toTableState(v table.TableView) TableStateMessage {
 		},
 		You: You{
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
-			HoleCards: cards(v.You.HoleCards), BestHand: handRank(v.You.BestHand),
+			HoleCards: cards(v.You.HoleCards), BestHand: handRank(v.You.BestHand), HandNet: v.You.HandNet,
 		},
 		Seats:        make([]*Seat, len(v.Seats)),
 		Scoreboard:   scoreRows(v.Scoreboard),
@@ -280,7 +296,7 @@ func toTableState(v table.TableView) TableStateMessage {
 			continue
 		}
 		m.Seats[i] = &Seat{
-			Seat: s.Seat, Nickname: s.Nickname, Stack: s.Stack, Status: string(s.Status), Connected: s.Connected,
+			Seat: s.Seat, PlayerID: s.PlayerID, Nickname: s.Nickname, Stack: s.Stack, Status: string(s.Status), Connected: s.Connected,
 			InHand: s.InHand, AllIn: s.AllIn, StreetBet: s.StreetBet, LastAction: string(s.LastAction),
 			HoleCards: cards(s.HoleCards), LeavingAfterHand: s.LeavingAfterHand,
 			JoiningNextHand: s.JoiningNextHand,
@@ -306,8 +322,8 @@ func toTableState(v table.TableView) TableStateMessage {
 	}
 	if c := v.Clock; c != nil {
 		m.Clock = &Clock{
-			Seat: c.Seat, TurnRemainingMs: ms(c.TurnRemaining), ReserveRemainingMs: ms(c.ReserveRemaining),
-			UsingReserve: c.UsingReserve,
+			Seat: c.Seat, GraceRemainingMs: ms(c.GraceRemaining), TurnRemainingMs: ms(c.TurnRemaining),
+			ReserveRemainingMs: ms(c.ReserveRemaining), UsingReserve: c.UsingReserve,
 		}
 	}
 	return m
@@ -384,6 +400,8 @@ func outboundMessage(o table.Outbound) any {
 	switch m := o.(type) {
 	case table.TableView:
 		return toTableState(m)
+	case table.Reaction:
+		return ReactionMessage{Type: "reaction", Seat: m.Seat, Reaction: string(m.Kind)}
 	case table.Closed:
 		return TableClosedMessage{Type: "table_closed", Scoreboard: scoreRows(m.Scoreboard)}
 	case table.Removed:

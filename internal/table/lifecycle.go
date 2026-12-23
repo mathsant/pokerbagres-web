@@ -1,6 +1,8 @@
 package table
 
 import (
+	"time"
+
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 )
@@ -53,10 +55,11 @@ func (t *Table) nextDealer() int {
 func (t *Table) startHand() {
 	stacks := make([]int64, t.seatCount)
 	t.dealt = make([]bool, t.seatCount)
+	t.dealtTo = make([]account.GuestID, t.seatCount)
 	for s, p := range t.seats {
 		if canPlay(p) {
 			stacks[s] = p.Stack
-			t.dealt[s] = true
+			t.dealt[s], t.dealtTo[s] = true, p.Guest
 			p.Played = true
 		}
 	}
@@ -71,6 +74,7 @@ func (t *Table) startHand() {
 		return
 	}
 	t.hand, t.dealerSeat = h, dealer
+	t.startStacks, t.boardSeen = stacks, 0
 	t.handSeq++
 	t.phase = PhasePlaying
 	t.handStats = handStats{timedOut: map[account.GuestID]bool{}, actedInTime: map[account.GuestID]bool{}}
@@ -80,8 +84,13 @@ func (t *Table) startHand() {
 		t.endHand()
 		return
 	}
-	t.startTurn()
+	t.startTurn(true)
 	t.changed()
+}
+
+// boardCards is how many board cards the running hand has.
+func (t *Table) boardCards() int {
+	return len(t.hand.View(poker.Spectator).Board)
 }
 
 // afterAction moves the table on after the engine accepted an action: next
@@ -92,8 +101,26 @@ func (t *Table) afterAction() {
 		t.endHand()
 		return
 	}
-	t.startTurn()
+	n := t.boardCards()
+	newCards := n > t.boardSeen
+	t.boardSeen = n
+	t.startTurn(newCards)
 	t.changed()
+}
+
+// endPauseTime is how long the result stays on screen: longer the more there
+// is to show (spec 004, RF-012).
+func (t *Table) endPauseTime() time.Duration {
+	if r, ok := t.hand.Result(); !ok || len(r.Shown) == 0 {
+		return t.rules.FoldPause
+	}
+	missing := streetsDealt(t.boardCards()) - streetsDealt(t.boardSeen)
+	return t.rules.ShowdownPause + time.Duration(missing)*t.rules.RunoutStreetPause
+}
+
+// streetsDealt is how many streets a board of n cards has: flop, turn, river.
+func streetsDealt(n int) int {
+	return max(0, n-2)
 }
 
 // endHand settles stacks and statuses, applies what waited for the end of the
@@ -142,7 +169,7 @@ func (t *Table) endHand() {
 	t.save()
 	t.changed()
 	seq := t.handSeq
-	t.pauseTimer = t.afterFunc(t.rules.ShowdownPause, func() { t.endPause(seq) })
+	t.pauseTimer = t.afterFunc(t.endPauseTime(), func() { t.endPause(seq) })
 }
 
 // endPause ends the showdown pause of hand seq; a timer of an older hand is ignored.
@@ -150,7 +177,7 @@ func (t *Table) endPause(seq int64) {
 	if seq != t.handSeq || t.phase != PhaseShowdownPause {
 		return
 	}
-	t.hand, t.dealt, t.clock = nil, nil, nil
+	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
 	t.phase = PhaseWaiting
 	t.maybeStartHand()
 	if t.phase == PhaseWaiting {
@@ -164,7 +191,7 @@ func (t *Table) closeTable() {
 	if t.clock != nil {
 		t.clock.stop()
 	}
-	t.hand, t.dealt, t.clock = nil, nil, nil
+	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
 	for _, p := range t.seats {
 		if p != nil {
 			t.unseat(p, StatusLeft)

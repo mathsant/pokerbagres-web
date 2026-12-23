@@ -11,14 +11,19 @@ interface Props {
   /** Already in the middle: draws the pile. */
   chipsAmount: number
   pots: Pot[]
+  /** Open cards reach under the pot: it gets a background to stay readable. */
+  overCards?: boolean
 }
 
 /** The pot in the middle, with the side pots when there are any. */
-export function PotDisplay({ mode, amount, chipsAmount, pots }: Props) {
+export function PotDisplay({ mode, amount, chipsAmount, pots, overCards }: Props) {
   const g = geometry(mode)
   const [x, y] = g.pot
   return (
-    <div className={styles.pot} style={{ left: x, top: y }}>
+    <div
+      className={[styles.pot, overCards && styles.overCards].filter(Boolean).join(' ')}
+      style={{ left: x, top: y }}
+    >
       {chipsAmount > 0 && <ChipStack amount={chipsAmount} width={g.potStack} />}
       <div>
         <small className={styles.label}>Pote</small>

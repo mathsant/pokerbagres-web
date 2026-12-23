@@ -121,7 +121,8 @@ test('bots complete the table', async ({ page: host, browser }) => {
   await expect(host.getByRole('button', { name: new RegExp(`^${piaba},`) })).toHaveCount(0, {
     timeout: 30_000,
   })
-  await expect(host.getByRole('button', { name: 'Adicionar bot' })).toBeVisible()
+  // The seat is drawn as free once the animation of the end is over.
+  await expect(host.getByRole('button', { name: 'Adicionar bot' })).toBeVisible({ timeout: 30_000 })
   await expect(bia.getByRole('button', { name: 'Lugar vago. Copiar convite' })).toBeVisible()
   await expect(bia.getByRole('button', { name: 'Adicionar bot' })).toHaveCount(0)
 

@@ -210,14 +210,14 @@ func (t *Table) applyBotChanges() {
 // runBot starts the decision of the bot p, whose turn seq just started on
 // clock c (research B5). The decision runs on its own goroutine with a copy of
 // the view and its own generator, so it never touches the table state; the
-// action comes back through post after the think time. The turn clock keeps
-// running: a bot that does not answer in time is handled like a person.
-func (t *Table) runBot(p *Player, c *ActionClock, seq int64) {
+// action comes back through post after the grace and the think time. The turn
+// clock keeps running: a bot that does not answer in time is handled like a person.
+func (t *Table) runBot(p *Player, c *ActionClock, seq int64, grace time.Duration) {
 	view := t.hand.View(p.Seat) // a copy: the same view a person in this seat gets
 	level := p.Bot.Level
 	rng := rand.New(rand.NewPCG(t.botRand.Uint64(), t.botRand.Uint64()))
 	spread := t.rules.BotThinkMax - t.rules.BotThinkMin
-	think := t.rules.BotThinkMin + time.Duration(t.botRand.Int64N(int64(spread)+1))
+	think := grace + t.rules.BotThinkMin + time.Duration(t.botRand.Int64N(int64(spread)+1))
 	decide, done := t.decide, t.done
 	start := time.Now()
 	go func() {

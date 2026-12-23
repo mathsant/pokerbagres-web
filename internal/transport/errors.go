@@ -54,6 +54,8 @@ var wsReasons = []struct {
 	{table.ErrNotHost, "not_host"},
 	{table.ErrInvalidSeat, "invalid_seat"},
 	{bot.ErrInvalidLevel, "invalid_level"},
+	{table.ErrInvalidReaction, "invalid_reaction"},
+	{table.ErrReactionLimit, "reaction_limit"},
 }
 
 func rejectReason(err error) string {

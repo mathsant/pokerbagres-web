@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Clock, Seat } from '../../../generated/messages'
 import { avatarColor, initial } from '../../../shared/components/avatar'
 import { BotBadge } from '../../../shared/components/BotBadge'
@@ -23,8 +24,17 @@ interface Props {
   turn?: TurnInfo | undefined
   /** Whether the seat acted in the current street. */
   actedThisStreet?: boolean
-  /** Only for the host: opens "Tirar da mesa", or the bot dialog. */
+  /** Opens the dialog of this seat. */
   onSelect?: (() => void) | undefined
+  /** What the dialog offers, for screen readers. */
+  selectLabel?: string | undefined
+  /** Drawn over the plate: the reaction. */
+  children?: ReactNode
+}
+
+/** "All-in" while there is nothing left; the amount once chips come back. */
+function stackLabel(seat: Pick<Seat, 'allIn' | 'inHand' | 'stack'>): string {
+  return seat.allIn && seat.inHand && seat.stack === 0 ? 'All-in' : formatChips(seat.stack)
 }
 
 /** Plate of another player (design/components.md#playerseat). */
@@ -35,6 +45,8 @@ export function PlayerSeat({
   turn,
   actedThisStreet = true,
   onSelect,
+  selectLabel,
+  children,
 }: Props) {
   const g = geometry(mode)
   const [x, y, k] = g.plates[position] ?? [0, 0, 1]
@@ -46,7 +58,7 @@ export function PlayerSeat({
   const cls = [styles.plate, out && styles.out, away && styles.away, turn && styles.turn]
     .filter(Boolean)
     .join(' ')
-  const stackText = seat.allIn && seat.inHand ? 'All-in' : formatChips(seat.stack)
+  const stackText = stackLabel(seat)
   const who = seat.bot
     ? `${seat.nickname}, bot nível ${levelText(seat.bot.level).toLowerCase()}`
     : seat.nickname
@@ -75,6 +87,7 @@ export function PlayerSeat({
       </span>
       {badge && <span className={styles.badge}>{badge}</span>}
       {turn && <TurnClock clock={turn.clock} totals={turn.totals} receivedAt={turn.receivedAt} />}
+      {children}
     </>
   )
   const style = { left: x - (half[0] ?? 0), top: y - (half[1] ?? 0), transform: `scale(${k})` }
@@ -85,7 +98,7 @@ export function PlayerSeat({
         className={cls}
         style={style}
         onClick={onSelect}
-        aria-label={`${label}. ${seat.bot ? 'Mudar ou remover' : 'Tirar da mesa'}`}
+        aria-label={selectLabel ? `${label}. ${selectLabel}` : label}
         data-position={position}
       >
         {content}
@@ -100,18 +113,18 @@ export function PlayerSeat({
 }
 
 interface MyBarProps {
-  nickname: string
-  stack: number
-  allIn: boolean
+  seat: Seat
   mode: Mode
   turn?: TurnInfo | undefined
   /** Name of the best hand, in pt-BR. */
   handText?: string | undefined
   badge?: string | null | undefined
+  /** Drawn over the bar: the reaction. */
+  children?: ReactNode
 }
 
 /** The player's own bar: "Sua vez" or "Você", the stack, the ring and the clock. */
-export function MyBar({ nickname, stack, allIn, mode, turn, handText, badge }: MyBarProps) {
+export function MyBar({ seat, mode, turn, handText, badge, children }: MyBarProps) {
   let title = turn ? 'Sua vez' : 'Você'
   if (mode === 'mob' && turn && handText) title = `Sua vez: ${handText}`
   return (
@@ -119,20 +132,19 @@ export function MyBar({ nickname, stack, allIn, mode, turn, handText, badge }: M
       <div
         className={[styles.me, turn && styles.turn].filter(Boolean).join(' ')}
         role="group"
-        aria-label={`${nickname}, você`}
+        aria-label={`${seat.nickname}, você`}
       >
         <span className={styles.meAvatar} aria-hidden="true">
-          {initial(nickname)}
+          {initial(seat.nickname)}
         </span>
         <span className={styles.meInfo}>
           <span className={styles.name}>{title}</span>
-          <span className={[styles.stack, styles.meStack].join(' ')}>
-            {allIn ? 'All-in' : formatChips(stack)}
-          </span>
+          <span className={[styles.stack, styles.meStack].join(' ')}>{stackLabel(seat)}</span>
         </span>
         {badge && <span className={styles.meBadge}>{badge}</span>}
         {turn && <TurnClock clock={turn.clock} totals={turn.totals} receivedAt={turn.receivedAt} />}
       </div>
+      {children}
       {mode === 'desk' && handText && <p className={styles.myHand}>{handText}</p>}
     </div>
   )

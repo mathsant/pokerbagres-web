@@ -1,0 +1,31 @@
+.hand {
+  position: absolute;
+  z-index: 3;
+}
+
+.mine {
+  z-index: 7;
+}
+
+.cards {
+  display: flex;
+}
+
+.tiltLeft {
+  transform: rotate(-5deg);
+}
+
+.tiltRight {
+  transform: rotate(5deg);
+}
+
+/* Opened at the showdown: larger, to read from afar (RF-017 keeps it still). */
+@media (prefers-reduced-motion: no-preference) {
+  .cards {
+    transition: transform var(--dur-showdown-grow) ease-out;
+  }
+
+  .open {
+    transform: translateY(var(--drop)) scale(1.25);
+  }
+}

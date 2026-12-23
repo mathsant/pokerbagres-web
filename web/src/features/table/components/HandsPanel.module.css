@@ -1,0 +1,54 @@
+.turn {
+  position: sticky;
+  top: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-ink-on-light);
+  font-weight: var(--weight-bold);
+  z-index: 1;
+}
+
+.empty {
+  color: var(--color-text-soft);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-7);
+}
+
+.list li {
+  display: grid;
+  gap: 8px;
+  padding-bottom: var(--space-7);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-soft);
+}
+
+.gain {
+  color: var(--color-accent);
+}
+
+.cards {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-text-soft);
+  font-size: 15px;
+}
+
+.row {
+  flex: none;
+  display: flex;
+  gap: 3px;
+}

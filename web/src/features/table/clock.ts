@@ -37,9 +37,9 @@ export interface ClockProgress {
  */
 export function clockProgress(clock: Clock, totals: ClockTotals, elapsed: number): ClockProgress {
   let phase: ClockProgress['phase'] = clock.usingReserve ? 'reserve' : 'turn'
-  let left = clock.usingReserve
-    ? clock.reserveRemainingMs - elapsed
-    : clock.turnRemainingMs - elapsed
+  // The turn is full while the grace lasts (RF-011).
+  const spent = Math.max(0, elapsed - clock.graceRemainingMs)
+  let left = clock.usingReserve ? clock.reserveRemainingMs - elapsed : clock.turnRemainingMs - spent
   if (phase === 'turn' && left <= 0) {
     phase = 'reserve'
     left = clock.reserveRemainingMs + left

@@ -60,7 +60,7 @@ func (c Leave) actionSeq() int64        { return c.ActionSeq }
 func (c RemovePlayer) actionSeq() int64 { return c.ActionSeq }
 func (c CloseTable) actionSeq() int64   { return c.ActionSeq }
 
-// Outbound is a message the table sends to one connection: TableView,
+// Outbound is a message the table sends to one connection: TableView, Reaction,
 // Closed or Removed.
 type Outbound interface{ isOutbound() }
 

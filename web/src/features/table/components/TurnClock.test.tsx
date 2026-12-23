@@ -12,7 +12,13 @@ afterEach(() => {
 
 describe('TurnClock', () => {
   it('drains and turns to the reserve color without a new message', () => {
-    const clock = { seat: 0, turnRemainingMs: 1000, reserveRemainingMs: 30000, usingReserve: false }
+    const clock = {
+      seat: 0,
+      graceRemainingMs: 0,
+      turnRemainingMs: 1000,
+      reserveRemainingMs: 30000,
+      usingReserve: false,
+    }
     render(
       <TurnClock
         clock={clock}

@@ -1,15 +1,20 @@
 import { Button } from '../../../shared/components/Button'
 import { Dialog } from './Dialog'
+import { MuteButton } from './MuteButton'
 import styles from './panels.module.css'
 
 interface RemoveProps {
   nickname: string
+  /** Whether this browser hides the reactions of the player. */
+  muted: boolean
+  onToggleMuted: () => void
   onRemove: () => void
   onClose: () => void
 }
 
 /** Host only: take a player off the table (RF-032). */
-export function RemovePlayerDialog({ nickname, onRemove, onClose }: RemoveProps) {
+export function RemovePlayerDialog(props: RemoveProps) {
+  const { nickname, muted, onToggleMuted, onRemove, onClose } = props
   return (
     <Dialog title={nickname} onClose={onClose}>
       <p className={styles.text}>
@@ -26,6 +31,7 @@ export function RemovePlayerDialog({ nickname, onRemove, onClose }: RemoveProps)
         >
           Tirar da mesa
         </Button>
+        <MuteButton muted={muted} onToggle={onToggleMuted} onClose={onClose} />
         <Button variant="secondary" size="md" onClick={onClose}>
           Cancelar
         </Button>

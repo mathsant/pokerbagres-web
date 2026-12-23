@@ -62,6 +62,8 @@ type Player struct {
 	leaveAfterHand  bool // leave asked during a hand
 	removeAfterHand bool // removal asked during a hand
 	exitAfterHand   bool // bot removed during a hand: plays it out, then leaves
+
+	lastReaction time.Time // last accepted reaction; not stored
 }
 
 // BotInfo is what makes a player a bot.
@@ -98,16 +100,21 @@ type Table struct {
 	waiting    []*Player // people waiting for a bot's seat, in order of arrival
 	seats      []*Player // len seatCount; nil = empty
 
-	hand      *poker.Hand
-	dealt     []bool // seats dealt into the current hand
-	handSeq   int64
-	stateSeq  int64
-	entrySeq  int64
-	ledger    []LedgerEntry
-	pending   []LedgerEntry
-	phase     Phase
-	clock     *ActionClock
-	handStats handStats
+	hand  *poker.Hand
+	dealt []bool // seats dealt into the current hand
+	// dealtTo is who got the cards of each seat: a seat may change hands
+	// during the pause, and the cards belong to the person (research E9).
+	dealtTo     []account.GuestID
+	startStacks []int64 // by seat, at the start of the hand
+	boardSeen   int     // board cards when the last turn started
+	handSeq     int64
+	stateSeq    int64
+	entrySeq    int64
+	ledger      []LedgerEntry
+	pending     []LedgerEntry
+	phase       Phase
+	clock       *ActionClock
+	handStats   handStats
 
 	conns      map[*conn]struct{}
 	idleTimer  *time.Timer

@@ -70,6 +70,7 @@
 }
 
 .nav button,
+.tools > button,
 .menu button {
   min-height: var(--touch-min);
   padding: 0 14px;
@@ -97,6 +98,13 @@
   height: 60px;
   padding: 0 12px 0 16px;
   gap: 10px;
+}
+
+.page:global(.mob) .reconnecting {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .page:global(.mob) .name {
@@ -127,20 +135,21 @@
   transform-origin: 0 0;
 }
 
-.hand {
+.bet,
+.payout {
   position: absolute;
-  display: flex;
-  gap: 4px;
-  z-index: 3;
+  z-index: 4;
+  transform: translateY(-100%);
 }
 
-.bet {
-  position: absolute;
+.payout {
+  z-index: 9;
+}
+
+.pile {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  z-index: 4;
-  transform: translateY(-100%);
 }
 
 .betAmount {
@@ -151,7 +160,7 @@
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-.page:global(.mob) .bet {
+.page:global(.mob) .pile {
   gap: 4px;
 }
 
@@ -175,18 +184,11 @@
   font-size: 17px;
 }
 
-.myCards {
+.reactMobile {
   position: absolute;
-  display: flex;
-  z-index: 7;
-}
-
-.tiltLeft {
-  transform: rotate(-5deg);
-}
-
-.tiltRight {
-  transform: rotate(5deg);
+  right: 12px;
+  top: 524px;
+  z-index: 9;
 }
 
 .myBarDesk {
@@ -198,10 +200,19 @@
 }
 
 /* Bottom */
-.log {
+.tools {
   position: absolute;
   left: 28px;
   bottom: 24px;
+  display: flex;
+  gap: 8px;
+  z-index: 16;
+}
+
+.log {
+  position: absolute;
+  left: 28px;
+  bottom: 84px;
   margin: 0;
   padding: 0;
   list-style: none;

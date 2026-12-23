@@ -160,7 +160,7 @@ export const MOB: Geometry = {
     [92, 62],
   ],
   pot: [190, 272],
-  message: [195, 366, 210],
+  message: [195, 366, 184],
   boardCard: 56,
   boardGap: 6,
   boardTop: 262,
@@ -193,6 +193,13 @@ const POSITIONS: Record<number, readonly number[]> = {
 export function screenPosition(seat: number, mySeat: number, seatCount: number): number {
   const offset = (seat - Math.max(mySeat, 0) + seatCount) % seatCount
   return POSITIONS[seatCount]?.[offset] ?? offset
+}
+
+/** Point of the plane, from its center, on the screen composition ("proj()"). */
+export function project(g: Geometry, [x, y]: Pt): Pt {
+  const a = (g.tilt * Math.PI) / 180
+  const s = g.perspective / (g.perspective - y * Math.sin(a))
+  return [g.cx + x * s, g.cy + y * Math.cos(a) * s]
 }
 
 /** Composition to use and its scale for a viewport (prototype "layout()"). */
