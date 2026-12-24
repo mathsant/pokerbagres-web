@@ -38,7 +38,8 @@ const FINISHED: SitAndGoResult = {
 
 function open(result: SitAndGoResult | { error: string }, status = 200) {
   mockFetch((url) => {
-    if (url === '/api/config') return { body: { accounts: true, sitAndGo: true } }
+    if (url === '/api/config')
+      return { body: { accounts: true, googleLogin: true, sitAndGo: true } }
     if (url.startsWith('/api/sit-and-go/results/')) return { status, body: result }
     return { body: ME }
   })

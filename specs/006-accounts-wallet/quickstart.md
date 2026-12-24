@@ -66,6 +66,6 @@ pnpm --dir web test && pnpm --dir web e2e
 
 - [ ] Resposta do advogado sobre idade (ECA Digital) e dados pessoais (LGPD) registrada em `docs/`.
 - [ ] Texto de `/privacy` conferido, com o contato do responsável preenchido.
-- [ ] Entrada com uma conta Google real testada, incluindo cancelar.
-- [ ] Credencial do Google de produção, com o endereço `https` do site, só nas variáveis do Render.
+- [ ] Com o Google ligado (opcional se a entrada com e-mail e senha estiver ligada): entrada com uma conta Google real testada, incluindo cancelar.
+- [ ] Com o Google ligado: credencial do Google de produção, com o endereço `https` do site, só nas variáveis do Render.
 - [ ] Backup do banco conferido: agora ele guarda saldos que duram.

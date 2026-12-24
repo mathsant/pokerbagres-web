@@ -13,12 +13,13 @@ import { useWayIn } from './useWayIn'
 
 /** A new password, with a code sent to the email of the account (RF-020). */
 export function ForgotPasswordPage() {
-  const { returnTo, leaveTo, loading, step, receivedAt } = useWayIn()
+  const { returnTo, leaveTo, loading, byCode, step, receivedAt } = useWayIn()
   const reset = useEmailReset()
   const [email, setEmail] = useState('')
 
   if (leaveTo !== null) return <Navigate to={leaveTo} replace />
   if (loading) return <LoadingPage />
+  if (!byCode) return <Navigate to={withReturnTo('/login', returnTo)} replace />
   if (step?.purpose === 'reset_password') {
     return (
       <AccountPage title="Escolha uma nova senha">

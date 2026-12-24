@@ -13,6 +13,8 @@ const MAIL_SERVICE = '[serviço de e-mail: preencher antes de ligar a entrada co
 export function PrivacyPage() {
   const config = useConfig().data
   const byEmail = config?.passwordLogin
+  const byCode = config?.emailConfirmation
+  const byGoogle = config?.googleLogin
   return (
     <div className="page-root">
       <TopBar active="none" />
@@ -20,15 +22,18 @@ export function PrivacyPage() {
         <div className={[layout.stack, styles.text].join(' ')}>
           <h1 className={layout.h1}>Privacidade</h1>
           <p className={layout.lead}>
-            A conta é opcional. Quem joga como convidado não informa nome, e-mail nem conta do
-            Google.
+            A conta é opcional. Quem joga como convidado não informa nome nem e-mail
+            {byGoogle && ', nem conta do Google'}.
           </p>
           <section>
             <h2>O que fica guardado na conta</h2>
             <ul>
-              <li>
-                O identificador da sua conta do Google, se você entra com ela, para reconhecer você.
-              </li>
+              {byGoogle && (
+                <li>
+                  O identificador da sua conta do Google, se você entra com ela, para reconhecer
+                  você.
+                </li>
+              )}
               <li>Seu e-mail, para reconhecer sua conta. Só você vê, na Carteira.</li>
               {byEmail && (
                 <li>
@@ -51,18 +56,22 @@ export function PrivacyPage() {
               )}
             </ul>
             <p>
-              Seu nome, sua foto e sua senha do Google não são guardados. Nada é vendido nem usado
-              para anúncios.
+              {byGoogle && 'Seu nome, sua foto e sua senha do Google não são guardados. '}
+              Nada é vendido nem usado para anúncios.
             </p>
           </section>
           {byEmail && (
             <section>
               <h2>Entrada com e-mail e senha</h2>
               <ul>
-                <li>
-                  Enviamos e-mail só com o código para confirmar o cadastro ou para criar ou trocar
-                  a senha. A entrega é feita por {MAIL_SERVICE}, que recebe seu endereço para isso.
-                </li>
+                {byCode && (
+                  <li>
+                    Enviamos e-mail só com o código para confirmar o cadastro ou para criar ou
+                    trocar a senha. A entrega é feita por {MAIL_SERVICE}, que recebe seu endereço
+                    para isso.
+                  </li>
+                )}
+                {!byCode && <li>Por enquanto não enviamos e-mail, nem para confirmar o seu.</li>}
                 <li>
                   Um cadastro que você não termina, com o e-mail e a senha embaralhada, é apagado em
                   menos de 24 horas.

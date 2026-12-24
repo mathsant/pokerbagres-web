@@ -470,7 +470,8 @@ describe('TablePage', () => {
   function open() {
     vi.stubGlobal('WebSocket', FakeSocket)
     const fetch = mockFetch((url) => ({
-      body: url === '/api/config' ? { accounts: true } : url === '/api/me' ? ME : {},
+      body:
+        url === '/api/config' ? { accounts: true, googleLogin: true } : url === '/api/me' ? ME : {},
     }))
     renderPage(
       <>

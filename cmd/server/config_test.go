@@ -178,11 +178,42 @@ func TestLoadConfigPasswordLogin(t *testing.T) {
 	})
 	cfg, err = loadConfig(env(m))
 	want := account.PasswordConfig{
+		Confirm: true,
 		CodeTTL: time.Minute, CodeInterval: 2 * time.Second, SignupTTL: 3 * time.Minute, LoginLock: 4 * time.Minute,
 		CodeAttempts: 5, CodesPerEmail: 6, CodesPerAddress: 7, SignupsPerAddress: 8, LoginAttempts: 9,
 	}
 	if err != nil || !cfg.PasswordLogin || cfg.Passwords != want || cfg.Mail.Addr != "smtp.example.com:587" {
 		t.Fatalf("cfg = %+v, %v", cfg, err)
+	}
+}
+
+func TestLoadConfigAccountsWithoutGoogle(t *testing.T) {
+	m := base()
+	m["ACCOUNTS"] = "true"
+	m["GOOGLE_REDIRECT_URL"] = "http://localhost:5173/api/auth/google/callback" // left as in .env.example
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "PASSWORD_LOGIN") {
+		t.Fatalf("no way to sign in: %v", err)
+	}
+	maps.Copy(m, map[string]string{
+		"PASSWORD_LOGIN": "true", "SMTP_ADDR": "smtp.example.com:2587", "SMTP_USER": "u", "SMTP_PASSWORD": "p", "MAIL_FROM": "no-reply@example.com",
+	})
+	cfg, err := loadConfig(env(m))
+	if err != nil || !cfg.Rules.Accounts || !cfg.PasswordLogin || googleOn(cfg.Google) {
+		t.Fatalf("only email: %+v, %v", cfg, err)
+	}
+	for _, k := range []string{"SMTP_ADDR", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"} {
+		delete(m, k)
+	}
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "EMAIL_CONFIRMATION") {
+		t.Fatalf("no mail service: %v", err)
+	}
+	m["EMAIL_CONFIRMATION"] = "false"
+	if cfg, err := loadConfig(env(m)); err != nil || !cfg.PasswordLogin || cfg.Passwords.Confirm {
+		t.Fatalf("no confirmation: %+v, %v", cfg, err)
+	}
+	m["GOOGLE_CLIENT_ID"] = "id" // half a credential is a mistake
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "GOOGLE_CLIENT_SECRET") {
+		t.Fatalf("no secret: %v", err)
 	}
 }
 

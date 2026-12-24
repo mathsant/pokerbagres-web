@@ -155,7 +155,7 @@ describe('table panels', () => {
 
   it('wallet rebuy takes the amount picked, up to the balance', async () => {
     mockFetch((url) => {
-      if (url === '/api/config') return { body: { accounts: true } }
+      if (url === '/api/config') return { body: { accounts: true, googleLogin: true } }
       if (url === '/api/me') return { body: { ...ME, balance: 6000 } }
       return { body: { bigBlind: 100, buyIn: { min: 4000, max: 10000, returnForMs: 0 } } }
     })

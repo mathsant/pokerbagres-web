@@ -27,7 +27,7 @@ const PLAYING: MySitAndGo = { ...QUEUED, occupied: 2, code: '7K2QM9XA' }
 
 function setup(me: Me | Guest, at = '/', on: object = { sitAndGo: true }) {
   mockFetch((url) => ({
-    body: url === '/api/config' ? { accounts: true, ...on } : me,
+    body: url === '/api/config' ? { accounts: true, googleLogin: true, ...on } : me,
   }))
   const client = new QueryClient()
   client.setQueryData(tableQueryKey('ABCDEFGH'), { you: { seated: true, waiting: false } })

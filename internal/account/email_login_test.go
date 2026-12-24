@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"regexp"
 	"strings"
 	"sync"
@@ -600,4 +601,85 @@ func TestPasswordConfig(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+}
+
+// With the confirmation off there is no code. The email of an account made so
+// is not proved, and that holds when the confirmation is on again.
+func TestSignupWithoutConfirmation(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	cfg := DefaultPasswordConfig()
+	cfg.Confirm = false
+	off := NewPasswords(f.accounts, nil, cfg, []byte("secret"), slog.New(slog.DiscardHandler))
+	begin := func(email string) string {
+		t.Helper()
+		token, step, err := off.BeginSignup(ctx, home, email, good)
+		if err != nil || !step.Confirmed || step.Purpose != Signup {
+			t.Fatalf("begin %s: %+v, %v", email, step, err)
+		}
+		return token
+	}
+
+	first, second := begin("ana@example.com"), begin("Ana@example.com")
+	done, created, err := off.Create(ctx, home, first, "Ana")
+	if err != nil || !created {
+		t.Fatalf("create: %v, %v", created, err)
+	}
+	ana := f.find(t, done.Session)
+	if w, err := f.wallets.Get(ctx, ana.ID); err != nil || w.Balance != 15000 {
+		t.Fatalf("wallet = %+v, %v", w, err)
+	}
+	if session, err := off.SignIn(ctx, "ana@example.com", good); err != nil || f.find(t, session).ID != ana.ID {
+		t.Fatalf("sign in: %v", err)
+	}
+
+	// Nobody else gets in with her email, by any path.
+	_, _, err = off.Create(ctx, home, second, "Outra")
+	want(t, "the same email, from before", err, ErrEmailInUse)
+	_, _, err = off.BeginSignup(ctx, home, "ANA@example.com", other)
+	want(t, "the same email", err, ErrEmailInUse)
+	google := Identity{Subject: "sub-Ana", Email: "ana@example.com", Verified: true}
+	_, _, err = f.accounts.SignIn(ctx, google)
+	want(t, "Google on an unproved email", err, ErrEmailInUse)
+	_, _, err = off.BeginReset(ctx, home, "ana@example.com")
+	want(t, "reset", err, ErrConfirmationOff)
+	_, err = off.Resend(ctx, home, second)
+	want(t, "resend", err, ErrConfirmationOff)
+	_, withGoogle := f.create(t, "Bia")
+	_, _, err = off.BeginCreate(ctx, home, withGoogle)
+	want(t, "password for a Google account", err, ErrConfirmationOff)
+	_, _, err = off.BeginSignup(ctx, home, "bia@example.com", good)
+	want(t, "sign-up over a Google account", err, ErrEmailInUse)
+
+	// Confirmation on again: a request from before does not count as proof.
+	late := begin("caio@example.com")
+	if _, created, err := f.passwords.Create(ctx, home, late, "Caio"); err != nil || !created {
+		t.Fatalf("late: %v, %v", created, err)
+	}
+	if n := f.count(t, "SELECT count(*) FROM accounts WHERE NOT email_verified"); n != 2 {
+		t.Fatalf("%d accounts to prove", n)
+	}
+	// Who owns the email takes the account back with a code, and then Google works.
+	if back := f.reset(t, "ana@example.com", other); f.find(t, back.Session).ID != ana.ID || len(back.Ended) != 2 {
+		t.Fatalf("reset = %+v", back)
+	}
+	_, err = f.passwords.SignIn(ctx, "ana@example.com", good)
+	want(t, "the old password", err, ErrWrongCredentials)
+	if token, ok, err := f.accounts.SignIn(ctx, google); err != nil || !ok || f.find(t, token).ID != ana.ID {
+		t.Fatalf("Google once proved: %v, %v", ok, err)
+	}
+}
+
+func TestSignupWithoutConfirmationLimit(t *testing.T) {
+	f := setup(t)
+	f.signUp(t, "Ana")
+	cfg := DefaultPasswordConfig()
+	cfg.Confirm, cfg.CodesPerAddress = false, 2
+	off := NewPasswords(f.accounts, nil, cfg, []byte("secret"), slog.New(slog.DiscardHandler))
+	for range 2 {
+		_, _, err := off.BeginSignup(t.Context(), home, "ana@example.com", good)
+		want(t, "taken", err, ErrEmailInUse)
+	}
+	_, _, err := off.BeginSignup(t.Context(), home, "ana@example.com", good)
+	want(t, "too many tries", err, ErrSignupLimit)
 }

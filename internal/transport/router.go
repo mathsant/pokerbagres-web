@@ -23,11 +23,12 @@ import (
 type Deps struct {
 	Registry *table.Registry
 	Rules    table.Rules
-	// These four are nil when Rules.Accounts is off.
+	// These three are nil when Rules.Accounts is off.
 	Accounts *account.Service
 	Sessions *account.Sessions
-	Google   *account.Google
 	Wallets  *wallet.Service
+	// Google is nil when people sign in only with email and password.
+	Google *account.Google
 	// Lobby is nil when the Sit & Go is off.
 	Lobby *lobby.Lobby
 	// Leagues is nil when they are off.
@@ -83,8 +84,11 @@ func Router(d Deps) http.Handler {
 		r.Route("/leagues", s.leagueRoutes)
 		r.Group(func(r chi.Router) {
 			r.Use(s.needAccounts)
-			r.Get("/auth/google", s.beginLogin)
-			r.Get("/auth/google/callback", s.finishLogin)
+			r.Group(func(r chi.Router) {
+				r.Use(s.needGoogle)
+				r.Get("/auth/google", s.beginLogin)
+				r.Get("/auth/google/callback", s.finishLogin)
+			})
 			r.Post("/auth/logout", s.logout)
 			r.Get("/me", s.getMe)
 			r.Post("/account", s.createAccount)

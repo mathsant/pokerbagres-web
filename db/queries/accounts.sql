@@ -1,6 +1,6 @@
 -- name: CreateAccount :one
-INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at, email_verified)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id;
 
 -- name: GetAccount :one
@@ -18,6 +18,9 @@ UPDATE accounts SET google_subject = $2 WHERE id = $1 AND google_subject IS NULL
 
 -- name: SetPassword :exec
 UPDATE accounts SET password_hash = $2 WHERE id = $1;
+
+-- name: VerifyEmail :exec
+UPDATE accounts SET email_verified = true WHERE id = $1;
 
 -- LockAccount is taken before anything that depends on the state of an
 -- account. NO KEY UPDATE does not conflict with foreign key checks.

@@ -15,7 +15,8 @@ function setup(
   const fetch = mockFetch((url, init) => {
     const reply = replies[`${init?.method ?? 'GET'} ${url}`]
     if (reply) return reply
-    if (url === '/api/config') return { body: { accounts: true, passwordLogin } }
+    if (url === '/api/config')
+      return { body: { accounts: true, googleLogin: true, passwordLogin, emailConfirmation: true } }
     return { body: url === '/api/me' ? ME : NONE }
   })
   renderPage(<PasswordSettings account={{ ...ME.account, ...ways }} />)

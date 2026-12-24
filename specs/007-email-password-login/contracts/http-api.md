@@ -24,7 +24,9 @@ Complementa `specs/006-accounts-wallet/contracts/http-api.md`. JSON em tudo; err
 
 - `POST /api/account`: serve também ao cadastro com e-mail confirmado. O último modo iniciado é o que vale.
 - `GET /api/me`: `account` ganha `hasGoogle` e `hasPassword`.
-- `GET /api/config`: ganha `passwordLogin`.
+- `GET /api/config`: ganha `passwordLogin` e `googleLogin`. Com as contas ligadas, pelo menos um é verdadeiro.
+- `GET /api/config` ganha também `emailConfirmation`. Desligada, `POST /api/auth/email/signup` responde com `confirmed: true` ou `409 email_in_use`, e o que depende de código responde `403 email_confirmation_disabled`.
+- `GET /api/auth/google` e o callback: `403 google_login_disabled` sem a credencial do Google.
 - `GET /api/auth/google/callback`: volta também com `login=unverified` (e-mail não verificado no Google) e `login=email_in_use` (o e-mail é de uma conta com outro Google).
 
 ## Erros novos

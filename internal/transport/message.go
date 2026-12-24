@@ -321,10 +321,13 @@ type ConfigResponse struct {
 	ReactionIntervalMs int64 `json:"reactionIntervalMs"`
 	PublicTables       bool  `json:"publicTables"`
 	Accounts           bool  `json:"accounts"`
-	// PasswordLogin: people can also sign in with email and password.
+	// With accounts on, at least one of these two ways to sign in is too.
+	GoogleLogin   bool `json:"googleLogin"`
 	PasswordLogin bool `json:"passwordLogin"`
-	SitAndGo      bool `json:"sitAndGo"`
-	Leagues       bool `json:"leagues"`
+	// EmailConfirmation: a code proves the email, and can replace a password.
+	EmailConfirmation bool `json:"emailConfirmation"`
+	SitAndGo          bool `json:"sitAndGo"`
+	Leagues           bool `json:"leagues"`
 }
 
 type CreateTableRequest struct {

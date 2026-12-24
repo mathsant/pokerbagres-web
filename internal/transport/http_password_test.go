@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/mathsant/pokerbagres-web/internal/account"
 )
 
 const (
@@ -324,4 +326,31 @@ func TestPasswordLoginOff(t *testing.T) {
 	if to := s.signIn(t, s.client(t), "ana", "/wallet"); to != "/wallet" {
 		t.Fatalf("Google of the same email: %q", to)
 	}
+}
+
+func TestPasswordSignupWithoutConfirmation(t *testing.T) {
+	s := newAccountServer(t)
+	cfg := account.DefaultPasswordConfig()
+	cfg.Confirm = false
+	s.deps.Passwords = account.NewPasswords(s.deps.Accounts, nil, cfg, testSecret, s.deps.Log)
+	s.handler = Router(s.deps)
+	c := s.client(t)
+	var conf ConfigResponse
+	if st := call(t, c, "GET", s.URL+"/api/config", nil, &conf); st != 200 || !conf.PasswordLogin || conf.EmailConfirmation {
+		t.Fatalf("config: %d %+v", st, conf)
+	}
+	ana := EmailPasswordRequest{Email: "ana@example.com", Password: goodPassword}
+	var step EmailStep
+	s.post(t, c, "/api/auth/email/signup", ana, &step)
+	if step != (EmailStep{Purpose: "signup", Email: ana.Email, Confirmed: true}) {
+		t.Fatalf("step = %+v", step)
+	}
+	var me Me
+	if st := call(t, c, "POST", s.URL+"/api/account", NicknameRequest{Nickname: "Ana"}, &me); st != 201 || me.Balance != 15000 {
+		t.Fatalf("account: %d %+v", st, me)
+	}
+	thief := s.client(t)
+	wantError(t, thief, "POST", s.URL+"/api/auth/email/signup", EmailPasswordRequest{Email: ana.Email, Password: otherPassword}, 409, "email_in_use")
+	wantError(t, thief, "POST", s.URL+"/api/auth/email/reset", ResetPasswordRequest{Email: ana.Email}, 403, "email_confirmation_disabled")
+	s.post(t, s.client(t), "/api/auth/password", ana, nil)
 }

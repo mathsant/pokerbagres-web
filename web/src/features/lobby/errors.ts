@@ -29,8 +29,9 @@ const MESSAGES: Record<string, string> = {
   signed_out: 'Sua conta não está mais aberta neste navegador. Entre de novo.',
   signup_expired: 'O tempo para escolher o apelido acabou. Entre de novo.',
   nickname_in_use: 'Esse apelido já é de outra conta.',
-  email_in_use:
-    'Esse e-mail é de uma conta com outro Google. Entre com a senha ou use “Esqueci minha senha”.',
+  email_in_use: 'Já existe uma conta com esse e-mail. Entre com a senha dela.',
+  email_confirmation_disabled:
+    'O envio de códigos por e-mail está desligado. Por enquanto, não dá para recuperar a senha.',
   email_unverified: 'O Google ainda não verificou esse e-mail.',
   password_login_disabled: 'A entrada com e-mail e senha está desligada.',
   invalid_email: 'Confira o e-mail: ele precisa ser como nome@exemplo.com.',

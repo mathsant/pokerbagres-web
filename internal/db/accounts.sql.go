@@ -35,8 +35,8 @@ func (q *Queries) AnonymizeTournamentPlayers(ctx context.Context, accountID int6
 }
 
 const createAccount = `-- name: CreateAccount :one
-INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at, email_verified)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id
 `
 
@@ -48,6 +48,7 @@ type CreateAccountParams struct {
 	Nickname      pgtype.Text
 	NicknameKey   pgtype.Text
 	CreatedAt     pgtype.Timestamptz
+	EmailVerified bool
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (int64, error) {
@@ -59,6 +60,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (i
 		arg.Nickname,
 		arg.NicknameKey,
 		arg.CreatedAt,
+		arg.EmailVerified,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -180,7 +182,7 @@ func (q *Queries) EraseAccount(ctx context.Context, arg EraseAccountParams) erro
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE id = $1
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash, email_verified FROM accounts WHERE id = $1
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id int64) (Account, error) {
@@ -196,12 +198,13 @@ func (q *Queries) GetAccount(ctx context.Context, id int64) (Account, error) {
 		&i.DeletedAt,
 		&i.EmailKey,
 		&i.PasswordHash,
+		&i.EmailVerified,
 	)
 	return i, err
 }
 
 const getAccountByEmailKey = `-- name: GetAccountByEmailKey :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE email_key = $1
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash, email_verified FROM accounts WHERE email_key = $1
 `
 
 func (q *Queries) GetAccountByEmailKey(ctx context.Context, emailKey pgtype.Text) (Account, error) {
@@ -217,12 +220,13 @@ func (q *Queries) GetAccountByEmailKey(ctx context.Context, emailKey pgtype.Text
 		&i.DeletedAt,
 		&i.EmailKey,
 		&i.PasswordHash,
+		&i.EmailVerified,
 	)
 	return i, err
 }
 
 const getAccountByGoogleSubject = `-- name: GetAccountByGoogleSubject :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE google_subject = $1
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash, email_verified FROM accounts WHERE google_subject = $1
 `
 
 func (q *Queries) GetAccountByGoogleSubject(ctx context.Context, googleSubject pgtype.Text) (Account, error) {
@@ -238,6 +242,7 @@ func (q *Queries) GetAccountByGoogleSubject(ctx context.Context, googleSubject p
 		&i.DeletedAt,
 		&i.EmailKey,
 		&i.PasswordHash,
+		&i.EmailVerified,
 	)
 	return i, err
 }
@@ -313,7 +318,7 @@ func (q *Queries) LinkGoogle(ctx context.Context, arg LinkGoogleParams) (int64, 
 }
 
 const lockAccount = `-- name: LockAccount :one
-SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash FROM accounts WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, google_subject, email, nickname, nickname_key, created_at, deleted_at, email_key, password_hash, email_verified FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // LockAccount is taken before anything that depends on the state of an
@@ -331,6 +336,7 @@ func (q *Queries) LockAccount(ctx context.Context, id int64) (Account, error) {
 		&i.DeletedAt,
 		&i.EmailKey,
 		&i.PasswordHash,
+		&i.EmailVerified,
 	)
 	return i, err
 }
@@ -376,5 +382,14 @@ type TouchSessionParams struct {
 
 func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
 	_, err := q.db.Exec(ctx, touchSession, arg.TokenHash, arg.LastUsedAt, arg.ExpiresAt)
+	return err
+}
+
+const verifyEmail = `-- name: VerifyEmail :exec
+UPDATE accounts SET email_verified = true WHERE id = $1
+`
+
+func (q *Queries) VerifyEmail(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, verifyEmail, id)
 	return err
 }

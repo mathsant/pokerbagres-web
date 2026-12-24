@@ -20,7 +20,8 @@ var (
 	ErrNicknameInUse = errors.New("account: nickname in use")
 	// ErrEmailUnverified: Google does not vouch for the email.
 	ErrEmailUnverified = errors.New("account: email not verified by Google")
-	// ErrEmailInUse: the account with this email has another Google.
+	// ErrEmailInUse: the account with this email has another Google, or was not
+	// proved to be of the same person.
 	ErrEmailInUse = errors.New("account: email in use")
 )
 
@@ -81,6 +82,10 @@ func (s *Service) link(ctx context.Context, who Identity) (db.Account, error) {
 	if err != nil {
 		return db.Account{}, err
 	}
+	if !a.EmailVerified {
+		// Whoever made it may not own the email, and knows the password.
+		return db.Account{}, ErrEmailInUse
+	}
 	n, err := s.q.LinkGoogle(ctx, db.LinkGoogleParams{ID: a.ID, GoogleSubject: text(who.Subject)})
 	if err != nil && !isUnique(err) {
 		return db.Account{}, err
@@ -106,7 +111,7 @@ func (s *Service) Create(ctx context.Context, who Identity, nickname string) (to
 		return token, false, err
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		token, err = s.insert(ctx, s.q.WithTx(tx), db.CreateAccountParams{GoogleSubject: text(who.Subject), Email: text(who.Email)}, nickname)
+		token, err = s.insert(ctx, s.q.WithTx(tx), db.CreateAccountParams{GoogleSubject: text(who.Subject), Email: text(who.Email), EmailVerified: true}, nickname)
 		return err
 	})
 	if isUnique(err) {

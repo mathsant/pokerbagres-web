@@ -23,7 +23,8 @@ const LIST: SitAndGoList = {
 function setup(first: Me | Guest, refusal?: string) {
   const server: { me: Me | Guest; listFails: boolean } = { me: first, listFails: false }
   const fetch = mockFetch((url, init) => {
-    if (url === '/api/config') return { body: { accounts: true, sitAndGo: true } }
+    if (url === '/api/config')
+      return { body: { accounts: true, googleLogin: true, sitAndGo: true } }
     if (url === '/api/sit-and-go') {
       return server.listFails ? { status: 500, body: { error: 'internal_error' } } : { body: LIST }
     }

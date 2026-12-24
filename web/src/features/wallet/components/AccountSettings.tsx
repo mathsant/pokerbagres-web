@@ -107,8 +107,8 @@ export function AccountSettings({ account }: { account: AccountInfo }) {
           }}
         >
           <p>
-            Seu apelido, seu e-mail, sua senha e a ligação com o Google são apagados, e o saldo se
-            perde. Não há volta.
+            Seu apelido, seu e-mail{account.hasGoogle && ', a ligação com o Google'} e sua senha são
+            apagados, e o saldo se perde. Não há volta.
           </p>
           {remove.isError && <Failure error={remove.error} />}
           <Button

@@ -13,18 +13,24 @@ interface Props {
   googleText?: string
 }
 
-/** The ways in: Google and, when it is on, email with a password (RF-004). */
+/** The ways in that are on: Google, and email with a password (RF-004). */
 export function SignInButtons({ returnTo, googleText = 'Entrar com Google', ...look }: Props) {
   const { pathname } = useLocation()
-  const byEmail = useConfig().data?.passwordLogin
+  const config = useConfig().data
   const back = returnTo ?? pathname
   return (
     <>
-      <GoogleButton returnTo={back} {...look}>
-        {googleText}
-      </GoogleButton>
-      {byEmail && (
-        <Button to={withReturnTo('/login', back)} {...look} variant="secondary">
+      {config?.googleLogin && (
+        <GoogleButton returnTo={back} {...look}>
+          {googleText}
+        </GoogleButton>
+      )}
+      {config?.passwordLogin && (
+        <Button
+          to={withReturnTo('/login', back)}
+          {...look}
+          variant={config.googleLogin ? 'secondary' : (look.variant ?? 'secondary')}
+        >
           Entrar com e-mail e senha
         </Button>
       )}

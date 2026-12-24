@@ -39,6 +39,19 @@ func (s *server) eraseCookie(w http.ResponseWriter, name string) {
 	http.SetCookie(w, account.PrivateCookie(name, "", 0, s.SecureCookie))
 }
 
+var errGoogleLoginDisabled = errors.New("transport: google login disabled")
+
+// needGoogle refuses the routes of Google while it is off.
+func (s *server) needGoogle(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.Google == nil {
+			s.writeError(w, errGoogleLoginDisabled)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // beginLogin sends the browser to Google.
 func (s *server) beginLogin(w http.ResponseWriter, r *http.Request) {
 	returnTo := account.SafeReturnTo(r.URL.Query().Get("returnTo"))

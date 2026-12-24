@@ -34,7 +34,7 @@ describe('TopBar', () => {
 
   it('has the Sit & Go tab only when it is on', async () => {
     mockFetch((url) => ({
-      body: url === '/api/config' ? { accounts: true, sitAndGo: true } : ME,
+      body: url === '/api/config' ? { accounts: true, googleLogin: true, sitAndGo: true } : ME,
     }))
     renderPage(<TopBar active="sitAndGo" />)
     expect(await screen.findByRole('link', { name: 'Sit & Go' })).toHaveAttribute(
@@ -45,7 +45,7 @@ describe('TopBar', () => {
 
   it('has the league tab only when it is on', async () => {
     mockFetch((url) => ({
-      body: url === '/api/config' ? { accounts: true, leagues: true } : ME,
+      body: url === '/api/config' ? { accounts: true, googleLogin: true, leagues: true } : ME,
     }))
     renderPage(<TopBar active="league" />)
     expect(await screen.findByRole('link', { name: 'Liga' })).toHaveAttribute(
@@ -57,7 +57,10 @@ describe('TopBar', () => {
 
   it('does not lose the invite on the pages of the way in', async () => {
     mockFetch((url) => ({
-      body: url === '/api/config' ? { accounts: true, passwordLogin: true } : { account: null },
+      body:
+        url === '/api/config'
+          ? { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true }
+          : { account: null },
     }))
     renderPage(<TopBar />, '/register', '/register?returnTo=%2Fm%2F7K2QM9XA')
     expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute(
@@ -68,7 +71,10 @@ describe('TopBar', () => {
 
   it('leads to both ways in when email is on', async () => {
     mockFetch((url) => ({
-      body: url === '/api/config' ? { accounts: true, passwordLogin: true } : { account: null },
+      body:
+        url === '/api/config'
+          ? { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true }
+          : { account: null },
     }))
     renderPage(<TopBar />, '/new', '/new')
     expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute(

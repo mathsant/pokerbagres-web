@@ -91,13 +91,17 @@ func run(log *slog.Logger) error {
 	if cfg.Rules.Accounts {
 		deps.Sessions = account.NewSessions(pool, cfg.SessionDuration, time.Now)
 		deps.Accounts = account.NewService(pool, deps.Sessions, cfg.Rules.AccountNickname, cfg.Wallet.Welcome, time.Now)
-		deps.Google = account.NewGoogle(cfg.Google)
+		if googleOn(cfg.Google) {
+			deps.Google = account.NewGoogle(cfg.Google)
+		}
 		deps.Wallets = wallet.NewService(pool, cfg.Wallet, time.Now)
 	}
 	if cfg.PasswordLogin {
-		mailer, err := mail.NewSMTP(cfg.Mail)
-		if err != nil {
-			return err
+		var mailer account.Mailer
+		if cfg.Passwords.Confirm {
+			if mailer, err = mail.NewSMTP(cfg.Mail); err != nil {
+				return err
+			}
 		}
 		deps.Passwords = account.NewPasswords(deps.Accounts, mailer, cfg.Passwords, cfg.CookieSecret, log)
 		defer deps.Passwords.Wait()

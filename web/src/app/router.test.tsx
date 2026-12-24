@@ -22,7 +22,10 @@ describe('routes', () => {
     ['/?login=failed', ME, 'Poker com os amigos, sem valer dinheiro'],
   ])('%s has its page', async (at, me, heading) => {
     mockFetch((url) => ({
-      body: url === '/api/config' ? { accounts: true, passwordLogin: true } : me,
+      body:
+        url === '/api/config'
+          ? { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true }
+          : me,
     }))
     render(
       <QueryClientProvider client={new QueryClient()}>
