@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa com tema</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div role="img" aria-label="Prévia da mesa" style="position: relative; width: 100%; aspect-ratio: 8 / 5; overflow: hidden">
+<dc-import name="Scene" id="{{ scene }}" hint-size="100%,100%"></dc-import>
+<sc-if value="{{ t.classica }}" hint-placeholder-val="{{ true }}"><img src="/_blob/90c8363899f1d314bad58037d6edc13d" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.sinuca }}" hint-placeholder-val="{{ false }}"><img src="/_blob/7699f1becd7f980c44369e8e9cbeefe0" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.lata }}" hint-placeholder-val="{{ false }}"><img src="/_blob/89970a68d2c76d14fe6077d9746d5cbf" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.palhinha }}" hint-placeholder-val="{{ false }}"><img src="/_blob/894e8652cb774c8f1f376ab9eb8dd004" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.ondas }}" hint-placeholder-val="{{ false }}"><img src="/_blob/d8644fd64d77a31d3a2dadc53bc939f3" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.chita }}" hint-placeholder-val="{{ false }}"><img src="/_blob/e2e4118c14977e403bbb575ae36e112c" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.azulejo }}" hint-placeholder-val="{{ false }}"><img src="/_blob/0e7c49477bdb38aadd808a8f3b54ea98" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.couro }}" hint-placeholder-val="{{ false }}"><img src="/_blob/4d6ca2c483796740da11bf26c5923c27" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.bagre }}" hint-placeholder-val="{{ true }}"><img src="/_blob/5183b263f38170b926b4c2104eb29bef" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.azulejo }}" hint-placeholder-val="{{ false }}"><img src="/_blob/9fbfb33fa841b9f902d1452225ba1e20" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.chita }}" hint-placeholder-val="{{ false }}"><img src="/_blob/afd497e6a1e86aa5f1d74df1979c5206" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.cordel }}" hint-placeholder-val="{{ false }}"><img src="/_blob/2fed0ac7e9525b77ac7ce86f20678634" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.palhinha }}" hint-placeholder-val="{{ false }}"><img src="/_blob/c5ae2b5d4216f888b8c73863edb7c550" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.ondas }}" hint-placeholder-val="{{ false }}"><img src="/_blob/1823396f5230bd698cb8bb614bc99e50" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scene": {"editor": "enum", "options": ["noite", "boteco", "laje", "rio", "junina", "calcadao", "quintal", "sertao"], "default": "noite"}, "table": {"editor": "enum", "options": ["classica", "sinuca", "lata", "palhinha", "ondas", "chita", "azulejo", "couro"], "default": "classica"}, "back": {"editor": "enum", "options": ["bagre", "azulejo", "chita", "cordel", "palhinha", "ondas"], "default": "bagre"}, "w": {"editor": null}, "$preview": {"width": 960, "height": 600}}'>
+class Component extends DCLogic {
+  renderVals() { return { scene: this.props.scene ?? 'noite', t: { [this.props.table ?? 'classica']: true }, b: { [this.props.back ?? 'bagre']: true } }; }
+}
+</script>
+</body>
+</html>

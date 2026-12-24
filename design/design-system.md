@@ -1,6 +1,6 @@
 # Design System de PokerBagres
 
-**Origem**: importado do Claude Design, canvas "PokerBagres: mesa e fichas" (`docs/brief/design/`, copiado para `design/assets/`)
+**Origem**: importado do Claude Design, canvas "PokerBagres: mesa e fichas" (`docs/brief/design/`, copiado para `design/assets/`; temas da mesa vindos do pacote `pokerbagres-temas`)
 **Tipo de export**: arquivos .dc.html
 **Última atualização**: 2026-12-24
 
@@ -161,6 +161,7 @@ Quase não há ícones: a interface é de texto. Os únicos desenhos são SVGs p
 - **Hover**: só links mudam (`#FFB938` → `#FFD07A`). Botões não têm hover no design.
 - **Focus**: `outline: 3px solid #FFB938; outline-offset: 3px` em botões e inputs (`:focus-visible`).
 - **Selecionado**: opções e abas ativas ficam com fundo `#EEF1F4` e texto `#14171E`; as inativas, `#2C3341` (opções) ou transparente (abas). Usa `aria-pressed` nas opções.
+- **Opção com miniatura** (tela Personalizar mesa): selecionada com anel `0 0 0 3px #EEF1F4` e nome em `#FFFFFF`; não selecionada com `0 0 0 1px #3A4352` e `#C6CED8`. Também usa `aria-pressed`.
 - **Vez do jogador**: anel âmbar de 2.5px na placa, texto "Sua vez" e uma barra âmbar que esvazia em 20s.
 - **Fora da mão**: pilha em `#AEB8C4` e cartas somem.
 - **Disabled**: não definido no design.
@@ -246,6 +247,81 @@ Os artboards da mesa são uma versão estática ou simplificada do protótipo:
 
 Quando divergem, vale o protótipo, que é a referência de comportamento.
 
+## Temas da mesa
+
+A aparência da mesa tem três partes que se combinam livremente: 8 cenários, 8 mesas e 6 versos. Há 7 combinações prontas. A fonte é `assets/themes/themes.json`, que traz códigos, ids, nomes e cores; as artes são os SVGs ao lado dele. O padrão é C0 + M0 + V0, marcado como "atual" no canvas.
+
+Os ids em inglês do `themes.json` valem para o código. Os artboards usam outros, em português, na coluna "No canvas".
+
+### Cenários
+
+Arte de 1440×900 que cobre a tela toda (`object-fit: cover`, alinhada ao topo). No computador fica centralizada na horizontal. No celular, `object-position` usa o foco da tabela.
+
+| Código | Id | Nome | No canvas | Foco no celular |
+|---|---|---|---|---|
+| C0 | `tournament-night` | Noite de torneio | `noite` | 50.0% |
+| C1 | `corner-bar` | Boteco | `boteco` | 45.9% |
+| C2 | `rooftop` | Laje | `laje` | 28.3% |
+| C3 | `riverside` | Beira do rio | `rio` | 26.4% |
+| C4 | `june-festival` | Festa junina | `junina` | 98.6% |
+| C5 | `boardwalk` | Calçadão | `calcadao` | 38.1% |
+| C6 | `backyard` | Quintal | `quintal` | 0.0% |
+| C7 | `cordel-backlands` | Sertão de cordel | `sertao` | 86.9% |
+
+### Mesas
+
+Arte de 1120×760 vista de cima, com borda, feltro e linha interna: é o plano da mesa antes da perspectiva. "Lateral" é a cor da espessura da mesa.
+
+| Código | Id | Nome | No canvas | Feltro (claro, médio, escuro) | Lateral |
+|---|---|---|---|---|---|
+| M0 | `classic` | Clássica | `classica` | `#23898C`, `#146269`, `#0A3B41` | `#2A1417` |
+| M1 | `snooker` | Sinuca | `sinuca` | `#25783E`, `#1A5F33`, `#0E3F20` | `#2A1209` |
+| M2 | `tin` | Mesa de lata | `lata` | `#B5342A`, `#8F241E`, `#5F1512` | `#4A5259` |
+| M3 | `cane` | Palhinha | `palhinha` | `#5F7038`, `#45532A`, `#2A3419` | `#25110A` |
+| M4 | `portuguese-stone` | Pedra portuguesa | `ondas` | `#1B7467`, `#125C53`, `#083A35` | `#4A4D4E` |
+| M5 | `chita` | Chita | `chita` | `#5E2A6E`, `#451C54`, `#2A0F36` | `#5A1029` |
+| M6 | `azulejo` | Azulejo | `azulejo` | `#2C66B4`, `#1E4A8C`, `#112E5C` | `#5D6E7A` |
+| M7 | `leather` | Couro de vaqueiro | `couro` | `#A5522C`, `#7E3A1E`, `#512211` | `#3A1D0C` |
+
+### Versos
+
+Arte de 90×130, dentro da moldura `#F4F4F2` da carta (margem de .45em, raio interno de .5em).
+
+| Código | Id | Nome | No canvas |
+|---|---|---|---|
+| V0 | `bagre` | Bagre | `bagre` |
+| V1 | `azulejo` | Azulejo | `azulejo` |
+| V2 | `chita` | Chita | `chita` |
+| V3 | `cordel` | Cordel | `cordel` |
+| V4 | `cane` | Palhinha | `palhinha` |
+| V5 | `portuguese-stone` | Pedra portuguesa | `ondas` |
+
+### Combinações prontas
+
+Não têm id no `themes.json`, só código e nome.
+
+| Código | Nome | Cenário | Mesa | Verso |
+|---|---|---|---|---|
+| K1 | Boteco | Boteco | Mesa de lata | Azulejo |
+| K2 | Laje | Laje | Azulejo | Azulejo |
+| K3 | Pesqueiro | Beira do rio | Palhinha | Bagre |
+| K4 | Arraiá | Festa junina | Chita | Chita |
+| K5 | Orla | Calçadão | Pedra portuguesa | Pedra portuguesa |
+| K6 | Domingo de churrasco | Quintal | Sinuca | Palhinha |
+| K7 | Sertão | Sertão de cordel | Couro de vaqueiro | Cordel |
+
+### O que não muda com o tema
+
+Placas, cadeiras, fichas, frente das cartas, botão do dealer, botões, cores de texto e âmbar são os mesmos em todas as prévias.
+
+### Cuidados para implementar
+
+- **Mesa em pé**: o export só traz a arte deitada. As prévias do celular mostram a borda redesenhada para o formato em pé (360×600), com linha interna, que a mesa atual do celular não tem. Girar a arte deitada muda a proporção (1120:760 para 600:360) e distorce o desenho da borda. O `/plan` decide como obter a versão em pé.
+- **Padrão**: `classic.svg`, `tournament-night.svg` e `bagre.svg` são quase iguais ao que a mesa já desenha, mas não idênticos (paradas do gradiente do feltro, cor da linha interna, traço da moldura do verso).
+- **Ids repetidos**: os SVGs repetem ids internos entre si (`gl` nas mesas, `pbVig` nos cenários). Usados como arquivo de imagem não há conflito; embutidos na mesma página, há.
+- **Peso**: 208 KB em cenários e 67 KB em mesas, sem compressão. O maior cenário tem 40 KB (15 KB com gzip).
+- **Contraste**: o texto solto sobre o feltro (pote, apostas, aviso) e sobre o cenário (topo, últimas ações) não tem fundo próprio. As prévias não mostram o aviso nem as últimas ações.
+
 ## Modo escuro
 
 O design só tem tema escuro. Não há tema claro.
@@ -253,6 +329,7 @@ O design só tem tema escuro. Não há tema claro.
 ## Tokens em código
 
 - **Arquivo gerado**: `design/tokens.css`
+- **Temas**: `--table-<id>-felt-light/felt/felt-dark/edge` repetem as cores do `themes.json`. As artes continuam nos SVGs de `design/assets/themes/`.
 - **Formato**: CSS custom properties em `:root` (formato definido em `.specify/memory/architecture.md`: CSS Modules com tokens em custom properties)
 - **Como consumir**: copiar para `web/src/shared/styles/tokens.css` e importar uma vez no entrypoint do front (`main.tsx`). Os `*.module.css` usam `var(--color-accent)`, `var(--radius-md)` etc. As fontes Sofia Sans e Sofia Sans Extra Condensed entram pelo `index.html`. `design/tokens.css` continua sendo a referência; se o design mudar, roda-se `/design-import` de novo e a cópia em `web/` é atualizada à mão.
 

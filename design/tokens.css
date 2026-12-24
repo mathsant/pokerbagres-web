@@ -2,7 +2,7 @@
  * PokerBagres: design tokens
  *
  * Source: Claude Design export (.dc.html files) in design/assets/, imported 2026-12-22,
- * reimported 2026-12-24 (landing page and icons; no existing value changed).
+ * reimported 2026-12-24 (landing page and icons, then table themes; no existing value changed).
  * Values copied from the inline CSS of the artboards, not inferred from images.
  *
  * Reference file only. The app consumes a copy at web/src/shared/styles/tokens.css
@@ -122,6 +122,18 @@
   --chip-1000-base: #F0B92B; --chip-1000-spot: #3A2A12; --chip-1000-ink: #5A3E08; --chip-1000-edge: #B5850F;
   --chip-5000-base: #E3672A; --chip-5000-spot: #1D3C52; --chip-5000-ink: #8F3407; --chip-5000-edge: #A84312;
   --chip-100-stack-base: #2A2F39; /* ChipStack uses a lighter 100 than Chip; see design-system.md */
+
+  /* ---------- Table themes (design/assets/themes/themes.json) ---------- */
+  --table-classic-felt-light: #23898C; --table-classic-felt: #146269; --table-classic-felt-dark: #0A3B41; --table-classic-edge: #2A1417;
+  --table-snooker-felt-light: #25783E; --table-snooker-felt: #1A5F33; --table-snooker-felt-dark: #0E3F20; --table-snooker-edge: #2A1209;
+  --table-tin-felt-light: #B5342A; --table-tin-felt: #8F241E; --table-tin-felt-dark: #5F1512; --table-tin-edge: #4A5259;
+  --table-cane-felt-light: #5F7038; --table-cane-felt: #45532A; --table-cane-felt-dark: #2A3419; --table-cane-edge: #25110A;
+  --table-portuguese-stone-felt-light: #1B7467; --table-portuguese-stone-felt: #125C53; --table-portuguese-stone-felt-dark: #083A35; --table-portuguese-stone-edge: #4A4D4E;
+  --table-chita-felt-light: #5E2A6E; --table-chita-felt: #451C54; --table-chita-felt-dark: #2A0F36; --table-chita-edge: #5A1029;
+  --table-azulejo-felt-light: #2C66B4; --table-azulejo-felt: #1E4A8C; --table-azulejo-felt-dark: #112E5C; --table-azulejo-edge: #5D6E7A;
+  --table-leather-felt-light: #A5522C; --table-leather-felt: #7E3A1E; --table-leather-felt-dark: #512211; --table-leather-edge: #3A1D0C;
+  --ring-option: 0 0 0 1px #3A4352;           /* theme thumbnail */
+  --ring-option-selected: 0 0 0 3px #EEF1F4;
 
   /* ---------- Dealer button ---------- */
   --dealer-face: linear-gradient(150deg, #FFFFFF, #CFD3D8);

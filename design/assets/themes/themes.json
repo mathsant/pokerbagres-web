@@ -1,0 +1,247 @@
+{
+  "scenes": [
+    {
+      "code": "C0",
+      "id": "tournament-night",
+      "name": "Noite de torneio",
+      "file": "scenes/tournament-night.svg",
+      "mobileFocusX": "50.0%"
+    },
+    {
+      "code": "C1",
+      "id": "corner-bar",
+      "name": "Boteco",
+      "file": "scenes/corner-bar.svg",
+      "mobileFocusX": "45.9%"
+    },
+    {
+      "code": "C2",
+      "id": "rooftop",
+      "name": "Laje",
+      "file": "scenes/rooftop.svg",
+      "mobileFocusX": "28.3%"
+    },
+    {
+      "code": "C3",
+      "id": "riverside",
+      "name": "Beira do rio",
+      "file": "scenes/riverside.svg",
+      "mobileFocusX": "26.4%"
+    },
+    {
+      "code": "C4",
+      "id": "june-festival",
+      "name": "Festa junina",
+      "file": "scenes/june-festival.svg",
+      "mobileFocusX": "98.6%"
+    },
+    {
+      "code": "C5",
+      "id": "boardwalk",
+      "name": "Calçadão",
+      "file": "scenes/boardwalk.svg",
+      "mobileFocusX": "38.1%"
+    },
+    {
+      "code": "C6",
+      "id": "backyard",
+      "name": "Quintal",
+      "file": "scenes/backyard.svg",
+      "mobileFocusX": "0.0%"
+    },
+    {
+      "code": "C7",
+      "id": "cordel-backlands",
+      "name": "Sertão de cordel",
+      "file": "scenes/cordel-backlands.svg",
+      "mobileFocusX": "86.9%"
+    }
+  ],
+  "tables": [
+    {
+      "code": "M0",
+      "id": "classic",
+      "name": "Clássica",
+      "file": "tables/classic.svg",
+      "edgeColor": "#2A1417",
+      "felt": [
+        "#23898C",
+        "#146269",
+        "#0A3B41"
+      ]
+    },
+    {
+      "code": "M1",
+      "id": "snooker",
+      "name": "Sinuca",
+      "file": "tables/snooker.svg",
+      "edgeColor": "#2A1209",
+      "felt": [
+        "#25783E",
+        "#1A5F33",
+        "#0E3F20"
+      ]
+    },
+    {
+      "code": "M2",
+      "id": "tin",
+      "name": "Mesa de lata",
+      "file": "tables/tin.svg",
+      "edgeColor": "#4A5259",
+      "felt": [
+        "#B5342A",
+        "#8F241E",
+        "#5F1512"
+      ]
+    },
+    {
+      "code": "M3",
+      "id": "cane",
+      "name": "Palhinha",
+      "file": "tables/cane.svg",
+      "edgeColor": "#25110A",
+      "felt": [
+        "#5F7038",
+        "#45532A",
+        "#2A3419"
+      ]
+    },
+    {
+      "code": "M4",
+      "id": "portuguese-stone",
+      "name": "Pedra portuguesa",
+      "file": "tables/portuguese-stone.svg",
+      "edgeColor": "#4A4D4E",
+      "felt": [
+        "#1B7467",
+        "#125C53",
+        "#083A35"
+      ]
+    },
+    {
+      "code": "M5",
+      "id": "chita",
+      "name": "Chita",
+      "file": "tables/chita.svg",
+      "edgeColor": "#5A1029",
+      "felt": [
+        "#5E2A6E",
+        "#451C54",
+        "#2A0F36"
+      ]
+    },
+    {
+      "code": "M6",
+      "id": "azulejo",
+      "name": "Azulejo",
+      "file": "tables/azulejo.svg",
+      "edgeColor": "#5D6E7A",
+      "felt": [
+        "#2C66B4",
+        "#1E4A8C",
+        "#112E5C"
+      ]
+    },
+    {
+      "code": "M7",
+      "id": "leather",
+      "name": "Couro de vaqueiro",
+      "file": "tables/leather.svg",
+      "edgeColor": "#3A1D0C",
+      "felt": [
+        "#A5522C",
+        "#7E3A1E",
+        "#512211"
+      ]
+    }
+  ],
+  "cardBacks": [
+    {
+      "code": "V0",
+      "id": "bagre",
+      "name": "Bagre",
+      "file": "card-backs/bagre.svg"
+    },
+    {
+      "code": "V1",
+      "id": "azulejo",
+      "name": "Azulejo",
+      "file": "card-backs/azulejo.svg"
+    },
+    {
+      "code": "V2",
+      "id": "chita",
+      "name": "Chita",
+      "file": "card-backs/chita.svg"
+    },
+    {
+      "code": "V3",
+      "id": "cordel",
+      "name": "Cordel",
+      "file": "card-backs/cordel.svg"
+    },
+    {
+      "code": "V4",
+      "id": "cane",
+      "name": "Palhinha",
+      "file": "card-backs/cane.svg"
+    },
+    {
+      "code": "V5",
+      "id": "portuguese-stone",
+      "name": "Pedra portuguesa",
+      "file": "card-backs/portuguese-stone.svg"
+    }
+  ],
+  "presets": [
+    {
+      "code": "K1",
+      "name": "Boteco",
+      "scene": "corner-bar",
+      "table": "tin",
+      "cardBack": "azulejo"
+    },
+    {
+      "code": "K2",
+      "name": "Laje",
+      "scene": "rooftop",
+      "table": "azulejo",
+      "cardBack": "azulejo"
+    },
+    {
+      "code": "K3",
+      "name": "Pesqueiro",
+      "scene": "riverside",
+      "table": "cane",
+      "cardBack": "bagre"
+    },
+    {
+      "code": "K4",
+      "name": "Arraiá",
+      "scene": "june-festival",
+      "table": "chita",
+      "cardBack": "chita"
+    },
+    {
+      "code": "K5",
+      "name": "Orla",
+      "scene": "boardwalk",
+      "table": "portuguese-stone",
+      "cardBack": "portuguese-stone"
+    },
+    {
+      "code": "K6",
+      "name": "Domingo de churrasco",
+      "scene": "backyard",
+      "table": "snooker",
+      "cardBack": "cane"
+    },
+    {
+      "code": "K7",
+      "name": "Sertão",
+      "scene": "cordel-backlands",
+      "table": "leather",
+      "cardBack": "cordel"
+    }
+  ]
+}

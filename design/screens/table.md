@@ -2,7 +2,7 @@
 
 **Slug**: `table`
 **Arquivo de origem**: `assets/Main.dc.html` (computador, 1440×900, interativo), `assets/TableMobile.dc.html` (celular, 390×844, estático). Comportamento de referência em `docs/brief/reference/prototype.html`.
-**Última atualização**: 2026-12-22
+**Última atualização**: 2026-12-24
 
 <!--
 Uma tela = um artboard do canvas ou uma imagem do export. Gerado por /design-import.
@@ -39,6 +39,10 @@ A mesa é um plano em 3D visto de quem está sentado no lugar 0. Placas, cartas 
 | Cadeiras atrás da mesa | 5, decorativas | 5, decorativas |
 
 Para pôr um ponto do feltro na tela, o protótipo usa `proj(X, Y)`: com `a = inclinação` e `s = P / (P − Y·sen a)`, o ponto vai para `(cx + X·s, cy + Y·cos a·s)`.
+
+## Temas
+
+O cenário, a mesa e o verso das cartas podem variar conforme [Temas da mesa](../design-system.md#temas-da-mesa), escolhidos em [Personalizar mesa](customize-table.md). O que este arquivo descreve é o padrão. Posições, placas, cadeiras, fichas e frente das cartas não mudam. Como cada tema fica montado: `../assets/previews/`.
 
 ## Lugares
 
@@ -199,6 +203,8 @@ specs/008-sit-and-go: mesa do torneio, com blinds atuais e próximos, tempo até
 
 specs/009-leagues: a mesma mesa do torneio, com "Vale pontos na liga" no lugar dos prêmios, sem a coluna de prêmio na classificação e sem partida pausada.
 specs/011-reveal-hands: com a opção ligada, lembrete na mesa e, no fim da mão, as cartas de todos abertas com o nome da mão, também em "Últimas mãos". Diverge do design: quando todos desistem, as cartas abrem. Não há design para esses estados.
+
+specs/012-table-themes: cenário, mesa e verso escolhidos por cada pessoa, e o botão "Personalizar" (no "Menu" no celular). O padrão fica como hoje. Textos sobre os temas novos ganham reforço de fundo onde o contraste não chega a 4,5:1.
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

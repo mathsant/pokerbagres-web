@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Personalizar mesa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+*{scrollbar-width:thin;scrollbar-color:#5B6678 transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #FFB938;outline-offset:3px}
+</style>
+</helmet>
+<main style="width: 100%; height: 900px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 420px; background: #0E1118; color: #EEF1F4; font: 17px/1.35 'Sofia Sans', sans-serif">
+<div style="padding: 28px 36px; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 24px"><div><h1 style="margin: 0; font-family: 'Sofia Sans Extra Condensed', sans-serif; font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -.01em">Personalizar mesa</h1><p style="margin: 6px 0 0; color: #C6CED8">Só você vê. Cada um na mesa escolhe a sua.</p></div><a href="Main.dc.html" style="min-height: 44px; padding: 0 18px; display: flex; align-items: center; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font-weight: 600; text-decoration: none">Fechar</a></div>
+<div style="border-radius: 20px; overflow: hidden"><dc-import name="ThemedTable" scene="{{ scene }}" table="{{ table }}" back="{{ back }}" w="{{ 948 }}" hint-size="948px,593px"></dc-import></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px"><sc-for list="{{ kits }}" as="s" hint-placeholder-count="7"><button type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="border: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0"><span style="position: relative; display: block; width: 100%; height: 76px; border-radius: 12px; overflow: hidden; box-shadow: {{ s.ring }}; background: #0E1118"><dc-import name="Scene" id="{{ s.scene }}" hint-size="100%,100%"></dc-import><dc-import name="TableTop" id="{{ s.table }}" hint-size="100%,100%"></dc-import></span><span style="font-size: 15px; line-height: 1.2; font-weight: 600; color: {{ s.ink }}">{{ s.name }}</span></button></sc-for></div>
+</div>
+<aside style="background: #1B202B; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 20px; min-height: 0">
+<div style="display: flex; gap: 8px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: {{ t.bg }}; color: {{ t.ink }}; font-weight: 600">{{ t.name }}</button></sc-for></div>
+<div style="flex: 1; min-height: 0; overflow: auto; padding: 4px"><sc-if value="{{ isScene }}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"><sc-for list="{{ scenes }}" as="s" hint-placeholder-count="6"><button type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="border: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0"><span style="position: relative; display: block; width: 100%; height: 110px; border-radius: 12px; overflow: hidden; box-shadow: {{ s.ring }}; background: #0E1118"><dc-import name="Scene" id="{{ s.id }}" hint-size="100%,100%"></dc-import></span><span style="font-size: 16px; line-height: 1.2; font-weight: 600; color: {{ s.ink }}">{{ s.name }}</span></button></sc-for></div></sc-if><sc-if value="{{ isTable }}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"><sc-for list="{{ tables }}" as="s" hint-placeholder-count="6"><button type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="border: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0"><span style="position: relative; display: block; width: 100%; height: 120px; border-radius: 12px; overflow: hidden; box-shadow: {{ s.ring }}; background: #0E1118"><dc-import name="TableTop" id="{{ s.id }}" hint-size="100%,100%"></dc-import></span><span style="font-size: 16px; line-height: 1.2; font-weight: 600; color: {{ s.ink }}">{{ s.name }}</span></button></sc-for></div></sc-if><sc-if value="{{ isBack }}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"><sc-for list="{{ backs }}" as="s" hint-placeholder-count="6"><button type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="border: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0"><span style="position: relative; display: block; width: 100%; height: 156px; border-radius: 12px; overflow: hidden; box-shadow: {{ s.ring }}; background: #0E1118"><span style="position: absolute; left: calc(50% - 50px); top: 8px"><dc-import name="CardBack" id="{{ s.id }}" w="{{ 100 }}" hint-size="100px,140px"></dc-import></span></span><span style="font-size: 16px; line-height: 1.2; font-weight: 600; color: {{ s.ink }}">{{ s.name }}</span></button></sc-for></div></sc-if></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><button type="button" onClick="{{ use }}" style="min-height: 56px; border: 0; border-radius: 12px; background: #FFB938; color: #1D1503; font-weight: 700; font-size: 18px"><span role="status">{{ useText }}</span></button><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><button type="button" onClick="{{ shuffle }}" style="min-height: 48px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font-weight: 600">Sortear</button><button type="button" onClick="{{ reset }}" style="min-height: 48px; border: 0; border-radius: 12px; background: #2C3341; color: #EEF1F4; font-weight: 600">Voltar ao padrão</button></div></div>
+</aside></main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  state = { tab: 'scene', scene: 'boteco', table: 'lata', back: 'azulejo', used: false };
+  renderVals() {
+    const S = this.state, set = (o) => () => this.setState({ ...o, used: false });
+    const mk = (L, k) => L.map(([id, name]) => ({ id, name, on: S[k] === id ? 'true' : 'false', ring: S[k] === id ? '0 0 0 3px #EEF1F4' : '0 0 0 1px #3A4352', ink: S[k] === id ? '#FFFFFF' : '#C6CED8', pick: set({ [k]: id }) }));
+    const A = { scene: [["noite", "Noite de torneio"], ["boteco", "Boteco"], ["laje", "Laje"], ["rio", "Beira do rio"], ["junina", "Festa junina"], ["calcadao", "Calçadão"], ["quintal", "Quintal"], ["sertao", "Sertão de cordel"]], table: [["classica", "Clássica"], ["sinuca", "Sinuca"], ["lata", "Mesa de lata"], ["palhinha", "Palhinha"], ["ondas", "Pedra portuguesa"], ["chita", "Chita"], ["azulejo", "Azulejo"], ["couro", "Couro de vaqueiro"]], back: [["bagre", "Bagre"], ["azulejo", "Azulejo"], ["chita", "Chita"], ["cordel", "Cordel"], ["palhinha", "Palhinha"], ["ondas", "Pedra portuguesa"]] };
+    const kits = [["Boteco", "boteco", "lata", "azulejo"], ["Laje", "laje", "azulejo", "azulejo"], ["Pesqueiro", "rio", "palhinha", "bagre"], ["Arraiá", "junina", "chita", "chita"], ["Orla", "calcadao", "ondas", "ondas"], ["Domingo de churrasco", "quintal", "sinuca", "palhinha"], ["Sertão", "sertao", "couro", "cordel"]].map(([name, scene, table, back]) => { const on = S.scene === scene && S.table === table && S.back === back; return { name, scene, table, back, on: on ? 'true' : 'false', ring: on ? '0 0 0 3px #EEF1F4' : '0 0 0 1px #3A4352', ink: on ? '#FFFFFF' : '#C6CED8', pick: set({ scene, table, back }) }; });
+    const tabs = [['scene', 'Cenário'], ['table', 'Mesa'], ['back', 'Verso']].map(([id, name]) => ({ name, on: S.tab === id ? 'true' : 'false', bg: S.tab === id ? '#EEF1F4' : '#2C3341', ink: S.tab === id ? '#14171E' : '#EEF1F4', pick: () => this.setState({ tab: id }) }));
+    const any = (L, now) => { const o = L.filter((q) => q[0] !== now); return o[Math.floor(Math.random() * o.length)][0]; };
+    const nm = (k) => A[k].find((q) => q[0] === S[k])[1];
+    return { scene: S.scene, table: S.table, back: S.back, kits, tabs, scenes: mk(A.scene, 'scene'), tables: mk(A.table, 'table'), backs: mk(A.back, 'back'), isKit: S.tab === 'kit', isScene: S.tab === 'scene', isTable: S.tab === 'table', isBack: S.tab === 'back', sceneName: nm('scene'), tableName: nm('table'), backName: nm('back'), useText: S.used ? 'Pronto, já está na mesa' : 'Usar na mesa', use: () => this.setState({ used: true }), reset: set({ scene: 'noite', table: 'classica', back: 'bagre' }), shuffle: () => this.setState({ scene: any(A.scene, S.scene), table: any(A.table, S.table), back: any(A.back, S.back), used: false }) };
+  }
+}
+</script>
+</body>
+</html>

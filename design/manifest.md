@@ -19,7 +19,7 @@ Cada tela é um arquivo só, com as seções "Computador" e "Celular". Nomes, sa
 | Tela | Slug | Artboards (computador / celular) | Arquivo | Componentes principais | Feature | Status |
 |---|---|---|---|---|---|---|
 | Landing | `landing` | `Landing` / `LandingMobile` | `screens/landing.md` | Brand, HeroTable, Button, TextInput, MiniTable, PlayingCard, Chip | specs/010-landing-page | — |
-| Mesa | `table` | `Main` / `TableMobile` | `screens/table.md` | PlayerSeat, PlayingCard, ChipStack, PotDisplay, ActionBar | specs/002-private-table, specs/003-table-bots, specs/004-table-experience, specs/005-public-tables, specs/006-accounts-wallet, specs/008-sit-and-go, specs/009-leagues, specs/011-reveal-hands | — |
+| Mesa | `table` | `Main` / `TableMobile` | `screens/table.md` | PlayerSeat, PlayingCard, ChipStack, PotDisplay, ActionBar | specs/002-private-table, specs/003-table-bots, specs/004-table-experience, specs/005-public-tables, specs/006-accounts-wallet, specs/008-sit-and-go, specs/009-leagues, specs/011-reveal-hands, specs/012-table-themes | — |
 | Início | `home` | `Home` / `HomeMobile` | `screens/home.md` | TopBar, Button, TextInput, MiniTable, Panel, SeatDots | specs/002-private-table, specs/005-public-tables, specs/006-accounts-wallet, specs/007-email-password-login | — |
 | Criar mesa | `create-table` | `CreateTable` / `CreateTableMobile` | `screens/create-table.md` | TopBar, TextInput, Button, MiniTable, Panel | specs/002-private-table, specs/003-table-bots, specs/005-public-tables, specs/006-accounts-wallet, specs/007-email-password-login, specs/011-reveal-hands | — |
 | Entrar na mesa | `join-table` | `JoinTable` / `JoinTableMobile` | `screens/join-table.md` | TopBar, MiniTable, TextInput, Button | specs/002-private-table, specs/003-table-bots, specs/005-public-tables, specs/006-accounts-wallet, specs/007-email-password-login, specs/011-reveal-hands | — |
@@ -27,6 +27,7 @@ Cada tela é um arquivo só, com as seções "Computador" e "Celular". Nomes, sa
 | Resultado do Sit & Go | `sit-and-go-result` | `SitAndGoResult` / `SitAndGoResultMobile` | `screens/sit-and-go-result.md` | TopBar, ChipStack, Button, Panel, DataTable | specs/008-sit-and-go | — |
 | Liga | `league` | `League` / `LeagueMobile` | `screens/league.md` | TopBar, Button, Panel, DataTable | specs/009-leagues | — |
 | Carteira | `wallet` | `Wallet` / `WalletMobile` | `screens/wallet.md` | TopBar, ChipStack, Panel, Button, DataTable | specs/006-accounts-wallet, specs/007-email-password-login, specs/008-sit-and-go | — |
+| Personalizar mesa | `customize-table` | `Customize` / `CustomizeMobile` | `screens/customize-table.md` | ThemePreview, ThemeOption, Scene, TableSurface, CardBack, Button | specs/012-table-themes | — |
 
 ## Componentes
 
@@ -49,12 +50,17 @@ Cada tela é um arquivo só, com as seções "Computador" e "Celular". Nomes, sa
 | PlayerSeat | desktop, mobile, me | Mesa (computador e celular) | não iniciada |
 | PotDisplay | desktop, mobile | Mesa (computador e celular) | não iniciada |
 | ActionBar | desktop, mobile | Mesa (computador e celular) | não iniciada |
+| Scene | 8 cenários | Mesa, Personalizar mesa | não iniciada |
+| TableSurface | 8 mesas | Mesa, Personalizar mesa | não iniciada |
+| CardBack | 6 versos | Mesa, Personalizar mesa | não iniciada |
+| ThemePreview | deitada, em pé | Personalizar mesa | não iniciada |
+| ThemeOption | combinação, cenário, mesa, verso | Personalizar mesa | não iniciada |
 
 ## Arquivos importados
 
 Em `assets/`, copiados de `docs/brief/design/` em 2026-12-22 e do export do canvas em 2026-12-24:
 
-- `assets/canvas.json`: estrutura do canvas (6 páginas: Ícone, Landing page, Mesa, Telas no computador, Telas no celular, Peças) e posição de cada artboard
+- `assets/canvas.json`: estrutura do canvas (7 páginas: Personalização, Ícone, Landing page, Mesa, Telas no computador, Telas no celular, Peças) e posição de cada artboard
 - `assets/Landing.dc.html`, `assets/LandingMobile.dc.html`: landing
 - `assets/IconDirections.dc.html`, `assets/IconKit.dc.html`, `assets/AppIcon.dc.html`, `assets/AppIconMaskable.dc.html`, `assets/ShareImage.dc.html`: folhas de referência dos ícones e da imagem de compartilhamento (não são telas)
 - `assets/Main.dc.html`: mesa no computador (interativo)
@@ -68,6 +74,11 @@ Em `assets/`, copiados de `docs/brief/design/` em 2026-12-22 e do export do canv
 - `assets/League.dc.html`, `assets/LeagueMobile.dc.html`: liga
 - `assets/Wallet.dc.html`, `assets/WalletMobile.dc.html`: carteira
 - `assets/TopBar.dc.html`, `assets/MiniTable.dc.html`, `assets/Chip.dc.html`, `assets/ChipStack.dc.html`, `assets/PlayingCard.dc.html`, `assets/Brand.dc.html`, `assets/HeroTable.dc.html`: peças reutilizáveis
+- `assets/Customize.dc.html`, `assets/CustomizeMobile.dc.html`: personalizar mesa
+- `assets/Scene.dc.html`, `assets/TableTop.dc.html`, `assets/CardBack.dc.html`, `assets/ThemedTable.dc.html`, `assets/ThemedTableMobile.dc.html`: peças dos temas
+- `assets/OptionsKits.dc.html`, `assets/OptionsPhones.dc.html`, `assets/OptionsScenes.dc.html`, `assets/OptionsTables.dc.html`, `assets/OptionsBacks.dc.html`: folhas de referência dos temas (não são telas)
+- `assets/themes/`: `themes.json` e os 22 SVGs (8 cenários, 8 mesas, 6 versos), prontos para uso
+- `assets/previews/`: as 7 combinações montadas, no computador e no celular (WebP)
 
 Os artboards `*Mobile` das páginas apenas reaproveitam a versão de computador com `m=true`; cada par virou um arquivo de tela só. A mesa tem duas composições próprias (`Main` e `TableMobile`), também num arquivo só, `screens/table.md`. O `support.js` referenciado pelos `.dc.html` não veio no export; ele só é necessário para abrir os artboards no Claude Design.
 
@@ -78,6 +89,7 @@ Os artboards `*Mobile` das páginas apenas reaproveitam a versão de computador 
 | 2026-12-22 | Importação inicial: 22 artboards → 9 telas, 13 componentes, `tokens.css`. |
 | 2026-12-22 | Revisão: 8 telas com seções "Computador" e "Celular" e slug; `ChipSet` deixou de ser tela (`screens/chips-and-cards.md` removido) e virou folha de referência em `components.md`; `table.md` ganhou perspectiva, posições dos 6 lugares e estados; movimento extraído de `prototype.html` para `design-system.md` e `tokens.css`; dados de exemplo marcados. |
 | 2026-12-24 | Reimportação (31 artboards, iguais aos do canvas): tela nova `landing`; componentes novos Brand e HeroTable; folhas de referência IconDirections, IconKit, AppIcon, AppIconMaskable e ShareImage, com a direção C ("Bagre de espadas") escolhida; TopBar e Main mudaram só na marca, que virou Brand; tokens novos da landing e do ícone; nenhum token mudou de valor e nenhum componente saiu. As linhas de runtime do export foram trocadas pela original do canvas, e `canvas.json` veio no formato novo do export. |
+| 2026-12-24 | Temas da mesa (pacote `pokerbagres-temas`): tela nova `customize-table`; componentes novos Scene, TableSurface, CardBack, ThemePreview e ThemeOption; cinco folhas de referência; `themes/` com 22 SVGs e `previews/` com 14 imagens; tokens de cor das mesas. Os 31 artboards anteriores vieram idênticos; `canvas.json` ganhou a página "Personalização". |
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
