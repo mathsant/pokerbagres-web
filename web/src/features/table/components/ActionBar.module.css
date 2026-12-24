@@ -24,12 +24,29 @@
   cursor: pointer;
 }
 
-.size input {
+.size input[type='range'] {
   flex: 1;
   min-width: 0;
   height: 44px;
   margin: 0;
   accent-color: var(--color-accent);
+}
+
+.size .typed {
+  width: 92px;
+  min-height: var(--touch-min);
+  padding: 0 8px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 17px;
+  font-weight: var(--weight-semibold);
+  text-align: right;
+}
+
+.size .typed[aria-invalid='true'] {
+  border-color: var(--color-accent);
 }
 
 .acts {
@@ -64,6 +81,12 @@
   color: var(--color-ink-on-accent);
 }
 
+.raise:disabled {
+  background: var(--color-surface-raised);
+  color: var(--color-message);
+  cursor: not-allowed;
+}
+
 :global(.mob) .bar {
   gap: 8px;
 }
@@ -75,4 +98,15 @@
 :global(.mob) .acts button {
   height: 60px;
   font-size: 17px;
+}
+
+/* A phone lying down has a narrow bar: the slider and the field go below the shortcuts. */
+@media (max-height: 520px) {
+  .size {
+    flex-wrap: wrap;
+  }
+
+  .size input[type='range'] {
+    min-width: 100px;
+  }
 }

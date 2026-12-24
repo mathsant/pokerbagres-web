@@ -206,6 +206,8 @@ specs/011-reveal-hands: com a opção ligada, lembrete na mesa e, no fim da mão
 
 specs/012-table-themes: cenário, mesa e verso escolhidos por cada pessoa, e o botão "Personalizar" (no "Menu" no celular). O padrão fica como hoje. Textos sobre os temas novos ganham reforço de fundo onde o contraste não chega a 4,5:1.
 
+specs/013-typed-bet-amount: campo para digitar o valor junto do controle de arrastar, com aviso da faixa permitida quando o valor não vale. Diverge do design, que só tem o controle e os atalhos.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->
