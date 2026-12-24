@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
     'Você já tem uma mesa pública aberta. Quando ela fechar, dá para abrir outra. Mesas só com o link continuam liberadas.',
   address_table_limit:
     'Há mesas públicas demais abertas da sua rede. Tente mais tarde ou crie uma mesa só com o link.',
+  private_table_limit: 'Foram criadas mesas demais na sua rede na última hora. Tente mais tarde.',
   invalid_chip_kind: 'Escolha quem pode entrar na mesa.',
   bots_not_allowed: 'Mesa só para contas não aceita bots.',
   account_required: 'Entre na sua conta para jogar com as fichas da carteira.',

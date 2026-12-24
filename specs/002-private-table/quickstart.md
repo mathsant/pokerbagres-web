@@ -46,7 +46,6 @@ pnpm --dir web exec playwright test                               # fluxo da mes
 
 ## Antes da primeira noite
 
-- [ ] O CI está verde na `main` e o deploy no ambiente de teste do Render terminou.
-- [ ] Duas ou mais pessoas jogaram o roteiro acima no ambiente de teste.
-- [ ] O deploy de produção foi feito do mesmo commit.
-- [ ] A pergunta ao advogado sobre o ECA Digital para mesas privadas foi respondida (roadmap).
+- [ ] O CI está verde na `main` e o deploy no Render terminou (`docs/deploy.md`).
+- [ ] Duas ou mais pessoas jogaram o roteiro acima no site publicado.
+- [x] A mesa privada vai ao ar sem consulta ao advogado: decisão registrada em `docs/deploy.md`.

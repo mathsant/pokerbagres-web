@@ -91,6 +91,8 @@ A stack vem de `.specify/memory/architecture.md` e não é rediscutida aqui. Est
 
 ## R16. Deploy
 
+> **Substituído em 2026-12-24** por `docs/deploy.md`: um ambiente só, gratuito, com o banco no Neon.
+
 - **Provedor** (escolha do usuário): **Render**, com um `render.yaml` (Blueprint) que cria dois ambientes iguais, cada um com um web service Docker e um Postgres 18 gerenciado:
   - **teste** (`pokerbagres-staging`): faz deploy automático da `main` quando o CI passa (`autoDeployTrigger: checksPass`). É onde a mesa é jogada por duas ou mais pessoas antes da noite.
   - **produção** (`pokerbagres`): faz deploy manual, pelo painel ou pelo deploy hook, do commit da `main` já testado. Assim, a produção sai da `main` depois do CI verde (roadmap).

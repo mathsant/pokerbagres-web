@@ -15,6 +15,7 @@ import { avatarColor, initial } from '../../shared/components/avatar'
 import { DELETED_ACCOUNT, formatChips, formatNet } from '../../shared/format'
 import { LoginNotice } from '../account/LoginNotice'
 import { buyInRange, parseBuyIn, type BuyInRange } from './buyIn'
+import { AdultNotice } from './components/AdultNotice'
 import { BuyInField } from './components/BuyInField'
 import { errorText } from './errors'
 import layout from './lobby.module.css'
@@ -244,6 +245,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                   )}
                 </>
               )}
+              <AdultNotice />
             </form>
           )}
         </div>

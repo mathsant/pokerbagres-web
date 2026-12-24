@@ -8,6 +8,7 @@ import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor } from '../../shared/components/avatar'
 import { codeFromInvite } from '../../shared/format'
 import { LoginNotice } from '../account/LoginNotice'
+import { AdultNotice } from './components/AdultNotice'
 import { OpenTables } from './components/OpenTables'
 import layout from './lobby.module.css'
 import styles from './HomePage.module.css'
@@ -71,6 +72,7 @@ export function HomePage() {
                 Entrar
               </Button>
             </form>
+            <AdultNotice />
           </div>
           <MiniTable seats={SAMPLE} piles={[675, 3375]} />
         </div>

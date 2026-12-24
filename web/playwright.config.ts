@@ -81,6 +81,7 @@ export default defineConfig({
         LEAGUE_START_GRACE: '20s',
         // Every run comes from this computer.
         SIGNUPS_PER_ADDRESS: '1000',
+        PRIVATE_TABLES_PER_ADDRESS: '1000',
         EMAIL_CODES_PER_ADDRESS: '1000',
       },
     },

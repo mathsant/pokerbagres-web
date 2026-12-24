@@ -85,6 +85,7 @@ var httpErrors = []struct {
 	{league.ErrMatchFull, http.StatusConflict, "match_full"},
 	{league.ErrMatchNotOpen, http.StatusConflict, "match_not_open"},
 	{table.ErrAddressTableLimit, http.StatusTooManyRequests, "address_table_limit"},
+	{errPrivateTableLimit, http.StatusTooManyRequests, "private_table_limit"},
 }
 
 // errorResponse returns the status and body for err. Unknown errors are a

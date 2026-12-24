@@ -38,6 +38,7 @@ describe('HomePage', () => {
     renderHome()
     expect(screen.getByRole('link', { name: 'Criar mesa' })).toHaveAttribute('href', '/new')
     expect(screen.queryByText('Mesas abertas')).not.toBeInTheDocument()
+    expect(screen.getByText(/Para maiores de 18 anos/)).toBeInTheDocument()
   })
 
   it('never asks for the list with public tables off', async () => {
