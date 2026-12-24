@@ -1,6 +1,6 @@
 -- name: CreateAccount :one
-INSERT INTO accounts (google_subject, email, nickname, nickname_key, created_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id;
 
 -- name: GetAccount :one
@@ -8,6 +8,16 @@ SELECT * FROM accounts WHERE id = $1;
 
 -- name: GetAccountByGoogleSubject :one
 SELECT * FROM accounts WHERE google_subject = $1;
+
+-- name: GetAccountByEmailKey :one
+SELECT * FROM accounts WHERE email_key = $1;
+
+-- LinkGoogle never replaces the Google of an account.
+-- name: LinkGoogle :execrows
+UPDATE accounts SET google_subject = $2 WHERE id = $1 AND google_subject IS NULL;
+
+-- name: SetPassword :exec
+UPDATE accounts SET password_hash = $2 WHERE id = $1;
 
 -- LockAccount is taken before anything that depends on the state of an
 -- account. NO KEY UPDATE does not conflict with foreign key checks.
@@ -19,7 +29,7 @@ UPDATE accounts SET nickname = $2, nickname_key = $3 WHERE id = $1;
 
 -- name: EraseAccount :exec
 UPDATE accounts
-SET google_subject = NULL, email = NULL, nickname = NULL, nickname_key = NULL, deleted_at = $2
+SET google_subject = NULL, password_hash = NULL, email = NULL, email_key = NULL, nickname = NULL, nickname_key = NULL, deleted_at = $2
 WHERE id = $1;
 
 -- name: AnonymizeAccountPlayers :exec
@@ -36,7 +46,8 @@ INSERT INTO sessions (token_hash, account_id, created_at, last_used_at, expires_
 VALUES ($1, $2, $3, $3, $4);
 
 -- name: GetSession :one
-SELECT s.last_used_at, s.expires_at, s.account_id, a.email, a.nickname
+SELECT s.last_used_at, s.expires_at, s.account_id, a.email, a.nickname,
+    (a.google_subject IS NOT NULL)::boolean AS has_google, (a.password_hash IS NOT NULL)::boolean AS has_password
 FROM sessions s JOIN accounts a ON a.id = s.account_id
 WHERE s.token_hash = $1;
 
@@ -51,3 +62,6 @@ DELETE FROM sessions WHERE account_id = $1 AND expires_at <= $2;
 
 -- name: DeleteAccountSessions :many
 DELETE FROM sessions WHERE account_id = $1 RETURNING token_hash;
+
+-- name: DeleteOtherSessions :many
+DELETE FROM sessions WHERE account_id = $1 AND token_hash <> $2 RETURNING token_hash;

@@ -77,6 +77,10 @@ func (s *server) finishLogin(w http.ResponseWriter, r *http.Request) {
 		err = s.setSealed(w, signupCookie, who, signupTTL)
 	}
 	switch {
+	case errors.Is(err, account.ErrEmailUnverified):
+		redirect(w, r, attempt.ReturnTo, "login", "unverified")
+	case errors.Is(err, account.ErrEmailInUse):
+		redirect(w, r, attempt.ReturnTo, "login", "email_in_use")
 	case err != nil:
 		if !errors.Is(err, account.ErrLoginInvalid) {
 			s.Log.Error("finish login", "error", err)
@@ -86,6 +90,7 @@ func (s *server) finishLogin(w http.ResponseWriter, r *http.Request) {
 		http.SetCookie(w, s.Sessions.Cookie(token, s.SecureCookie))
 		http.Redirect(w, r, attempt.ReturnTo, http.StatusFound)
 	default:
+		s.eraseCookie(w, account.EmailCookieName) // the last way in chosen counts
 		redirect(w, r, "/signup", "returnTo", attempt.ReturnTo)
 	}
 }

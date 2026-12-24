@@ -16,16 +16,21 @@ describe('routes', () => {
     ['/wallet', { account: null }, 'Entre para ver suas fichas'],
     ['/signup', { account: null }, 'Escolha seu apelido'],
     ['/privacy', ME, 'Privacidade'],
+    ['/login', { account: null }, 'Entrar na sua conta'],
+    ['/register', { account: null }, 'Criar conta'],
+    ['/forgot-password', { account: null }, 'Esqueci minha senha'],
     ['/?login=failed', ME, 'Poker com os amigos, sem valer dinheiro'],
   ])('%s has its page', async (at, me, heading) => {
-    mockFetch((url) => ({ body: url === '/api/config' ? { accounts: true } : me }))
+    mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true, passwordLogin: true } : me,
+    }))
     render(
       <QueryClientProvider client={new QueryClient()}>
         <RouterProvider router={createMemoryRouter(routes, { initialEntries: [at] })} />
       </QueryClientProvider>,
     )
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
-    if (at.includes('login')) {
+    if (at.includes('?login')) {
       expect(screen.getByRole('status')).toHaveTextContent('Não deu para entrar com o Google')
     }
   })

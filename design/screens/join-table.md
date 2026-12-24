@@ -78,6 +78,8 @@ specs/005-public-tables: destino do "Sentar" da lista. Em mesa pública, o texto
 
 specs/006-accounts-wallet: "Já tenho conta: entrar com Google". Na mesa "Só contas", o campo de apelido dá lugar ao valor a levar da carteira. Com conta numa mesa comum, o apelido vem preenchido.
 
+specs/007-email-password-login: "Já tenho conta" leva também à entrada com e-mail e senha.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

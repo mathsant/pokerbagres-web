@@ -29,6 +29,8 @@ type Account struct {
 	ID       wallet.AccountID
 	Email    string
 	Nickname string
+	// The ways in that it has: at least one.
+	HasGoogle, HasPassword bool
 }
 
 // LogValue keeps personal data out of logs.
@@ -97,7 +99,10 @@ func (s *Sessions) Find(ctx context.Context, token string) (a Account, id Sessio
 		}
 		renewed = true
 	}
-	return Account{ID: wallet.AccountID(r.AccountID), Email: r.Email.String, Nickname: r.Nickname.String}, id, renewed, nil
+	return Account{
+		ID: wallet.AccountID(r.AccountID), Email: r.Email.String, Nickname: r.Nickname.String,
+		HasGoogle: r.HasGoogle, HasPassword: r.HasPassword,
+	}, id, renewed, nil
 }
 
 // End ends one session; the others of the account go on.

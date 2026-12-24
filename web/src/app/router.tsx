@@ -2,7 +2,10 @@ import { createBrowserRouter, useParams, type RouteObject } from 'react-router'
 import { HomePage } from '../features/lobby/HomePage'
 import { CreateTablePage } from '../features/lobby/CreateTablePage'
 import { JoinTablePage } from '../features/lobby/JoinTablePage'
+import { ForgotPasswordPage } from '../features/account/ForgotPasswordPage'
+import { LoginPage } from '../features/account/LoginPage'
 import { PrivacyPage } from '../features/account/PrivacyPage'
+import { RegisterPage } from '../features/account/RegisterPage'
 import { SignupPage } from '../features/account/SignupPage'
 import { TablePage } from '../features/table/TablePage'
 import { WalletPage } from '../features/wallet/WalletPage'
@@ -27,6 +30,9 @@ export const routes: RouteObject[] = [
   { path: '/new', element: <CreateTablePage /> },
   { path: '/m/:code', element: <TableRoute /> },
   { path: '/wallet', element: <WalletPage /> },
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/signup', element: <SignupPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '*', element: <HomePage /> },

@@ -17,7 +17,7 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	resp := ConfigResponse{
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
 		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
-		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts,
+		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts, PasswordLogin: s.Passwords != nil,
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))

@@ -15,8 +15,14 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
-// ErrNicknameInUse: another account has this nickname.
-var ErrNicknameInUse = errors.New("account: nickname in use")
+var (
+	// ErrNicknameInUse: another account has this nickname.
+	ErrNicknameInUse = errors.New("account: nickname in use")
+	// ErrEmailUnverified: Google does not vouch for the email.
+	ErrEmailUnverified = errors.New("account: email not verified by Google")
+	// ErrEmailInUse: the account with this email has another Google.
+	ErrEmailInUse = errors.New("account: email in use")
+)
 
 // SeatedError refuses changing or deleting an account that is seated at a
 // wallet table.
@@ -43,18 +49,47 @@ func NewService(pool *pgxpool.Pool, sessions *Sessions, nickname NicknameRule, w
 	return &Service{pool: pool, q: db.New(pool), sessions: sessions, nickname: nickname, welcome: welcome, now: now}
 }
 
-// SignIn opens a session for the account of a Google identity. ok is false
-// when there is none yet; nothing is stored then.
+// SignIn opens a session for the account of a Google identity. An account
+// with the same email and no Google yet becomes theirs too (spec 007, E7). ok
+// is false when there is none; nothing is stored then.
 func (s *Service) SignIn(ctx context.Context, who Identity) (token string, ok bool, err error) {
 	a, err := s.q.GetAccountByGoogleSubject(ctx, text(who.Subject))
+	if errors.Is(err, pgx.ErrNoRows) {
+		if !who.Verified {
+			return "", false, ErrEmailUnverified
+		}
+		a, err = s.link(ctx, who)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", false, nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("get account: %w", err)
+		return "", false, fmt.Errorf("get account: %w", redact(err))
 	}
 	token, err = s.sessions.open(ctx, s.q, wallet.AccountID(a.ID))
 	return token, err == nil, err
+}
+
+// link gives a new Google identity the account that has its email, or returns
+// pgx.ErrNoRows.
+func (s *Service) link(ctx context.Context, who Identity) (db.Account, error) {
+	a, err := s.q.GetAccountByEmailKey(ctx, text(emailKey(who.Email)))
+	if err != nil {
+		return db.Account{}, err
+	}
+	n, err := s.q.LinkGoogle(ctx, db.LinkGoogleParams{ID: a.ID, GoogleSubject: text(who.Subject)})
+	if err != nil && !isUnique(err) {
+		return db.Account{}, err
+	}
+	if n == 1 {
+		return a, nil
+	}
+	// It has a Google: another one, or this one since a moment ago.
+	a, err = s.q.GetAccountByGoogleSubject(ctx, text(who.Subject))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.Account{}, ErrEmailInUse
+	}
+	return a, err
 }
 
 const uniqueViolation = "23505"
@@ -66,23 +101,8 @@ func (s *Service) Create(ctx context.Context, who Identity, nickname string) (to
 	if token, ok, err := s.SignIn(ctx, who); ok || err != nil {
 		return token, false, err
 	}
-	nick, key, err := s.nickname(nickname)
-	if err != nil {
-		return "", false, err
-	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		id, err := q.CreateAccount(ctx, db.CreateAccountParams{
-			GoogleSubject: text(who.Subject), Email: text(who.Email), Nickname: text(nick), NicknameKey: text(key),
-			CreatedAt: timestamptz(s.now()),
-		})
-		if err != nil {
-			return err
-		}
-		if err := wallet.PostWelcome(ctx, q, wallet.AccountID(id), s.welcome, s.now()); err != nil {
-			return err
-		}
-		token, err = s.sessions.open(ctx, q, wallet.AccountID(id))
+		token, err = s.insert(ctx, s.q.WithTx(tx), db.CreateAccountParams{GoogleSubject: text(who.Subject), Email: text(who.Email)}, nickname)
 		return err
 	})
 	if isUnique(err) {
@@ -93,10 +113,32 @@ func (s *Service) Create(ctx context.Context, who Identity, nickname string) (to
 		return "", false, ErrNicknameInUse
 	}
 	if err != nil {
-		// A database error may quote the row: keep it out of logs.
-		return "", false, fmt.Errorf("create account: %w", redact(err))
+		return "", false, err
 	}
 	return token, true, nil
+}
+
+// insert writes a new account, with its ways in and email in p, within the
+// caller's transaction, and opens its first session.
+func (s *Service) insert(ctx context.Context, q *db.Queries, p db.CreateAccountParams, nickname string) (token string, err error) {
+	nick, key, err := s.nickname(nickname)
+	if err != nil {
+		return "", err
+	}
+	p.EmailKey = text(emailKey(p.Email.String))
+	p.Nickname, p.NicknameKey, p.CreatedAt = text(nick), text(key), timestamptz(s.now())
+	id, err := q.CreateAccount(ctx, p)
+	if isUnique(err) {
+		return "", err
+	}
+	if err != nil {
+		// A database error may quote the row: keep it out of logs.
+		return "", fmt.Errorf("create account: %w", redact(err))
+	}
+	if err := wallet.PostWelcome(ctx, q, wallet.AccountID(id), s.welcome, s.now()); err != nil {
+		return "", err
+	}
+	return s.sessions.open(ctx, q, wallet.AccountID(id))
 }
 
 // Rename changes the nickname of an account that is not seated and returns it
@@ -130,8 +172,9 @@ func (s *Service) Delete(ctx context.Context, id wallet.AccountID) ([]SessionID,
 		if err != nil {
 			return err
 		}
-		for _, h := range hashes {
-			ended = append(ended, SessionID(h))
+		ended = sessionIDs(hashes)
+		if err := q.DeleteAccountEmailFlows(ctx, int64(id)); err != nil {
+			return err
 		}
 		if err := q.AnonymizeAccountPlayers(ctx, pgtype.Int8{Int64: int64(id), Valid: true}); err != nil {
 			return err
@@ -176,6 +219,14 @@ func redact(err error) error {
 		return fmt.Errorf("account: database error %s (%s)", pg.Code, pg.ConstraintName)
 	}
 	return err
+}
+
+func sessionIDs(hashes [][]byte) []SessionID {
+	ids := make([]SessionID, 0, len(hashes))
+	for _, h := range hashes {
+		ids = append(ids, SessionID(h))
+	}
+	return ids
 }
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: true} }

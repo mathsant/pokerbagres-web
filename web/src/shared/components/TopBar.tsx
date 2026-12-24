@@ -1,6 +1,8 @@
-import { Link } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { useConfig, useMe } from '../api/queries'
 import { formatChips } from '../format'
+import { safeReturnTo, withReturnTo } from '../returnTo'
+import { Button } from './Button'
 import { ChipStack } from './ChipStack'
 import { GoogleButton } from './GoogleButton'
 import styles from './TopBar.module.css'
@@ -37,16 +39,26 @@ export function TopBar({ active = 'home' }: Props) {
 }
 
 function AccountArea() {
-  const accounts = useConfig().data?.accounts
+  const config = useConfig().data
+  const { pathname } = useLocation()
+  const [params] = useSearchParams()
+  // The pages of the way in already know where to come back to.
+  const returnTo = safeReturnTo(params.get('returnTo') ?? pathname)
   const me = useMe().data
-  if (!accounts || !me) return null
+  if (!config?.accounts || !me) return null
   if (!me.account) {
     return (
       <div className={styles.guest}>
         <Link to="/privacy" className={styles.privacy}>
           Privacidade
         </Link>
-        <GoogleButton size="sm">Entrar com Google</GoogleButton>
+        {config.passwordLogin ? (
+          <Button size="sm" variant="secondary" to={withReturnTo('/login', returnTo)}>
+            Entrar
+          </Button>
+        ) : (
+          <GoogleButton size="sm">Entrar com Google</GoogleButton>
+        )}
       </div>
     )
   }

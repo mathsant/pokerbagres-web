@@ -2,10 +2,10 @@ import { useState, type SubmitEvent } from 'react'
 import type { BotLevel } from '../../generated/messages'
 import { useConfig, useCreateTable, useMe } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
-import { GoogleButton } from '../../shared/components/GoogleButton'
 import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
 import { avatarColor } from '../../shared/components/avatar'
 import { Panel } from '../../shared/components/Panel'
+import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { LoadingPage } from '../../shared/components/LoadingPage'
@@ -340,9 +340,7 @@ export function CreateTablePage() {
                 {mustSignIn ? (
                   <>
                     <p>Para criar uma mesa só para contas, entre com a sua.</p>
-                    <GoogleButton size="xl" variant="primary" fullWidth>
-                      Entrar com Google
-                    </GoogleButton>
+                    <SignInButtons size="xl" variant="primary" fullWidth />
                   </>
                 ) : (
                   <Button type="submit" size="xl" fullWidth disabled={create.isPending}>

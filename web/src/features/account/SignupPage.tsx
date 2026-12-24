@@ -3,10 +3,11 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { ApiError } from '../../shared/api/client'
 import { useConfig, useCreateAccount, useMe } from '../../shared/api/queries'
 import { Button } from '../../shared/components/Button'
-import { GoogleButton } from '../../shared/components/GoogleButton'
 import { LoadingPage } from '../../shared/components/LoadingPage'
+import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
+import { safeReturnTo } from '../../shared/returnTo'
 import { errorText } from '../lobby/errors'
 import layout from '../lobby/lobby.module.css'
 import styles from './account.module.css'
@@ -14,12 +15,7 @@ import styles from './account.module.css'
 const MAX_NICKNAME = 12
 const FIELD_ERRORS = ['invalid_nickname', 'blocked_nickname', 'nickname_in_use']
 
-/** Only pages of the app: an address from a link must not lead anywhere else. */
-function safeReturnTo(path: string | null): string {
-  return path && /^\/(new|wallet|m\/[0-9A-Za-z-]+)?$/.test(path) ? path : '/'
-}
-
-/** First time with Google: the account exists only after this (RF-005). */
+/** First time with Google or by email: the account exists only after this (RF-005). */
 export function SignupPage() {
   const [params] = useSearchParams()
   const config = useConfig()
@@ -47,8 +43,8 @@ export function SignupPage() {
         <form className={[layout.stack, styles.form].join(' ')} onSubmit={submit} noValidate>
           <h1 className={layout.h1}>Escolha seu apelido</h1>
           <p className={layout.lead}>
-            É assim que os outros veem você. Seu nome e sua foto do Google não aparecem nem ficam
-            guardados.
+            É assim que os outros veem você. Seu e-mail não aparece, e o nome e a foto do Google nem
+            ficam guardados.
           </p>
           <TextInput
             label="Apelido da conta"
@@ -69,9 +65,7 @@ export function SignupPage() {
             </p>
           )}
           {code === 'signup_expired' ? (
-            <GoogleButton size="xl" variant="primary" fullWidth returnTo={returnTo}>
-              Entrar com Google
-            </GoogleButton>
+            <SignInButtons size="xl" variant="primary" fullWidth returnTo={returnTo} />
           ) : (
             <Button type="submit" size="xl" fullWidth disabled={create.isPending}>
               Criar conta

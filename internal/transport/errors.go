@@ -45,6 +45,22 @@ var httpErrors = []struct {
 	{account.ErrSignedOut, http.StatusUnauthorized, "signed_out"},
 	{account.ErrInvalidSeal, http.StatusUnauthorized, "signup_expired"},
 	{account.ErrNicknameInUse, http.StatusConflict, "nickname_in_use"},
+	{account.ErrEmailInUse, http.StatusConflict, "email_in_use"},
+	{account.ErrEmailUnverified, http.StatusForbidden, "email_unverified"},
+	{errPasswordLoginDisabled, http.StatusForbidden, "password_login_disabled"},
+	{account.ErrInvalidEmail, http.StatusBadRequest, "invalid_email"},
+	{account.ErrInvalidPassword, http.StatusBadRequest, "invalid_password"},
+	{account.ErrCommonPassword, http.StatusBadRequest, "common_password"},
+	{account.ErrWrongCredentials, http.StatusUnauthorized, "wrong_credentials"},
+	{account.ErrWrongPassword, http.StatusBadRequest, "wrong_password"},
+	{account.ErrInvalidCode, http.StatusBadRequest, "invalid_code"},
+	{account.ErrCodeExpired, http.StatusBadRequest, "code_expired"},
+	{account.ErrCodeLimit, http.StatusTooManyRequests, "code_limit"},
+	{account.ErrSignupLimit, http.StatusTooManyRequests, "signup_limit"},
+	{account.ErrFlowExpired, http.StatusUnauthorized, "email_flow_expired"},
+	{account.ErrMailDown, http.StatusServiceUnavailable, "email_unavailable"},
+	{account.ErrPasswordExists, http.StatusConflict, "password_exists"},
+	{account.ErrNoPassword, http.StatusConflict, "no_password"},
 	{table.ErrAddressTableLimit, http.StatusTooManyRequests, "address_table_limit"},
 }
 
@@ -64,6 +80,14 @@ func errorResponse(err error) (int, ErrorResponse) {
 	var back table.ReturnStackError
 	if errors.As(err, &back) {
 		return http.StatusConflict, ErrorResponse{Error: "return_stack", Min: back.Min, ForMs: msCeil(back.For)}
+	}
+	var locked account.LockedError
+	if errors.As(err, &locked) {
+		return http.StatusTooManyRequests, ErrorResponse{Error: "login_locked", ForMs: msCeil(locked.For)}
+	}
+	var soon account.TooSoonError
+	if errors.As(err, &soon) {
+		return http.StatusTooManyRequests, ErrorResponse{Error: "code_too_soon", ForMs: msCeil(soon.For)}
 	}
 	for _, e := range httpErrors {
 		if errors.Is(err, e.err) {

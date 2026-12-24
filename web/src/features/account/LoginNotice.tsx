@@ -3,6 +3,10 @@ import styles from './account.module.css'
 
 const TEXTS: Record<string, string> = {
   cancelled: 'Você cancelou a entrada com o Google. Nada mudou.',
+  unverified:
+    'O Google ainda não verificou o e-mail dessa conta. Entre com e-mail e senha ou verifique o e-mail no Google.',
+  email_in_use:
+    'O e-mail dessa conta do Google já é de uma conta daqui com outro Google. Entre com a senha ou com o outro.',
   failed: 'Não deu para entrar com o Google. Tente de novo.',
 }
 

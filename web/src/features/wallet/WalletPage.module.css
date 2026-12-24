@@ -34,3 +34,9 @@
   font-size: var(--display-hero);
   line-height: 0.95;
 }
+
+.waysIn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}

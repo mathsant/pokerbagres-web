@@ -8,6 +8,7 @@ import { Panel } from '../../../shared/components/Panel'
 import { TextInput } from '../../../shared/components/TextInput'
 import { errorText } from '../../lobby/errors'
 import { Dialog } from '../../table/components/Dialog'
+import { PasswordSettings } from './PasswordSettings'
 import styles from './wallet.module.css'
 
 const MAX_NICKNAME = 12
@@ -71,6 +72,7 @@ export function AccountSettings({ account }: { account: AccountInfo }) {
       </form>
       {rename.isError && <Failure error={rename.error} />}
       {rename.isSuccess && <p role="status">Apelido salvo.</p>}
+      <PasswordSettings account={account} />
       <div className={styles.buttons}>
         <Button
           variant="secondary"
@@ -105,8 +107,8 @@ export function AccountSettings({ account }: { account: AccountInfo }) {
           }}
         >
           <p>
-            Seu apelido, seu e-mail e a ligação com o Google são apagados, e o saldo se perde. Não
-            há volta.
+            Seu apelido, seu e-mail, sua senha e a ligação com o Google são apagados, e o saldo se
+            perde. Não há volta.
           </p>
           {remove.isError && <Failure error={remove.error} />}
           <Button

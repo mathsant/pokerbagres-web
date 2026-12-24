@@ -40,3 +40,9 @@
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
+
+.password {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

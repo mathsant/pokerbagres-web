@@ -63,6 +63,9 @@ type Attempt struct {
 type Identity struct {
 	Subject string `json:"s"`
 	Email   string `json:"e"`
+	// Verified: Google says that the email is theirs. Only then may it create
+	// an account or open the one that has the same email.
+	Verified bool `json:"v"`
 }
 
 // LogValue keeps personal data out of logs.
@@ -124,12 +127,13 @@ func (g *Google) Finish(ctx context.Context, a Attempt, back url.Values) (Identi
 		return Identity{}, ErrLoginInvalid
 	}
 	var claims struct {
-		Email string `json:"email"`
+		Email    string `json:"email"`
+		Verified bool   `json:"email_verified"`
 	}
 	if err := id.Claims(&claims); err != nil || claims.Email == "" || id.Subject == "" {
 		return Identity{}, ErrLoginInvalid
 	}
-	return Identity{Subject: id.Subject, Email: claims.Email}, nil
+	return Identity{Subject: id.Subject, Email: claims.Email, Verified: claims.Verified}, nil
 }
 
 func equal(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }

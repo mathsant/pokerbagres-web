@@ -21,10 +21,12 @@ type Deps struct {
 	Registry *table.Registry
 	Rules    table.Rules
 	// These four are nil when Rules.Accounts is off.
-	Accounts     *account.Service
-	Sessions     *account.Sessions
-	Google       *account.Google
-	Wallets      *wallet.Service
+	Accounts *account.Service
+	Sessions *account.Sessions
+	Google   *account.Google
+	Wallets  *wallet.Service
+	// Passwords is nil when people sign in only with Google.
+	Passwords    *account.Passwords
 	CookieSecret []byte
 	SecureCookie bool
 	// ClientIPHeader is where the proxy puts the client address; "" uses the
@@ -71,6 +73,18 @@ func Router(d Deps) http.Handler {
 			r.Delete("/account", s.deleteAccount)
 			r.Post("/wallet/refill", s.collectRefill)
 			r.Get("/wallet/entries", s.listEntries)
+			r.Group(func(r chi.Router) {
+				r.Use(s.needPasswords)
+				r.Post("/auth/password", s.passwordLogin)
+				r.Get("/auth/email", s.emailStep)
+				r.Delete("/auth/email", s.cancelEmail)
+				r.Post("/auth/email/signup", s.emailSignup)
+				r.Post("/auth/email/reset", s.emailReset)
+				r.Post("/auth/email/create-password", s.emailCreatePassword)
+				r.Post("/auth/email/resend", s.resendCode)
+				r.Post("/auth/email/confirm", s.confirmCode)
+				r.Put("/account/password", s.changePassword)
+			})
 		})
 		r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, http.StatusNotFound, ErrorResponse{Error: "not_found"})

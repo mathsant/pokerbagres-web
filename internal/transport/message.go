@@ -288,6 +288,8 @@ type ConfigResponse struct {
 	ReactionIntervalMs int64 `json:"reactionIntervalMs"`
 	PublicTables       bool  `json:"publicTables"`
 	Accounts           bool  `json:"accounts"`
+	// PasswordLogin: people can also sign in with email and password.
+	PasswordLogin bool `json:"passwordLogin"`
 }
 
 type CreateTableRequest struct {
@@ -321,8 +323,8 @@ type SeatResponse struct {
 }
 
 // ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
-// Table, where the person is, with seated_elsewhere and seated, and Min and
-// ForMs with return_stack.
+// Table, where the person is, with seated_elsewhere and seated, Min with
+// return_stack, and ForMs with return_stack, login_locked and code_too_soon.
 type ErrorResponse struct {
 	Error      string     `json:"error"`
 	Scoreboard []ScoreRow `json:"scoreboard,omitempty"`
@@ -347,6 +349,9 @@ type Guest struct {
 type AccountInfo struct {
 	Nickname string `json:"nickname"`
 	Email    string `json:"email"`
+	// The ways in that the account has.
+	HasGoogle   bool `json:"hasGoogle"`
+	HasPassword bool `json:"hasPassword"`
 }
 
 type RefillInfo struct {
@@ -366,6 +371,43 @@ type InPlay struct {
 // NicknameRequest creates an account or changes its nickname.
 type NicknameRequest struct {
 	Nickname string `json:"nickname"`
+}
+
+// EmailPasswordRequest signs in, or asks for an account.
+type EmailPasswordRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type ResetPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+// ConfirmCodeRequest has the new password, except when signing up.
+type ConfirmCodeRequest struct {
+	Code     string `json:"code"`
+	Password string `json:"password,omitempty"`
+}
+
+type ChangePasswordRequest struct {
+	Current  string `json:"current"`
+	Password string `json:"password"`
+}
+
+// EmailStep is where this browser is in a request for a code. Purpose is empty
+// when there is none.
+type EmailStep struct {
+	Purpose string `json:"purpose" tstype:"EmailPurpose"`
+	Email   string `json:"email"`
+	// Confirmed: only the nickname is missing.
+	Confirmed  bool  `json:"confirmed"`
+	ResendInMs int64 `json:"resendInMs"`
+}
+
+// ConfirmCodeResponse has who is signed in now, or null when there is no
+// account yet and the nickname is missing.
+type ConfirmCodeResponse struct {
+	Me *Me `json:"me" tstype:"Me | null"`
 }
 
 type DeleteAccountRequest struct {

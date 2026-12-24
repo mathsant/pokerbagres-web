@@ -60,7 +60,7 @@ type walletWorld struct {
 func (w *walletWorld) newAccount() {
 	w.names++
 	nick := fmt.Sprintf("N%d", w.names)
-	who := account.Identity{Subject: nick, Email: nick + "@example.com"}
+	who := account.Identity{Subject: nick, Email: nick + "@example.com", Verified: true}
 	if _, _, err := w.service.Create(w.t.Context(), who, nick); err != nil {
 		w.t.Fatal(err)
 	}

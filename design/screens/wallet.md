@@ -72,6 +72,8 @@ Entrega `feat/accounts-wallet` (item 6 do roadmap).
 
 specs/006-accounts-wallet: saldo, recarga, movimentos e "Sair da conta". Além do design: fichas em jogo com o caminho para a mesa, mudar o apelido, apagar a conta, aviso de privacidade e os estados carregando, vazio e erro.
 
+specs/007-email-password-login: na seção Conta, criar ou trocar a senha e os modos de entrar. Não há design para isso, nem para as telas de entrar, criar conta, código e senha esquecida.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

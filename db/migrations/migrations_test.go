@@ -207,8 +207,8 @@ func TestMigrationAccountsWallet(t *testing.T) {
 		t.Fatalf("down to 3: %v", err)
 	}
 	must(insertTable("ABCDEFGH", `) VALUES ('ABCDEFGH', 'old', 10, 20, 6, 'g', 'open')`))
-	if _, err := p.Up(ctx); err != nil {
-		t.Fatalf("up: %v", err)
+	if _, err := p.UpTo(ctx, 4); err != nil {
+		t.Fatalf("up to 4: %v", err)
 	}
 	var chips string
 	if err := pool.QueryRow(ctx, "SELECT chip_kind FROM tables").Scan(&chips); err != nil || chips != "table" {
@@ -258,4 +258,64 @@ func TestMigrationAccountsWallet(t *testing.T) {
 		t.Fatalf("open tables after down = %d, %v; want only the old one", open, err)
 	}
 	refused("accounts after down", `SELECT 1 FROM accounts`)
+}
+
+// Accounts with a password (spec 007): one email, one account, and at least
+// one way in.
+func TestPasswordLoginMigration(t *testing.T) {
+	pool := dbtest.Schema(t, false)
+	ctx := t.Context()
+	db := stdlib.OpenDBFromPool(pool)
+	defer func() { _ = db.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(sql string) error {
+		_, err := pool.Exec(ctx, sql)
+		return err
+	}
+	must := func(sql string) {
+		t.Helper()
+		if err := exec(sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	refused := func(name, sql string) {
+		t.Helper()
+		if exec(sql) == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	if _, err := p.UpTo(ctx, 4); err != nil {
+		t.Fatalf("up to 4: %v", err)
+	}
+	must(`INSERT INTO accounts (google_subject, email, nickname, nickname_key) VALUES ('s1', 'Ana@X.com ', 'Ana', 'ana')`)
+	must(`INSERT INTO accounts (deleted_at) VALUES (now())`)
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	var key string
+	if err := pool.QueryRow(ctx, "SELECT email_key FROM accounts WHERE google_subject = 's1'").Scan(&key); err != nil || key != "ana@x.com" {
+		t.Fatalf("email key = %q, %v", key, err)
+	}
+	insert := `INSERT INTO accounts (email, email_key, nickname, nickname_key, google_subject, password_hash) VALUES `
+	refused("same email", insert+`('a', 'ana@x.com', 'Bia', 'bia', NULL, 'h')`)
+	refused("no way in", insert+`('b', 'b@x.com', 'Bia', 'bia', NULL, NULL)`)
+	must(insert + `('b', 'b@x.com', 'Bia', 'bia', NULL, 'h')`)
+	refused("deleted with a password", `UPDATE accounts SET deleted_at = now(), email = NULL, email_key = NULL, nickname = NULL, nickname_key = NULL WHERE nickname = 'Bia'`)
+
+	flow := `INSERT INTO email_flows (token_hash, purpose, email, email_key, password_hash, code_hash, code_sent_at, code_expires_at, expires_at) VALUES `
+	must(flow + `('a', 'signup', 'c', 'c', 'h', 'x', now(), now(), now())`)
+	refused("sign-up with no password", flow+`('b', 'signup', 'c', 'c', NULL, 'x', now(), now(), now())`)
+	refused("new password for no account", flow+`('b', 'create_password', 'c', 'c', NULL, 'x', now(), now(), now())`)
+
+	if _, err := p.DownTo(ctx, 4); err != nil {
+		t.Fatalf("down to 4: %v", err)
+	}
+	var open int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM accounts WHERE deleted_at IS NULL").Scan(&open); err != nil || open != 2 {
+		t.Fatalf("%d open accounts after down, %v", open, err)
+	}
+	refused("flows after down", `SELECT 1 FROM email_flows`)
 }

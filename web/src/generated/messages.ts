@@ -6,6 +6,7 @@ export type BotLevel = 'easy' | 'medium' | 'hard'
 export type Visibility = 'private' | 'public'
 export type ChipKind = 'table' | 'wallet'
 export type WalletEntryKind = 'welcome' | 'refill' | 'table_buy_in' | 'table_cash_out' | 'account_closed'
+export type EmailPurpose = '' | 'signup' | 'reset_password' | 'create_password'
 export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
 export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
 export type RejectReason =
@@ -326,6 +327,10 @@ export interface ConfigResponse {
   reactionIntervalMs: number /* int64 */;
   publicTables: boolean;
   accounts: boolean;
+  /**
+   * PasswordLogin: people can also sign in with email and password.
+   */
+  passwordLogin: boolean;
 }
 export interface CreateTableRequest {
   name: string;
@@ -361,8 +366,8 @@ export interface SeatResponse {
 }
 /**
  * ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
- * Table, where the person is, with seated_elsewhere and seated, and Min and
- * ForMs with return_stack.
+ * Table, where the person is, with seated_elsewhere and seated, Min with
+ * return_stack, and ForMs with return_stack, login_locked and code_too_soon.
  */
 export interface ErrorResponse {
   error: string;
@@ -389,6 +394,11 @@ export interface Guest {
 export interface AccountInfo {
   nickname: string;
   email: string;
+  /**
+   * The ways in that the account has.
+   */
+  hasGoogle: boolean;
+  hasPassword: boolean;
 }
 export interface RefillInfo {
   amount: number /* int64 */;
@@ -411,6 +421,47 @@ export interface InPlay {
  */
 export interface NicknameRequest {
   nickname: string;
+}
+/**
+ * EmailPasswordRequest signs in, or asks for an account.
+ */
+export interface EmailPasswordRequest {
+  email: string;
+  password: string;
+}
+export interface ResetPasswordRequest {
+  email: string;
+}
+/**
+ * ConfirmCodeRequest has the new password, except when signing up.
+ */
+export interface ConfirmCodeRequest {
+  code: string;
+  password?: string;
+}
+export interface ChangePasswordRequest {
+  current: string;
+  password: string;
+}
+/**
+ * EmailStep is where this browser is in a request for a code. Purpose is empty
+ * when there is none.
+ */
+export interface EmailStep {
+  purpose: EmailPurpose;
+  email: string;
+  /**
+   * Confirmed: only the nickname is missing.
+   */
+  confirmed: boolean;
+  resendInMs: number /* int64 */;
+}
+/**
+ * ConfirmCodeResponse has who is signed in now, or null when there is no
+ * account yet and the nickname is missing.
+ */
+export interface ConfirmCodeResponse {
+  me?: Me | null;
 }
 export interface DeleteAccountRequest {
   confirm: boolean;

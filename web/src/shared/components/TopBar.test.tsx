@@ -31,6 +31,29 @@ describe('TopBar', () => {
     expect(screen.queryByRole('link', { name: /Carteira/ })).not.toBeInTheDocument()
   })
 
+  it('does not lose the invite on the pages of the way in', async () => {
+    mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true, passwordLogin: true } : { account: null },
+    }))
+    renderPage(<TopBar />, '/register', '/register?returnTo=%2Fm%2F7K2QM9XA')
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute(
+      'href',
+      '/login?returnTo=%2Fm%2F7K2QM9XA',
+    )
+  })
+
+  it('leads to both ways in when email is on', async () => {
+    mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true, passwordLogin: true } : { account: null },
+    }))
+    renderPage(<TopBar />, '/new', '/new')
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute(
+      'href',
+      '/login?returnTo=%2Fnew',
+    )
+    expect(screen.queryByText('Entrar com Google')).not.toBeInTheDocument()
+  })
+
   it('shows nothing of accounts, and asks nothing, with them off', async () => {
     const fetch = setup(false, ME)
     await waitFor(() => {

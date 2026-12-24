@@ -1,11 +1,17 @@
 import type {
+  ChangePasswordRequest,
   ConfigResponse,
+  ConfirmCodeRequest,
+  ConfirmCodeResponse,
   CreateTableRequest,
   CreateTableResponse,
+  EmailPasswordRequest,
+  EmailStep,
   ErrorResponse,
   Guest,
   Me,
   OpenTablesResponse,
+  ResetPasswordRequest,
   ScoreRow,
   SeatRequest,
   SeatResponse,
@@ -21,8 +27,9 @@ export class ApiError extends Error {
   readonly scoreboard: ScoreRow[] | undefined
   /** With seated_elsewhere and seated: the table the person is at. */
   readonly table: TableRef | undefined
-  /** With return_stack: the least to bring, for this long. */
+  /** With return_stack: the least to bring. */
   readonly min: number | undefined
+  /** How long it lasts, with return_stack, login_locked and code_too_soon. */
   readonly forMs: number | undefined
 
   constructor(status: number, body: Partial<ErrorResponse>) {
@@ -69,6 +76,18 @@ export const api = {
   renameAccount: (nickname: string) => request<Me>('PATCH', '/api/account', { nickname }),
   deleteAccount: () => request<undefined>('DELETE', '/api/account', { confirm: true }),
   signOut: () => request<undefined>('POST', '/api/auth/logout'),
+  passwordLogin: (req: EmailPasswordRequest) => request<Me>('POST', '/api/auth/password', req),
+  changePassword: (req: ChangePasswordRequest) => request<Me>('PUT', '/api/account/password', req),
+  emailStep: () => request<EmailStep>('GET', '/api/auth/email'),
+  emailSignup: (req: EmailPasswordRequest) =>
+    request<EmailStep>('POST', '/api/auth/email/signup', req),
+  emailReset: (req: ResetPasswordRequest) =>
+    request<EmailStep>('POST', '/api/auth/email/reset', req),
+  emailCreatePassword: () => request<EmailStep>('POST', '/api/auth/email/create-password'),
+  resendCode: () => request<EmailStep>('POST', '/api/auth/email/resend'),
+  confirmCode: (req: ConfirmCodeRequest) =>
+    request<ConfirmCodeResponse>('POST', '/api/auth/email/confirm', req),
+  cancelEmail: () => request<undefined>('DELETE', '/api/auth/email'),
   collectRefill: () => request<Me>('POST', '/api/wallet/refill'),
   walletEntries: (before: number | null) =>
     request<WalletEntriesResponse>(

@@ -87,6 +87,8 @@ specs/005-public-tables: "Quem pode entrar" com "Só com o link" e "Qualquer pes
 
 specs/006-accounts-wallet: "Só contas", sem bots e com o aviso. Diverge do design: ao escolher "Só contas", aparece uma segunda escolha, só com o link ou em "Mesas abertas".
 
+specs/007-email-password-login: ao escolher "Só contas" sem conta, a entrada oferece também e-mail e senha.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

@@ -20,27 +20,38 @@ func (s *server) getMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) writeMe(w http.ResponseWriter, r *http.Request, status int, a account.Account) {
-	wal, err := s.Wallets.Get(r.Context(), a.ID)
+	me, err := s.meOf(r, a)
 	if err != nil {
 		s.writeError(w, err)
 		return
 	}
+	writeJSON(w, status, me)
+}
+
+func (s *server) meOf(r *http.Request, a account.Account) (Me, error) {
+	wal, err := s.Wallets.Get(r.Context(), a.ID)
+	if err != nil {
+		return Me{}, err
+	}
 	cfg := s.Wallets.Config()
 	me := Me{
-		Account: AccountInfo{Nickname: a.Nickname, Email: a.Email},
+		Account: AccountInfo{Nickname: a.Nickname, Email: a.Email, HasGoogle: a.HasGoogle, HasPassword: a.HasPassword},
 		Balance: wal.Balance,
 		Refill:  RefillInfo{Amount: cfg.Refill, AvailableInMs: msCeil(wal.RefillIn), IntervalMs: ms(cfg.RefillInterval)},
 	}
 	if p := wal.InPlay; p != nil {
 		me.InPlay = &InPlay{Code: p.Code, Name: p.Name, Stack: p.Stack}
 	}
-	writeJSON(w, status, me)
+	return me, nil
 }
 
-// createAccount ends the sign-up that finishLogin began.
+// createAccount ends the sign-up that finishLogin or emailSignup began.
 func (s *server) createAccount(w http.ResponseWriter, r *http.Request) {
 	var req NicknameRequest
 	if !decode(w, r, &req) {
+		return
+	}
+	if s.createByEmail(w, r, req.Nickname) {
 		return
 	}
 	var who account.Identity

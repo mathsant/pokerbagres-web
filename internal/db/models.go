@@ -16,6 +16,23 @@ type Account struct {
 	NicknameKey   pgtype.Text
 	CreatedAt     pgtype.Timestamptz
 	DeletedAt     pgtype.Timestamptz
+	EmailKey      pgtype.Text
+	PasswordHash  pgtype.Text
+}
+
+type EmailFlow struct {
+	TokenHash      []byte
+	Purpose        string
+	Email          string
+	EmailKey       string
+	PasswordHash   pgtype.Text
+	AccountID      pgtype.Int8
+	CodeHash       []byte
+	CodeSentAt     pgtype.Timestamptz
+	CodeExpiresAt  pgtype.Timestamptz
+	FailedAttempts int32
+	ConfirmedAt    pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
 }
 
 type Session struct {

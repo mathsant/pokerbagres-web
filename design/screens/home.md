@@ -75,6 +75,8 @@ specs/005-public-tables: "Mesas abertas" com o filtro "Só com lugar vago". Dive
 
 specs/006-accounts-wallet: saldo na TopBar e entrada com Google. Em "Mesas abertas", a mesa "Só contas" é identificada como tal.
 
+specs/007-email-password-login: a entrada na TopBar oferece também e-mail e senha.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

@@ -41,7 +41,7 @@ func TestGoogle(t *testing.T) {
 		t.Fatalf("return to %q", a.ReturnTo)
 	}
 	who, err := g.Finish(t.Context(), a, back)
-	if err != nil || who != (Identity{Subject: "google-ana", Email: "ana@example.com"}) {
+	if err != nil || who != (Identity{Subject: "google-ana", Email: "ana@example.com", Verified: true}) {
 		t.Fatalf("identity = %+v, %v", who, err)
 	}
 	if _, err := g.Finish(t.Context(), a, back); !errors.Is(err, ErrLoginInvalid) {
