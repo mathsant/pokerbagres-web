@@ -25,7 +25,10 @@ type config struct {
 	// ClientIPHeader is the header where the proxy in front of the server puts
 	// the client address; empty uses the address of the connection.
 	ClientIPHeader string
-	Rules          table.Rules
+	// PublicURL is the address people use, as https://host, for the image in the
+	// preview of a shared link; empty leaves the image out.
+	PublicURL string
+	Rules     table.Rules
 
 	// Accounts; used only when Rules.Accounts is on.
 	Wallet          wallet.Config
@@ -78,6 +81,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if cfg.DatabaseURL == "" {
 		return config{}, errors.New("config: DATABASE_URL is required")
 	}
+	publicURL, err := parsePublicURL(getenv("PUBLIC_URL"))
+	if err != nil {
+		return config{}, err
+	}
+	cfg.PublicURL = publicURL
 	if len(cfg.CookieSecret) < minSecretLen {
 		return config{}, fmt.Errorf("config: GUEST_COOKIE_SECRET must have at least %d characters", minSecretLen)
 	}
@@ -242,6 +250,25 @@ func loadConfig(getenv func(string) string) (config, error) {
 	return cfg, nil
 }
 
+// parsePublicURL accepts only an origin, and http only on localhost: a wrong
+// address would publish previews with a broken image.
+func parsePublicURL(v string) (string, error) {
+	if v == "" {
+		return "", nil
+	}
+	origin := strings.TrimSuffix(v, "/")
+	u, err := url.Parse(origin)
+	if err != nil || u.Hostname() == "" || u.Scheme+"://"+u.Host != origin ||
+		u.Scheme != "https" && (u.Scheme != "http" || !isLocal(u)) {
+		return "", errors.New("config: PUBLIC_URL must be the address of the site, as https://example.com, with no path")
+	}
+	return origin, nil
+}
+
+func isLocal(u *url.URL) bool {
+	return u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"
+}
+
 // googleOn reports whether any part of the credential was given: a missing part
 // is then a mistake, not a choice. The redirect URL alone is no credential.
 func googleOn(g account.GoogleConfig) bool {
@@ -262,7 +289,7 @@ func checkGoogle(g account.GoogleConfig) error {
 		return fmt.Errorf("config: GOOGLE_REDIRECT_URL must be the address of the site followed by %s", callback)
 	}
 	u, err := url.Parse(g.Issuer)
-	if err != nil || u.Host == "" || u.Scheme != "https" && (u.Scheme != "http" || u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
+	if err != nil || u.Host == "" || u.Scheme != "https" && (u.Scheme != "http" || !isLocal(u)) {
 		return errors.New("config: OIDC_ISSUER must use https, except on localhost")
 	}
 	return nil

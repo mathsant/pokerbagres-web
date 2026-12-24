@@ -328,3 +328,31 @@ func TestLoadConfigErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadConfigPublicURL(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                             "",
+		"https://pokerbagres.example":  "https://pokerbagres.example",
+		"https://pokerbagres.example/": "https://pokerbagres.example",
+		"http://localhost:8080":        "http://localhost:8080",
+		"http://127.0.0.1:8080":        "http://127.0.0.1:8080",
+	} {
+		m := base()
+		m["PUBLIC_URL"] = in
+		cfg, err := loadConfig(env(m))
+		if err != nil || cfg.PublicURL != want {
+			t.Errorf("%q: %q, %v; want %q", in, cfg.PublicURL, err, want)
+		}
+	}
+	for _, in := range []string{
+		"pokerbagres.example", "http://pokerbagres.example", "ftp://pokerbagres.example", "https://", "https://:443",
+		"https://pokerbagres.example/site", "https://pokerbagres.example?a=1", "https://pokerbagres.example/#a",
+		"https://me:pw@pokerbagres.example", "https://poker bagres.example",
+	} {
+		m := base()
+		m["PUBLIC_URL"] = in
+		if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "PUBLIC_URL") {
+			t.Errorf("%q: error = %v", in, err)
+		}
+	}
+}
