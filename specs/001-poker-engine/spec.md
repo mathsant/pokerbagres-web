@@ -101,14 +101,14 @@ Demais cenários:
 
 - **RF-013**: A mão DEVE seguir as rodadas antes do flop (`preflop`), flop com 3 cartas, turn e river, queimando uma carta antes de abrir cada uma.
 - **RF-014**: Uma rodada DEVE fechar quando todos os jogadores que ainda podem apostar agiram e igualaram a maior aposta, ou estão all-in.
-- **RF-015**: Se resta um só jogador na mão, ela DEVE terminar na hora: ele leva o pote e nenhuma carta é revelada.
+- **RF-015**: Se resta um só jogador na mão, ela DEVE terminar na hora: ele leva o pote e nenhuma carta é revelada. (Exceção: mesa com "Revelar as mãos no fim", `specs/011-reveal-hands`.)
 - **RF-016**: Se no máximo um jogador ainda pode apostar e há disputa, as cartas de todos que disputam DEVEM ficar visíveis a todos e as cartas comunitárias que faltam DEVEM ser abertas sem novas apostas.
 
 **Acerto**
 
 - **RF-017**: A parte da maior aposta que ninguém pagou DEVE voltar para quem apostou.
 - **RF-018**: O motor DEVE separar potes por nível de contribuição (pote principal e laterais). Quem desistiu contribui, mas não disputa.
-- **RF-019**: No showdown, as cartas de todos os jogadores que chegaram até ele DEVEM ser reveladas; as de quem desistiu, nunca.
+- **RF-019**: No showdown, as cartas de todos os jogadores que chegaram até ele DEVEM ser reveladas; as de quem desistiu, nunca. (Mesma exceção do RF-015.)
 - **RF-020**: A mão de cada jogador DEVE ser a melhor combinação de 5 entre suas 7 cartas, com as categorias padrão do Texas Hold'em. Ás vale 1 na sequência A-2-3-4-5. Naipes não desempatam.
 - **RF-021**: Empate DEVE dividir o pote em partes iguais; as fichas que sobram vão, uma a uma, aos vencedores a partir do primeiro à esquerda do dealer.
 - **RF-022**: O resultado DEVE trazer cada pote com seu valor, seus vencedores, o valor que cada um recebeu, a categoria da mão e as 5 cartas usadas.
@@ -117,7 +117,7 @@ Demais cenários:
 **Visão do jogador**
 
 - **RF-024**: O motor DEVE montar a visão de um lugar específico com: as próprias cartas, as cartas comunitárias abertas, a fase da mão, o dealer e os blinds, cada jogador (lugar, pilha, aposta na rodada, se está na mão, se está all-in, última ação), o pote, de quem é a vez, as ações permitidas se for a vez desse lugar, o nome da própria melhor mão atual e o histórico público de ações da mão.
-- **RF-025**: A visão NÃO DEVE conter carta de outro jogador, exceto as reveladas pelo RF-016 ou pelo RF-019. Carta de quem desistiu nunca aparece.
+- **RF-025**: A visão NÃO DEVE conter carta de outro jogador, exceto as reveladas pelo RF-016 ou pelo RF-019. Carta de quem desistiu nunca aparece. (Mesma exceção do RF-015, só depois do fim da mão.)
 - **RF-026**: Ao fim da mão, a visão DEVE incluir o resultado (RF-022).
 
 **Repetição e isolamento**

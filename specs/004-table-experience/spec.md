@@ -125,7 +125,7 @@ Rafa entra na mesa pelo celular. As cartas saem do dealer, uma por jogador, e as
 - **RF-009**: Depois de cartas novas (distribuição, flop, turn ou river), o servidor DEVE esperar uma folga antes de começar a contar o tempo da primeira vez. Valor inicial: 2,5 s, suficiente para a distribuição com 6 jogadores. A folga não consome a reserva, e as ações são aceitas durante ela.
 - **RF-010**: O tempo de pensar do bot (1 a 4 s) DEVE começar depois da folga.
 - **RF-011**: O relógio DEVE seguir o tempo informado pelo servidor, aparecer na placa de quem está na vez, ficar cheio durante a folga e mudar de cor na reserva.
-- **RF-012**: A pausa entre mãos DEVE depender do final da mão. Valores iniciais: 3 s quando todos desistiram; 7,5 s no showdown; mais 2,5 s por rua que faltava virar no all-in (até 15 s). Em todos os casos, a pausa DEVE cobrir a animação inteira do final.
+- **RF-012**: A pausa entre mãos DEVE depender do final da mão. Valores iniciais: 3 s quando todos desistiram; 7,5 s no showdown; mais 2,5 s por rua que faltava virar no all-in (até 15 s). Em todos os casos, a pausa DEVE cobrir a animação inteira do final. Na mesa que revela as mãos, a pausa quando todos desistem é a do showdown (`specs/011-reveal-hands`, RF-011).
 - **RF-013**: O tempo por jogada (20 s), a reserva (30 s) e a regra do fim do tempo NÃO DEVEM mudar.
 - **RF-014**: A folga e as pausas DEVEM ser configuráveis no servidor.
 
@@ -155,7 +155,7 @@ Rafa entra na mesa pelo celular. As cartas saem do dealer, uma por jogador, e as
 **Últimas mãos**
 
 - **RF-029**: "Últimas mãos" DEVE mostrar até 20 mãos terminadas enquanto a página esteve aberta, da mais nova para a mais antiga. A lista vive só na página: recarregar ou fechar apaga.
-- **RF-030**: Cada mão DEVE mostrar quem levou, quanto e com qual mão, o ganho ou perda do jogador na mão, as cartas dele, as da mesa e as abertas no showdown.
+- **RF-030**: Cada mão DEVE mostrar quem levou, quanto e com qual mão, o ganho ou perda do jogador na mão, as cartas dele, as da mesa e as abertas no showdown. Na mesa que revela as mãos, também as reveladas (`specs/011-reveal-hands`, RF-014).
 - **RF-031**: A lista DEVE ser montada só com o que o jogador recebeu durante a mão, e NÃO DEVE conter carta que ele não viu.
 - **RF-032**: A mão só DEVE entrar na lista depois que o resultado aparece na mesa, para não antecipá-lo.
 - **RF-033**: "Últimas mãos" DEVE estar acessível no celular e no computador, e abrir a lista NÃO DEVE esconder que chegou a vez do jogador.
