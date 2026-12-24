@@ -129,6 +129,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"MIN_SEATS", &r.MinSeats},
 		{"MAX_SEATS", &r.MaxSeats},
 		{"TIMEOUTS_TO_SIT_OUT", &r.TimeoutsToSitOut},
+		{"PRIVATE_TABLES_PER_ADDRESS", &r.PrivateTablesPerAddress},
 		{"PUBLIC_TABLES_PER_GUEST", &r.PublicTablesPerGuest},
 		{"PUBLIC_TABLES_PER_ADDRESS", &r.PublicTablesPerAddress},
 		{"EMAIL_CODE_ATTEMPTS", &cfg.Passwords.CodeAttempts},

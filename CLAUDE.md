@@ -21,6 +21,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 | Princípios propostos | `docs/brief/constitution.md`, até existir `.specify/memory/constitution.md` |
 | Stack, pastas e convenções propostas | `docs/brief/architecture.md`, até existir `.specify/memory/architecture.md` |
 | Entregas, ordem, status, marcos, CI/deploy e valores iniciais | `docs/roadmap.md` |
+| Como publicar, limites do plano gratuito e decisão sobre a mesa privada | `docs/deploy.md` |
 | Descrição da primeira entrega | `docs/brief/spec-001-poker-engine.md` |
 | Telas aprovadas | `docs/brief/design/`, e `design/` depois do `/design-import` |
 | Comportamento de referência (animações, tempos, bots) | `docs/brief/reference/prototype.html` |

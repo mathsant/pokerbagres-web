@@ -49,6 +49,7 @@ func TestRulesValidate(t *testing.T) {
 		{"bot name too long", func(r *Rules) { r.BotNames = append(r.BotNames, "Tucunaréaçuzão") }},
 		{"public tables per guest zero", func(r *Rules) { r.PublicTablesPerGuest = 0 }},
 		{"public tables per address zero", func(r *Rules) { r.PublicTablesPerAddress = 0 }},
+		{"private tables per address zero", func(r *Rules) { r.PrivateTablesPerAddress = 0 }},
 		{"public absence limit zero", func(r *Rules) { r.PublicAbsenceLimit = 0 }},
 		{"public idle close zero", func(r *Rules) { r.PublicIdleClose = 0 }},
 		{"wallet minimum zero", func(r *Rules) { r.WalletBuyInMinBB = 0 }},

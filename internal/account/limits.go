@@ -58,6 +58,23 @@ func (w *window) giveBack(key string) {
 	}
 }
 
+// Limiter is a window for the limits of other packages.
+type Limiter struct{ w *window }
+
+// NewLimiter allows most events per key in any span.
+func NewLimiter(most int, span time.Duration, now func() time.Time) *Limiter {
+	return &Limiter{newWindow(most, span, 0, now)}
+}
+
+// Take counts one event, or reports false when the key has no more.
+func (l *Limiter) Take(key string) bool {
+	_, ok := l.w.take(key)
+	return ok
+}
+
+// GiveBack undoes the last Take of the key: what it was for did not happen.
+func (l *Limiter) GiveBack(key string) { l.w.giveBack(key) }
+
 func (w *window) full(key string) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()

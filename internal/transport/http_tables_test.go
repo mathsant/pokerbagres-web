@@ -524,3 +524,46 @@ func TestPublicTableAddressLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateTableAddressLimit(t *testing.T) {
+	rules := publicRules()
+	rules.PrivateTablesPerAddress = 2
+	s := newTestServerWith(t, rules)
+	req := CreateTableRequest{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 6}
+	bad := req
+	bad.Seats = 8
+	// A refused table does not count, and a new browser is not a new address.
+	for i, tt := range []struct {
+		req    CreateTableRequest
+		status int
+		code   string
+	}{
+		{bad, 400, "invalid_seats"},
+		{req, 201, ""},
+		{bad, 400, "invalid_seats"},
+		{req, 201, ""},
+		{req, 429, "private_table_limit"},
+		{publicReq("Mesa"), 201, ""}, // these have their own limit
+	} {
+		var e ErrorResponse
+		if st := call(t, s.client(t), "POST", s.URL+"/api/tables", tt.req, &e); st != tt.status || e.Error != tt.code {
+			t.Fatalf("request %d: %d %+v, want %d %q", i, st, e, tt.status, tt.code)
+		}
+	}
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	s := newTestServer(t)
+	for _, path := range []string{"/", "/assets/app.js", "/api/config", "/api/nothing"} {
+		resp, err := http.Get(s.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		h := resp.Header
+		if !strings.Contains(h.Get("Content-Security-Policy"), "frame-ancestors 'none'") ||
+			h.Get("X-Content-Type-Options") != "nosniff" || h.Get("Referrer-Policy") != "same-origin" {
+			t.Errorf("%s: headers = %v", path, h)
+		}
+	}
+}

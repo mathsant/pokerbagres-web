@@ -150,6 +150,7 @@ describe('CreateTablePage', () => {
     ['guest_table_limit', 409, /Você já tem uma mesa pública aberta/],
     ['address_table_limit', 429, /mesas públicas demais abertas da sua rede/],
     ['public_tables_disabled', 403, /mesas públicas estão desligadas/],
+    ['private_table_limit', 429, /mesas demais na sua rede na última hora/],
   ])('explains %s', async (error, status, text) => {
     setup({ status, body: { error } }, true)
     await userEvent.type(await screen.findByLabelText('Nome da mesa'), 'Mesa')

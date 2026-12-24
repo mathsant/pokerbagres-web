@@ -31,6 +31,9 @@ type Rules struct {
 	MaxSeats          int
 	TimeoutsToSitOut  int
 	IdleClose         time.Duration
+	// PrivateTablesPerAddress is how many private tables an internet address
+	// may create in an hour.
+	PrivateTablesPerAddress int
 
 	// Bots (spec 003).
 	BotThinkMin time.Duration // a bot acts between these two after its turn starts
@@ -70,10 +73,13 @@ func DefaultRules() Rules {
 		MaxSeats:          6,
 		TimeoutsToSitOut:  2,
 		IdleClose:         30 * time.Minute,
-		BotThinkMin:       1 * time.Second,
-		BotThinkMax:       4 * time.Second,
-		BotStackBB:        100,
-		BotNames:          []string{"Traíra", "Dourado", "Piaba", "Pintado", "Lambari", "Cascudo", "Tucunaré", "Surubim"},
+
+		PrivateTablesPerAddress: 20,
+
+		BotThinkMin: 1 * time.Second,
+		BotThinkMax: 4 * time.Second,
+		BotStackBB:  100,
+		BotNames:    []string{"Traíra", "Dourado", "Piaba", "Pintado", "Lambari", "Cascudo", "Tucunaré", "Surubim"},
 
 		PublicTablesPerGuest:   1,
 		PublicTablesPerAddress: 5,
@@ -108,6 +114,8 @@ func (r Rules) Validate() error {
 		return errors.New("rules: runout street pause must not be negative")
 	case r.StartingStackBB <= 0:
 		return errors.New("rules: starting stack in big blinds must be positive")
+	case r.PrivateTablesPerAddress <= 0:
+		return errors.New("rules: private tables per address must be positive")
 	case r.TimeoutsToSitOut <= 0:
 		return errors.New("rules: timeouts to sit out must be positive")
 	case r.MinSeats < 2:

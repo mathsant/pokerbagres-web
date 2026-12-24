@@ -75,6 +75,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 	m["TURN_TIME"] = "5s"
 	m["BLIND_OPTIONS"] = "1/2, 5/10"
 	m["MAX_SEATS"] = "9"
+	m["PRIVATE_TABLES_PER_ADDRESS"] = "3"
 	m["COOKIE_SECURE"] = "true"
 	m["DEAL_GRACE"] = "0s"
 	m["FOLD_PAUSE"] = "1s"
@@ -90,7 +91,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Addr != ":9000" || cfg.Rules.TurnTime != 5*time.Second || cfg.Rules.MaxSeats != 9 || !cfg.SecureCookie {
+	if cfg.Addr != ":9000" || cfg.Rules.TurnTime != 5*time.Second || cfg.Rules.MaxSeats != 9 || cfg.Rules.PrivateTablesPerAddress != 3 || !cfg.SecureCookie {
 		t.Fatalf("cfg = %+v", cfg)
 	}
 	r := cfg.Rules
@@ -260,6 +261,7 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"BOT_NAMES", "Ana,Bia", "bot names"},
 		{"PUBLIC_TABLES", "yes", "PUBLIC_TABLES"},
 		{"PUBLIC_TABLES_PER_GUEST", "0", "per guest"},
+		{"PRIVATE_TABLES_PER_ADDRESS", "0", "private tables per address"},
 		{"PUBLIC_ABSENCE_LIMIT", "x", "PUBLIC_ABSENCE_LIMIT"},
 		{"BLOCKED_TERMS", "droga,,", "blocked term"},
 		{"ACCOUNTS", "yes", "ACCOUNTS"},

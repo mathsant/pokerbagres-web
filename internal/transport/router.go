@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -50,13 +51,15 @@ type Deps struct {
 type server struct {
 	Deps
 	sockets sockets
+	// privateTables counts the private tables each address creates.
+	privateTables *account.Limiter
 }
 
 // Router returns the whole HTTP handler: /api, /ws, /healthz and the SPA.
 func Router(d Deps) http.Handler {
-	s := &server{Deps: d}
+	s := &server{Deps: d, privateTables: account.NewLimiter(d.Rules.PrivateTablesPerAddress, time.Hour, time.Now)}
 	r := chi.NewRouter()
-	r.Use(middleware.Recoverer)
+	r.Use(middleware.Recoverer, securityHeaders)
 
 	r.Get("/healthz", s.healthz)
 	r.Route("/api", func(r chi.Router) {
@@ -112,6 +115,24 @@ func Router(d Deps) http.Handler {
 		r.NotFound(spa(d.Static))
 	}
 	return r
+}
+
+// contentPolicy lets the pages load only what they use: their own files and
+// the fonts of Google. wss: is for older Safari, where 'self' leaves out the
+// WebSocket of the site. The styles that React and GSAP set need unsafe-inline.
+const contentPolicy = "default-src 'self'; script-src 'self'; " +
+	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; " +
+	"img-src 'self' data:; connect-src 'self' wss:; " +
+	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", contentPolicy)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin") // the address of a table is its invite
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *server) healthz(w http.ResponseWriter, r *http.Request) {

@@ -2,6 +2,7 @@ package transport
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -47,6 +48,9 @@ func (s *server) listTables(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// errPrivateTableLimit refuses a table to an address that created too many.
+var errPrivateTableLimit = errors.New("transport: address created too many private tables")
+
 func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 	var req CreateTableRequest
 	if !decode(w, r, &req) {
@@ -79,12 +83,21 @@ func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid_chip_kind"})
 		return
 	}
+	address, public := clientAddress(r, s.ClientIPHeader), req.Visibility == visibilityPublic
+	// Public tables have their own limits, in the registry.
+	if !public && !s.privateTables.Take(address) {
+		s.writeError(w, errPrivateTableLimit)
+		return
+	}
 	code, err := s.Registry.Create(r.Context(), host, table.CreateConfig{
 		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
 		Bots: req.Bots, BotLevel: bot.Level(req.BotLevel),
-		Public: req.Visibility == visibilityPublic, Wallet: req.ChipKind == chipsWallet, Address: clientAddress(r, s.ClientIPHeader),
+		Public: public, Wallet: req.ChipKind == chipsWallet, Address: address,
 	})
 	if err != nil {
+		if !public && code == "" { // nothing was created
+			s.privateTables.GiveBack(address)
+		}
 		s.writeError(w, err)
 		return
 	}

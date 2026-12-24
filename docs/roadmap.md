@@ -53,11 +53,11 @@ Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar,
 
 **Primeiro deploy na entrega 2**, porque os amigos precisam de uma URL para a primeira noite. Um processo só e um PostgreSQL, como manda a arquitetura. O deploy entra na definição de pronto da entrega 2:
 
-- um ambiente de teste, onde a mesa é jogada de verdade por duas ou mais pessoas antes da noite;
-- o deploy em produção sai da branch principal, depois do CI verde;
-- a escolha do provedor, do domínio e do backup do banco é registrada no `research.md` da entrega 2.
+- a mesa é jogada de verdade por duas ou mais pessoas no site publicado, antes da noite;
+- o deploy sai da branch principal, à mão, depois do CI verde;
+- o provedor, o banco, os limites do plano gratuito e os passos estão em `docs/deploy.md`.
 
-Um site no ar é acessível por qualquer pessoa, mesmo que as mesas sejam só por link. Antes da primeira noite, confirme com o advogado se o ECA Digital já impõe alguma exigência a mesas privadas. A pergunta sobre mesas públicas (entrega 5) pode ir na mesma consulta.
+Um site no ar é acessível por qualquer pessoa, mesmo que as mesas sejam só por link. A mesa privada vai ao ar sem consulta ao advogado, por decisão registrada em `docs/deploy.md`. A consulta continua valendo para as mesas públicas (entrega 5).
 
 ## Valores iniciais
 
