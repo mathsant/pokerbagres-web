@@ -66,8 +66,6 @@ pnpm --dir web exec playwright install chromium  # uma vez, antes do próximo
 pnpm --dir web e2e                               # fluxos completos no navegador; precisa do banco no ar
 ```
 
-O [`CLAUDE.md`](CLAUDE.md#comandos-úteis) lista os demais comandos: lint, geração de código e simulações de bots.
-
 ## Como funciona
 
 Go no servidor, React com TypeScript no front, WebSocket entre os dois e PostgreSQL. Em produção, tudo sai em um binário só, com o front embutido.
@@ -88,15 +86,11 @@ Go no servidor, React com TypeScript no front, WebSocket entre os dois e Postgre
 | `db` | Migrations e consultas |
 | `web` | Front e testes no navegador |
 | `design` | Telas, componentes e tokens |
-| `specs` | Spec, plano e tarefas de cada entrega |
 
 ## Documentação
 
 - [Roadmap](docs/roadmap.md): entregas, ordem e situação.
 - [Deploy](docs/deploy.md): como publicar no Render com o banco no Neon, e os limites do plano gratuito.
-- [Arquitetura](.specify/memory/architecture.md) e [princípios](.specify/memory/constitution.md).
-
-Cada entrega começa por uma spec em `specs/`, com os comandos `/specify`, `/plan`, `/tasks` e `/implement` do Claude Code.
 
 ## Licença
 

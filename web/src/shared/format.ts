@@ -5,6 +5,12 @@ export function formatChips(n: number): string {
   return chips.format(n)
 }
 
+/** Typed chips, with or without dots for thousands, or null when not a whole number. */
+export function parseChips(text: string): number | null {
+  const t = text.trim()
+  return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replaceAll('.', '')) : null
+}
+
 /** Stands for the nickname in the scoreboard of who deleted the account. */
 export const DELETED_ACCOUNT = 'Conta apagada'
 

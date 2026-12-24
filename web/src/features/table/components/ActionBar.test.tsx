@@ -33,6 +33,7 @@ describe('ActionBar', () => {
     expect(action).toEqual(buttons)
     if (!types.includes('bet') && !types.includes('raise')) {
       expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     }
   })
 
@@ -87,5 +88,73 @@ describe('ActionBar', () => {
       'mob',
     )
     expect(names()).not.toContain('All-in')
+  })
+
+  describe('typed amount', () => {
+    const raising: Legal = {
+      types: ['fold', 'call', 'raise', 'all_in'],
+      callAmount: 200,
+      minTo: 400,
+      maxTo: 9000,
+    }
+    const field = () => screen.getByRole('textbox', { name: 'Digitar o valor' })
+    const slider = () => screen.getByRole('slider', { name: 'Valor do aumento' })
+
+    it('starts at the minimum, and typing replaces it', async () => {
+      setup(raising)
+      expect(field()).toHaveValue('400')
+      await userEvent.click(field())
+      await userEvent.keyboard('1350')
+      expect(field()).toHaveValue('1350')
+      expect(slider()).toHaveValue('1350')
+      expect(screen.getByRole('button', { name: 'Aumentar para 1.350' })).toBeEnabled()
+    })
+
+    it('follows the slider and the shortcuts', async () => {
+      setup(raising, 1500)
+      fireEvent.change(slider(), { target: { value: '650' } })
+      expect(field()).toHaveValue('650')
+      await userEvent.click(screen.getByRole('button', { name: 'Pote' }))
+      expect(field()).toHaveValue('1500')
+      await userEvent.click(screen.getByRole('button', { name: 'All-in' }))
+      expect(field()).toHaveValue('9000')
+    })
+
+    it.each<[string, Legal, string, unknown[]]>([
+      ['a raise', raising, '1.350', ['raise', 1350]],
+      ['a bet', { ...raising, types: ['fold', 'check', 'bet', 'all_in'] }, '401', ['bet', 401]],
+      ['all-in', raising, '9000', ['all_in', undefined]],
+    ])('sends %s with Enter, like the button', async (_, legal, text, call) => {
+      const onAction = setup(legal)
+      await userEvent.click(field())
+      await userEvent.keyboard(`${text}{Enter}`)
+      expect(onAction.mock.calls).toEqual([call])
+    })
+
+    it.each(['', 'abc', '-500', '500.5', '399', '9001'])('never bets %j', async (text) => {
+      const onAction = setup(raising)
+      await userEvent.clear(field())
+      if (text) await userEvent.type(field(), text)
+      expect(field()).toBeInvalid()
+      expect(field()).toHaveAccessibleDescription('Escolha de 400 a 9.000 fichas.')
+      const bet = screen.getByRole('button', { name: 'De 400 a 9.000' })
+      expect(bet).toBeDisabled()
+      await userEvent.type(field(), '{Enter}')
+      await userEvent.click(bet)
+      expect(onAction).not.toHaveBeenCalled()
+
+      // The other actions do not depend on the amount.
+      await userEvent.click(screen.getByRole('button', { name: 'Pagar 200' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Desistir' }))
+      expect(onAction.mock.calls).toEqual([['call'], ['fold']])
+    })
+
+    it('is valid again after the slider or a shortcut', async () => {
+      setup(raising, 1500)
+      await userEvent.clear(field())
+      await userEvent.click(screen.getByRole('button', { name: 'Pote' }))
+      expect(field()).toBeValid()
+      expect(screen.getByRole('button', { name: 'Aumentar para 1.500' })).toBeEnabled()
+    })
   })
 })
