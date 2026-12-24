@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Link } from 'react-router'
 import styles from './Button.module.css'
 
@@ -13,6 +13,8 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   to?: string
   /** Like `to`, for an address outside the pages of the app. */
   href?: string
+  /** Of the button; the links have none. */
+  ref?: Ref<HTMLButtonElement>
   children: ReactNode
 }
 

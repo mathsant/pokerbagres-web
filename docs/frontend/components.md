@@ -29,8 +29,10 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 
 | Componente | Para quê |
 |---|---|
-| `HomePage` | Apresentação do jogo e mesas abertas |
-| `CreateTablePage` | Nome, quem entra, blinds, lugares, bots e revelar as mãos |
+| `HomePage` | Apresentação do jogo e convite |
+| `TablesPage` | Mesas abertas e "Criar mesa" |
+| `CreateTableWindow` | Janela sobre a página "Mesas". Fecha com Esc ou "Fechar", nunca ao clicar fora |
+| `CreateTableForm` | Nome, quem entra, blinds, lugares, bots e revelar as mãos |
 | `JoinTablePage` | Convite: apelido ou valor a levar, e os casos em que não dá para entrar |
 | `FinalScoreboard` | Placar de uma mesa fechada |
 | `OpenTables` | Lista das mesas públicas |

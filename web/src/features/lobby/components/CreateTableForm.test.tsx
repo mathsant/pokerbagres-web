@@ -1,10 +1,11 @@
 import { screen, waitFor, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Guest, Me } from '../../generated/messages'
-import { ME } from '../../test/account'
-import { mockFetch, renderPage } from '../../test/render'
-import { CreateTablePage } from './CreateTablePage'
+import type { Guest, Me } from '../../../generated/messages'
+import { ME } from '../../../test/account'
+import { mockFetch, renderPage } from '../../../test/render'
+import { TopBar } from '../../../shared/components/TopBar'
+import { CreateTableForm } from './CreateTableForm'
 
 const CONFIG = {
   blindOptions: [
@@ -29,7 +30,7 @@ function setup(
   const fetch = mockFetch((url) =>
     url === '/api/config' ? { body: { ...CONFIG, publicTables } } : create,
   )
-  renderPage(<CreateTablePage />)
+  renderPage(<CreateTableForm />)
   return fetch
 }
 
@@ -37,7 +38,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('CreateTablePage', () => {
+describe('CreateTableForm', () => {
   it('shows name, blinds, seats and bots, with the starting stack of the blind', async () => {
     setup()
     expect(await screen.findByLabelText('Nome da mesa')).toHaveAttribute('maxLength', '24')
@@ -102,6 +103,25 @@ describe('CreateTablePage', () => {
     })
   })
 
+  it('creates once, and hands the focus to the link', async () => {
+    const fetch = setup()
+    await userEvent.type(await screen.findByLabelText('Nome da mesa'), 'Mesa')
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Criar mesa' }))
+    expect(await screen.findByRole('group', { name: 'Mesa pronta. Chame o pessoal' })).toHaveFocus()
+    await userEvent.type(screen.getByLabelText('Link da mesa'), '{Enter}')
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/tables')).toHaveLength(1)
+  })
+
+  it('keeps the choices when the server refuses', async () => {
+    setup({ status: 400, body: { error: 'blocked_name' } })
+    await userEvent.type(await screen.findByLabelText('Nome da mesa'), 'Mesa')
+    await userEvent.click(screen.getByRole('button', { name: '50/100' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
+    await screen.findByRole('alert')
+    expect(screen.getByLabelText('Nome da mesa')).toHaveValue('Mesa')
+    expect(screen.getByRole('button', { name: '50/100' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('copies the link and goes back to the draft when an option changes', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
@@ -138,7 +158,7 @@ describe('CreateTablePage', () => {
     )
     expect(screen.queryByText('Só contas')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Qualquer pessoa' }))
-    expect(screen.getByText(/não pode remover pessoas nem fechar a mesa/)).toBeInTheDocument()
+    expect(screen.getByText(/aparece em Mesas .*não pode remover pessoas/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
     await screen.findByText('Mesa pronta. Chame o pessoal')
     const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
@@ -190,7 +210,14 @@ describe('CreateTablePage', () => {
         if (url === '/api/me') return { body: me }
         return { body: { code: '7K2QM9XA', inviteUrl: 'http://x/m/7K2QM9XA' } }
       })
-      renderPage(<CreateTablePage />, '/new', '/new')
+      renderPage(
+        <>
+          <TopBar />
+          <CreateTableForm />
+        </>,
+        '/new',
+        '/new',
+      )
       return () => {
         const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
         return JSON.parse(call?.[1]?.body as string) as unknown

@@ -2,6 +2,12 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.1.0] - 2026-12-24
+
+### Adicionado
+
+- A entrada com o Google pode voltar para `/tables`.
+
 ## [1.0.0] - 2026-12-24
 
 Primeira versão numerada: o que já estava na `main`.

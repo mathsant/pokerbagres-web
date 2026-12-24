@@ -18,11 +18,13 @@ const table = (patch: Partial<OpenTable>): OpenTable => ({
   ...patch,
 })
 
+const onCreate = vi.fn()
+
 const FULL = table({ code: 'BBBBBBBB', name: 'Mesa B', seatCount: 2, people: 2, canSit: false })
 
 function setup(tables: OpenTable[]) {
   mockFetch(() => ({ body: { tables } }))
-  renderPage(<OpenTables />)
+  renderPage(<OpenTables onCreate={onCreate} />)
 }
 
 afterEach(() => {
@@ -66,7 +68,9 @@ describe('OpenTables', () => {
   it('says when there is no table, and when the filter hid them all', async () => {
     setup([])
     expect(await screen.findByText(/Nenhuma mesa aberta agora/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Crie a sua' })).toHaveAttribute('href', '/new')
+    const create = screen.getByRole('button', { name: 'Crie a sua' })
+    await userEvent.click(create)
+    expect(onCreate).toHaveBeenCalledExactlyOnceWith(create)
   })
 
   it('says when the filter hid every table', async () => {
@@ -82,7 +86,7 @@ describe('OpenTables', () => {
       'fetch',
       vi.fn(() => new Promise(() => undefined)),
     )
-    renderPage(<OpenTables />)
+    renderPage(<OpenTables onCreate={onCreate} />)
     expect(screen.getByRole('status')).toHaveTextContent('Carregando as mesas…')
   })
 
@@ -91,7 +95,7 @@ describe('OpenTables', () => {
     mockFetch(() =>
       fail ? { status: 500, body: { error: 'internal_error' } } : { body: { tables: [table({})] } },
     )
-    renderPage(<OpenTables />)
+    renderPage(<OpenTables onCreate={onCreate} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para carregar as mesas.')
     fail = false
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
@@ -103,7 +107,7 @@ describe('OpenTables', () => {
     vi.useFakeTimers()
     let tables = [table({})]
     mockFetch(() => ({ body: { tables } }))
-    renderPage(<OpenTables />)
+    renderPage(<OpenTables onCreate={onCreate} />)
     await vi.advanceTimersByTimeAsync(100)
     expect(screen.getByText('Mesa A')).toBeInTheDocument()
     tables = [FULL]

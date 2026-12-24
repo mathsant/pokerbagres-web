@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 /**
  * Keeps the people playing: check or call on their turn, a new stack when
@@ -64,7 +64,7 @@ test('bots complete the table', async ({ page: host, browser }) => {
   await expect(host.getByRole('img', { name: 'Mesa com 5 de 6 lugares ocupados' })).toContainText(
     'bot',
   )
-  await host.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(host)
   const invite = await host.getByLabel('Link da mesa').inputValue()
   await host.getByRole('link', { name: 'Ir para a mesa' }).click()
 

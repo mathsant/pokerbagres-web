@@ -4,6 +4,7 @@ import { safeReturnTo } from './returnTo'
 it.each([
   '/',
   '/new',
+  '/tables',
   '/wallet',
   '/m/7K2QM9XA',
   '/sit-and-go',

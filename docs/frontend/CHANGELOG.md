@@ -2,6 +2,17 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.1.0] - 2026-12-24
+
+### Adicionado
+
+- Página "Mesas", em `/tables`, com as mesas abertas e "Criar mesa".
+
+### Alterado
+
+- Criar mesa é uma janela sobre a página "Mesas". O endereço `/new` continua valendo e a abre.
+- A aba "Mesas" leva à página nova, e a página inicial não mostra mais a lista.
+
 ## [1.0.0] - 2026-12-24
 
 Primeira versão numerada: o que já estava na `main`.

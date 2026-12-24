@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { confirmCreateTable } from './home'
 
 const MAIL = 'http://127.0.0.1:8092'
 // Accounts stay in the database: each run has its own people.
@@ -47,7 +48,7 @@ test('an account by email: sign up from an invite, forget the password, add Goog
   // A guest creates an ordinary table and sends the link.
   await host.goto('/new')
   await host.getByLabel('Nome da mesa').fill(`Convite ${stamp}`)
-  await host.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(host)
   await host.getByRole('link', { name: 'Ir para a mesa' }).click()
   await expect(host.getByRole('button', { name: 'Sentar na mesa' })).toBeVisible()
   const invite = host.url()

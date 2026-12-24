@@ -1,0 +1,54 @@
+/* The page behind stays where it was. */
+:global(html):has(.backdrop) {
+  overflow: hidden;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: rgba(8, 10, 15, 0.6);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 100%);
+  max-height: calc(100dvh - 2 * var(--space-6));
+  border-radius: 22px;
+  background: var(--color-bg);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.box:focus {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--display-lg);
+  line-height: var(--leading-tight);
+}
+
+/* Only this part scrolls, so "Fechar" is always there. */
+.content {
+  container-type: inline-size;
+  min-height: 0;
+  padding: var(--space-8);
+  overflow: auto;
+  overscroll-behavior: contain;
+}

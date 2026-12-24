@@ -79,6 +79,8 @@ Exigem `ACCOUNTS`. As de Google e as de senha exigem também a sua forma de entr
 
 `POST /api/account` termina um cadastro que começou pelo Google ou pelo e-mail. Mudar o apelido e apagar a conta são recusados para quem está em uma mesa de carteira (`seated`) ou em um Sit & Go (`in_tournament`).
 
+`returnTo` só aceita páginas do site: `/`, `/tables`, `/new`, `/wallet` e as da mesa, do Sit & Go e das ligas. Qualquer outro valor vira `/`.
+
 A volta do Google leva a `returnTo`, a `/signup?returnTo=` se falta o apelido, ou a `?login=` com o motivo:
 
 | `login` | Motivo |

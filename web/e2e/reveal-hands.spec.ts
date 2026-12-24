@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 async function sit(page: Page, nickname: string) {
   await expect(page.getByText(/no fim de cada mão, as cartas de todos abrem/)).toBeVisible()
@@ -29,7 +29,7 @@ test('a table that reveals the hands opens the cards of who folded', async ({
     .getByRole('group', { name: 'Revelar as mãos no fim' })
     .getByRole('button', { name: 'Sim' })
     .click()
-  await host.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(host)
   const invite = await host.getByLabel('Link da mesa').inputValue()
   await host.getByRole('link', { name: 'Ir para a mesa' }).click()
   await sit(host, 'Ana')

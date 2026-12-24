@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 const RESULT = / leva |venceu /
 
@@ -26,7 +26,6 @@ test('a stranger finds an open table, plays, inherits the bots and loses the sea
 
   // Ana (computer) opens a table to anyone, with a bot.
   await ana.goto('/')
-  await expect(ana.getByRole('heading', { name: 'Mesas abertas' })).toBeVisible()
   await openCreateTable(ana)
   await ana.getByLabel('Nome da mesa').fill(name)
   await expect(ana.getByRole('button', { name: 'Só com o link' })).toHaveAttribute(
@@ -36,7 +35,7 @@ test('a stranger finds an open table, plays, inherits the bots and loses the sea
   await ana.getByRole('button', { name: 'Qualquer pessoa' }).click()
   await ana.getByRole('slider', { name: 'Lugares' }).fill('3')
   await ana.getByRole('button', { name: 'Mais um bot' }).click()
-  await ana.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(ana)
   await ana.getByRole('link', { name: 'Ir para a mesa' }).click()
 
   // Bia (phone) has no invite. The table shows only once Ana sits.
@@ -47,7 +46,7 @@ test('a stranger finds an open table, plays, inherits the bots and loses the sea
   })
   const bia = await context.newPage()
   bia.on('pageerror', (e) => errors.push(e.message))
-  await bia.goto('/')
+  await bia.goto('/tables')
   await expect(bia.getByRole('heading', { name: 'Mesas abertas' })).toBeVisible()
   await expect(bia.getByText('Carregando as mesas…')).toHaveCount(0)
   await expect(row(bia, name)).toHaveCount(0)
@@ -93,7 +92,7 @@ test('a stranger finds an open table, plays, inherits the bots and loses the sea
 
   // Bia closes the table without leaving: it goes off the list at once, and
   // the seat is lost a while later.
-  await ana.goto('/')
+  await ana.goto('/tables')
   await expect(row(ana, name)).toContainText('1 pessoa e 1 bot', { timeout: 5000 })
   const url = bia.url()
   await bia.goto('/')

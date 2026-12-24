@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 const RESULT = / leva |venceu /
 
@@ -28,7 +28,7 @@ test('animated hand, reactions, sound and last hands', async ({ page: host, brow
   await host.goto('/')
   await openCreateTable(host)
   await host.getByLabel('Nome da mesa').fill('Mesa viva')
-  await host.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(host)
   const invite = await host.getByLabel('Link da mesa').inputValue()
   await host.getByRole('link', { name: 'Ir para a mesa' }).click()
   await sit(host, 'Ana')

@@ -36,7 +36,7 @@ As versões exatas estão em `web/package.json`.
 |---|---|
 | `web/src/app` | Entrada, provedores e rotas |
 | `web/src/features/landing` | Partes da página inicial |
-| `web/src/features/lobby` | Início, criar mesa, entrar na mesa e textos de erro |
+| `web/src/features/lobby` | Início, mesas, criar mesa, entrar na mesa e textos de erro |
 | `web/src/features/table` | A mesa ao vivo |
 | `web/src/features/account` | Entrada, cadastro, senha e privacidade |
 | `web/src/features/wallet` | Carteira e ajustes da conta |
@@ -55,7 +55,8 @@ Uma parte (`features/x`) guarda as suas páginas, os seus `components/` e o seu 
 | Caminho | Página | Observação |
 |---|---|---|
 | `/` | `HomePage` | Também para qualquer caminho desconhecido |
-| `/new` | `CreateTablePage` | |
+| `/tables` | `TablesPage` | As mesas abertas e "Criar mesa" |
+| `/new` | `TablesPage` | A mesma página, com a janela de criar mesa aberta |
 | `/m/:code` | `TableRoute` | Decide entre a mesa, o convite e o resultado |
 | `/sit-and-go` | `SitAndGoPage` | |
 | `/sit-and-go/:code` | `SitAndGoResultPage` | |
@@ -83,7 +84,9 @@ Os caminhos fazem parte do contrato: convites e links já enviados dependem dele
 
 Todas as páginas ficam dentro de `Shell`, que inclui o `SitAndGoWatcher`: ele leva a pessoa à mesa quando a partida dela começa.
 
-**Voltar para onde estava**: as páginas de entrada recebem `returnTo`. `safeReturnTo` só aceita páginas do próprio site.
+**`/tables` e `/new`** são a mesma página, que não é remontada entre um e outro. Por isso o voltar do navegador, recarregar e a volta da entrada funcionam com a janela. Fechar a janela leva a `/tables`.
+
+**Voltar para onde estava**: as páginas de entrada recebem `returnTo`. `safeReturnTo` só aceita páginas do próprio site. A lista se repete no servidor, em `account.SafeReturnTo`: mude as duas juntas.
 
 ## Recursos desligados
 
@@ -164,6 +167,7 @@ O Playwright sobe três processos: o servidor em `:8090`, com tempos curtos e tu
 | `email-login.spec.ts` | Cadastro, senha esquecida e ligação com o Google |
 | `sit-and-go.spec.ts` | Da fila ao prêmio |
 | `leagues.spec.ts` | Do convite ao campeão |
+| `tables-page.spec.ts` | Página "Mesas" e janela de criar mesa: foco, voltar, larguras e entrada |
 | `landing.spec.ts` | Página inicial, ícones, prévia e acessibilidade |
 
 O CI roda lint, Prettier, tipos, testes, build e Playwright.
