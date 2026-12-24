@@ -10,9 +10,9 @@ O conteúdo gerado é sobrescrito no re-run; o bloco SDD:MANUAL é preservado.
 Um bloco `## [Nome]` por componente, seguindo o modelo abaixo.
 -->
 
-`TopBar`, `MiniTable`, `ChipStack`, `Chip`, `PlayingCard`, `Brand` e `HeroTable` são marcados como peças reutilizáveis no próprio design: ficam na página "Peças" do canvas, como artboards próprios, e as telas os importam com `dc-import`. Os demais aparecem repetidos em 2 ou mais artboards.
+`TopBar`, `MiniTable`, `ChipStack`, `Chip`, `PlayingCard`, `Brand`, `HeroTable`, `Scene`, `TableSurface`, `CardBack` e `ThemePreview` são marcados como peças reutilizáveis no próprio design: ficam na página "Peças" do canvas, como artboards próprios, e as telas os importam com `dc-import`. Os demais aparecem repetidos em 2 ou mais artboards.
 
-Cada tela tem dois artboards, um de computador e um de celular (`X` e `XMobile`; na mesa, `Main` e `TableMobile`), mas um só arquivo em `screens/`, com as seções "Computador" e "Celular". `Chip`, `ChipStack`, `PlayingCard`, `TopBar`, `MiniTable`, `Brand` e `HeroTable` são componentes, não telas.
+Cada tela tem dois artboards, um de computador e um de celular (`X` e `XMobile`; na mesa, `Main` e `TableMobile`), mas um só arquivo em `screens/`, com as seções "Computador" e "Celular". `Chip`, `ChipStack`, `PlayingCard`, `TopBar`, `MiniTable`, `Brand`, `HeroTable`, `Scene`, `TableSurface`, `CardBack` e `ThemePreview` são componentes, não telas.
 
 ## Folha de referência: ChipSet
 
@@ -35,6 +35,17 @@ Páginas "Ícone" e "Landing page" do canvas. Não são telas nem componentes: s
 - `assets/AppIconMaskable.dc.html` (1024×1024): o mesmo, com o bagre a 72%, dentro do círculo central de 80%.
 - `assets/IconKit.dc.html`: prévias com as máscaras do iOS e do Android; o **favicon**, que é outro desenho (grade 32×32, canto de raio 7, sem ondas e sem boca, bigodes em traço de 1.9); a versão de uma cor; e a marca sobre claro (bagre `#7E1A2B`, letras `#0E1118`).
 - `assets/ShareImage.dc.html` (1200×630): marca de 84px, "Poker com os amigos, sem valer dinheiro" em display 98px e a [HeroTable](#herotable) sem jogadores, cortada embaixo.
+
+## Folhas de referência: temas da mesa
+
+Página "Personalização" do canvas. Mostram as opções lado a lado, para conferir a implementação; não são telas nem componentes.
+
+- `assets/OptionsKits.dc.html` e `assets/OptionsPhones.dc.html`: as 7 combinações (K1 a K7), no computador e no celular
+- `assets/OptionsScenes.dc.html`: os 8 cenários com a mesa Clássica
+- `assets/OptionsTables.dc.html`: as 8 mesas no cenário Noite de torneio
+- `assets/OptionsBacks.dc.html`: os 6 versos
+
+Os artboards apontam para imagens (`/_blob/…`) que não vieram no export e não abrem fora do Claude Design. Para ver as combinações, use `assets/previews/`.
 
 ---
 
@@ -400,6 +411,122 @@ Alturas usadas: 48 e 38 (topo da landing no computador e no celular), 44 (TopBar
 **Tokens usados**: `--color-surface-strong` (Desistir), `--color-text` (Pagar), `--color-accent` (Aumentar), `--color-surface-raised` (atalhos), `--radius-lg`, `--radius-sm`
 
 **Observações de implementação**: atalhos "Meio pote", "Pote" e "All-in" (44px, raio 10) só preenchem o slider. Slider com `accent-color: #FFB938` e `aria-label="Valor do aumento"`. O design não mostra "Passar" (check) nem "Pagar" virando "All-in" quando falta pilha; o rótulo dos botões deve vir das ações válidas que o servidor manda. Os limites do slider no protótipo (`2 × aposta` até a pilha) são simplificação: quem decide é o motor.
+
+---
+
+## Scene
+
+**Descrição**: ambiente em volta da mesa, que cobre todo o fundo.
+
+**Onde aparece**: [Mesa](screens/table.md), [Personalizar mesa](screens/customize-table.md) (prévia e miniaturas)
+
+**Variantes**: os 8 cenários de [Temas da mesa](design-system.md#temas-da-mesa)
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `id` | enum | ids de `themes.json` | `tournament-night` | qual arte mostrar |
+| `mobile` | boolean | — | `false` | usa o foco horizontal do celular |
+
+**Estados**: —
+
+**Tokens usados**: —
+
+**Observações de implementação**: decorativo (`aria-hidden`). `object-fit: cover`, alinhado ao topo. Artes em `assets/themes/scenes/`.
+
+---
+
+## TableSurface
+
+**Descrição**: borda e feltro da mesa. No canvas chama-se `TableTop`; o nome mudou porque o código já tem um `TableTop`, que desenha a mesa inteira.
+
+**Onde aparece**: [Mesa](screens/table.md), [Personalizar mesa](screens/customize-table.md) (prévia e miniaturas)
+
+**Variantes**: as 8 mesas de [Temas da mesa](design-system.md#temas-da-mesa)
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `id` | enum | ids de `themes.json` | `classic` | qual arte mostrar |
+
+**Estados**: —
+
+**Tokens usados**: `--table-<id>-*`
+
+**Observações de implementação**: a arte de `assets/themes/tables/` é o plano visto de cima (1120×760); perspectiva, camadas de espessura (cor "Lateral") e sombra são da [Mesa](screens/table.md#perspectiva). Só há arte deitada.
+
+---
+
+## CardBack
+
+**Descrição**: verso da carta.
+
+**Onde aparece**: [Mesa](screens/table.md) (dentro de [PlayingCard](#playingcard)), [Personalizar mesa](screens/customize-table.md)
+
+**Variantes**: os 6 versos de [Temas da mesa](design-system.md#temas-da-mesa)
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `id` | enum | ids de `themes.json` | `bagre` | qual arte mostrar |
+| `width` | number | 30..300 | 140 | altura = largura × 1.4 |
+
+**Estados**: —
+
+**Tokens usados**: `--card-back-border`, `--radius-card`, `--shadow-card`
+
+**Observações de implementação**: mesma moldura do verso atual de PlayingCard. `role="img"` com "Carta virada" em qualquer verso.
+
+---
+
+## ThemePreview
+
+**Descrição**: prévia parada da mesa com o cenário, a mesa e o verso escolhidos. No canvas são `ThemedTable` e `ThemedTableMobile`.
+
+**Onde aparece**: [Personalizar mesa](screens/customize-table.md); folhas de referência de temas
+
+**Variantes**: deitada (8/5) e em pé (390/844)
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `scene` | enum | ids de cenário | `tournament-night` | cenário |
+| `table` | enum | ids de mesa | `classic` | mesa |
+| `cardBack` | enum | ids de verso | `bagre` | verso |
+
+**Estados**: —
+
+**Tokens usados**: os de Mesa
+
+**Observações de implementação**: `role="img"` com "Prévia da mesa". Mostra jogadores, cartas e fichas de exemplo, nunca o estado real. No export são imagens prontas que não vieram no pacote; as composições estão em `assets/previews/`.
+
+---
+
+## ThemeOption
+
+**Descrição**: botão com miniatura e nome, para escolher uma parte do tema ou uma combinação.
+
+**Onde aparece**: [Personalizar mesa](screens/customize-table.md)
+
+**Variantes**: combinação (cenário + mesa), cenário, mesa, verso
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `name` | string | — | — | nome embaixo da miniatura |
+| `selected` | boolean | — | `false` | `aria-pressed` |
+| `onPick` | ação | — | — | muda a prévia |
+
+**Estados**: selecionada, não selecionada, foco (anel âmbar)
+
+**Tokens usados**: `--ring-option`, `--ring-option-selected`, `--radius-md`, `--color-bg`
+
+**Observações de implementação**: miniatura de largura total e altura fixa por tipo (ver a tela). Nome em 600 15–16px.
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import.

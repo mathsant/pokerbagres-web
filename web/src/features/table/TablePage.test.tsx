@@ -8,6 +8,8 @@ import { ME } from '../../test/account'
 import { mockFetch, renderPage } from '../../test/render'
 import { TablePage, TableScreen } from './TablePage'
 import { useTableStore } from './tableStore'
+import { DEFAULT_THEME } from './themes/catalog'
+import { useThemeStore } from './themes/themeStore'
 
 const seat = (i: number, nickname: string, patch: Partial<Seat> = {}): Seat => ({
   seat: i,
@@ -379,6 +381,25 @@ describe('TableScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sair da mesa' }))
     expect(send).toHaveBeenCalledWith({ type: 'leave' })
+  })
+
+  it('changes the look of the table, which stops answering meanwhile', async () => {
+    const { send, container } = draw(preflop())
+    const page = container.querySelector('[data-look]')
+    const opener = screen.getByRole('button', { name: 'Personalizar' })
+    await userEvent.click(opener)
+    expect(page).toHaveAttribute('inert')
+    // It is this player's turn: the table tells it over there too.
+    expect(screen.getByRole('button', { name: 'Voltar à mesa' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Arraiá' }))
+    expect(page?.querySelector('[data-table]')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Usar na mesa' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar à mesa' }))
+    expect(page).not.toHaveAttribute('inert')
+    expect(opener).toHaveFocus()
+    expect(page?.querySelector('[data-table="chita"]')).not.toBeNull()
+    expect(send).not.toHaveBeenCalled()
+    useThemeStore.setState({ theme: DEFAULT_THEME })
   })
 
   describe('host of a public table', () => {

@@ -1,0 +1,77 @@
+.option {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 76px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg);
+  box-shadow: var(--ring-option);
+}
+
+.back {
+  height: 112px;
+}
+
+.option[aria-pressed='true'] .thumb {
+  box-shadow: var(--ring-option-selected);
+}
+
+.option:focus-visible {
+  outline: none;
+}
+
+.option:focus-visible .thumb {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.sceneArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+/* The desktop table, leaning back as on the real one. */
+.tableArt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 300px;
+}
+
+.tableArt img {
+  width: min(86%, 160px);
+  aspect-ratio: 1120 / 760;
+  border-radius: 34% / 50%;
+  transform: rotateX(50deg);
+  font-size: 10px;
+}
+
+.name {
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.option[aria-pressed='true'] .name {
+  color: var(--color-white);
+}

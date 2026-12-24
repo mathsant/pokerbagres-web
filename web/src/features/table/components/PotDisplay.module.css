@@ -12,8 +12,15 @@
   position: absolute;
   inset: -4px -14px;
   border-radius: 14px;
-  background: rgba(10, 59, 65, 0.92);
+  background: var(--over-cards, rgba(10, 59, 65, 0.92));
   z-index: -1;
+}
+
+/* The theme may ask for a color behind the texts (themes/look.ts). */
+.text {
+  border-radius: 6px;
+  background-color: var(--on-felt, transparent);
+  box-shadow: 0 0 0 5px var(--on-felt, transparent);
 }
 
 .label {

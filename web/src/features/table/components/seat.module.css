@@ -237,7 +237,11 @@ button.plate {
 }
 
 .myHand {
-  margin-top: 10px;
+  width: fit-content;
+  margin: 10px auto 0;
+  border-radius: 6px;
+  background-color: var(--on-rim, transparent);
+  box-shadow: 0 0 0 4px var(--on-rim, transparent);
   text-align: center;
   font-weight: var(--weight-semibold);
   font-size: 17px;

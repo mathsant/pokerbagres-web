@@ -1,0 +1,272 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+.screen:focus {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header h1 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.header p {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+}
+
+.reconnecting {
+  color: var(--color-message);
+  font-weight: var(--weight-bold);
+}
+
+.turn {
+  position: absolute; /* takes no room without a turn */
+}
+
+.mine {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--ring-turn);
+  font-weight: var(--weight-bold);
+}
+
+.time {
+  color: var(--color-message);
+  font-variant-numeric: tabular-nums;
+}
+
+.mine button {
+  margin-left: auto;
+}
+
+.preview {
+  min-width: 0;
+  min-height: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tabs button {
+  flex: 1;
+  min-height: var(--touch-min);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-ink-on-light);
+}
+
+.grid {
+  display: grid;
+  align-content: start;
+  padding: 7px; /* the rings of the options */
+}
+
+.change {
+  display: grid;
+  gap: 10px;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Computer: preview and presets on the left, the parts on the right. */
+.computer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+
+.main {
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.computer .preview {
+  flex: 1;
+}
+
+.presets {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(104px, 1fr);
+  gap: 12px;
+  margin: -7px;
+  padding: 7px;
+  overflow-x: auto;
+}
+
+.side {
+  min-height: 0;
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--color-surface);
+}
+
+.computer .grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.side .change {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 1199px) {
+  .computer {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+
+  .main {
+    padding: 20px 24px;
+  }
+
+  .side {
+    padding: 20px 16px 16px;
+  }
+}
+
+/* A phone lying down: everything stays, smaller. */
+@media (max-height: 560px) {
+  .computer .header h1 {
+    font-size: 28px;
+  }
+
+  .computer .header p {
+    display: none;
+  }
+
+  .main {
+    padding: 10px 16px;
+    gap: 8px;
+  }
+
+  .side {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .presets [aria-hidden] {
+    height: 40px;
+  }
+}
+
+/* Phone: one column; the middle scrolls when it does not fit. */
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 18px 18px;
+}
+
+.phone .header h1 {
+  font-size: 34px;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -7px;
+  padding: 0 7px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary {
+  flex: none;
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.phone .preview {
+  height: clamp(250px, 40vh, 334px);
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chosen dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  line-height: 1.2;
+}
+
+.chosen dt {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.chosen dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.phone .tabs {
+  flex: none;
+}
+
+.phone .grid {
+  flex: 1 0 110px;
+  margin: 0 -7px;
+  overflow: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.phone .foot p {
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}

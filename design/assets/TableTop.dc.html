@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa em perspectiva</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div aria-hidden="true" style="position: absolute; inset: 0">
+<sc-if value="{{ is.classica }}" hint-placeholder-val="{{ true }}"><img src="/_blob/90c8363899f1d314bad58037d6edc13d" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.sinuca }}" hint-placeholder-val="{{ false }}"><img src="/_blob/7699f1becd7f980c44369e8e9cbeefe0" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.lata }}" hint-placeholder-val="{{ false }}"><img src="/_blob/89970a68d2c76d14fe6077d9746d5cbf" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.palhinha }}" hint-placeholder-val="{{ false }}"><img src="/_blob/894e8652cb774c8f1f376ab9eb8dd004" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.ondas }}" hint-placeholder-val="{{ false }}"><img src="/_blob/d8644fd64d77a31d3a2dadc53bc939f3" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.chita }}" hint-placeholder-val="{{ false }}"><img src="/_blob/e2e4118c14977e403bbb575ae36e112c" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.azulejo }}" hint-placeholder-val="{{ false }}"><img src="/_blob/0e7c49477bdb38aadd808a8f3b54ea98" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ is.couro }}" hint-placeholder-val="{{ false }}"><img src="/_blob/4d6ca2c483796740da11bf26c5923c27" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"id": {"editor": "enum", "options": ["classica", "sinuca", "lata", "palhinha", "ondas", "chita", "azulejo", "couro"], "default": "classica"}, "$preview": {"width": 720, "height": 450}}'>
+class Component extends DCLogic {
+  renderVals() { return { is: { [this.props.id ?? 'classica']: true } }; }
+}
+</script>
+</body>
+</html>

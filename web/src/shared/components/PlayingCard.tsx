@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { CardBackArt } from './cardBack'
 import styles from './PlayingCard.module.css'
 
 const SUITS = {
@@ -45,9 +47,19 @@ export function parseCard(card: string): { rank: string; suit: SuitKey } | null 
  * without knowing it.
  */
 export function PlayingCard({ card, width = 140, glow = false, dim = false, className }: Props) {
+  const backArt = useContext(CardBackArt)
   const parsed = card ? parseCard(card) : null
   const style = { width, height: width * 1.4, fontSize: width / 10 }
   const cls = [styles.card, className].filter(Boolean).join(' ')
+  if (!parsed && backArt) {
+    return (
+      <div role="img" aria-label="Carta virada" className={cls} style={style}>
+        <div className={styles.back}>
+          <img src={backArt} alt="" draggable={false} />
+        </div>
+      </div>
+    )
+  }
   if (!parsed) {
     return (
       <div role="img" aria-label="Carta virada" className={cls} style={style}>

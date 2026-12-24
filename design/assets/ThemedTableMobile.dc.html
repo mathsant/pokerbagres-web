@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa com tema no celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div role="img" aria-label="Prévia da mesa no celular" style="position: relative; width: 100%; aspect-ratio: 390 / 844; overflow: hidden">
+<dc-import name="Scene" id="{{ scene }}" m="{{ true }}" hint-size="100%,100%"></dc-import>
+<sc-if value="{{ t.classica }}" hint-placeholder-val="{{ true }}"><img src="/_blob/13888307b07988ce890e66ceb75cea6b" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.sinuca }}" hint-placeholder-val="{{ false }}"><img src="/_blob/ffb2f0fc17030cacea53af3b5aba2926" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.lata }}" hint-placeholder-val="{{ false }}"><img src="/_blob/cfa481c8c8decfa375b207159bdde010" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.palhinha }}" hint-placeholder-val="{{ false }}"><img src="/_blob/d44058cacb9336a70fb05555eac7cfd8" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.ondas }}" hint-placeholder-val="{{ false }}"><img src="/_blob/18a5292219a7e874ae86d72b54468691" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.chita }}" hint-placeholder-val="{{ false }}"><img src="/_blob/b905cbcc1e6b355cb37f53a240c437fb" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.azulejo }}" hint-placeholder-val="{{ false }}"><img src="/_blob/bb8f2d42c504558b184f12052add4ab6" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ t.couro }}" hint-placeholder-val="{{ false }}"><img src="/_blob/406bf82b5c25f15cc04a43ec6e339eab" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.bagre }}" hint-placeholder-val="{{ true }}"><img src="/_blob/4115c9af941b1ceca88e4d82fadb8f99" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.azulejo }}" hint-placeholder-val="{{ false }}"><img src="/_blob/4af40c178cd04523846efe319b0c7a8c" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.chita }}" hint-placeholder-val="{{ false }}"><img src="/_blob/337ff626fc24ef4817b15885e80c7fd7" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.cordel }}" hint-placeholder-val="{{ false }}"><img src="/_blob/a7e42b8ab74d4d130b69181c98eba176" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.palhinha }}" hint-placeholder-val="{{ false }}"><img src="/_blob/2cc1231c66d27604190bfe21e6886d91" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+<sc-if value="{{ b.ondas }}" hint-placeholder-val="{{ false }}"><img src="/_blob/ce94383edf9eac7e22328e4baabb3cb3" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; "></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scene": {"editor": "enum", "options": ["noite", "boteco", "laje", "rio", "junina", "calcadao", "quintal", "sertao"], "default": "noite"}, "table": {"editor": "enum", "options": ["classica", "sinuca", "lata", "palhinha", "ondas", "chita", "azulejo", "couro"], "default": "classica"}, "back": {"editor": "enum", "options": ["bagre", "azulejo", "chita", "cordel", "palhinha", "ondas"], "default": "bagre"}, "w": {"editor": null}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() { return { scene: this.props.scene ?? 'noite', t: { [this.props.table ?? 'classica']: true }, b: { [this.props.back ?? 'bagre']: true } }; }
+}
+</script>
+</body>
+</html>

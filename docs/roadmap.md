@@ -21,6 +21,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | 8 | `feat/leagues` | Ligas | 6, 7 | M | em implementação |
 | — | `feat/landing-page` | Landing page, marca e ícones (`specs/010-landing-page`) | 2 | M | pronta |
 | — | `feat/reveal-hands` | Revelar as mãos no fim, em mesa privada (`specs/011-reveal-hands`) | 2, 4 | P | em implementação |
+| — | `feat/table-themes` | Temas da mesa: cenário, mesa e verso (`specs/012-table-themes`) | 2, 4 | M | implementada; falta medir a fluidez num celular real |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.
 

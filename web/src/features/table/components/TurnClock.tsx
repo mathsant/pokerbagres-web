@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** Ticks every 100 ms while mounted. */
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     const id = setInterval(() => {

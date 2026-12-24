@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { CardBackArt } from './cardBack'
 import { PlayingCard, parseCard } from './PlayingCard'
 
 describe('PlayingCard', () => {
@@ -17,6 +18,18 @@ describe('PlayingCard', () => {
     render(<PlayingCard width={35} />)
     const back = screen.getByRole('img', { name: 'Carta virada' })
     expect(back.textContent).toBe('')
+  })
+
+  it('draws the back of the theme, still without telling the card', () => {
+    const { container } = render(
+      <CardBackArt value="/back.svg">
+        <PlayingCard width={35} />
+        <PlayingCard card="As" width={35} />
+      </CardBackArt>,
+    )
+    expect(screen.getByRole('img', { name: 'Carta virada' })).toBeInTheDocument()
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('img')).toHaveAttribute('src', '/back.svg')
   })
 
   it('sizes in em from the width', () => {

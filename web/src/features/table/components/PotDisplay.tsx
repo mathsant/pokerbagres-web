@@ -25,7 +25,7 @@ export function PotDisplay({ mode, amount, chipsAmount, pots, overCards }: Props
       style={{ left: x, top: y }}
     >
       {chipsAmount > 0 && <ChipStack amount={chipsAmount} width={g.potStack} />}
-      <div>
+      <div className={styles.text}>
         <small className={styles.label}>Pote</small>
         <span className={styles.amount}>{formatChips(amount)}</span>
         {pots.length > 1 && (

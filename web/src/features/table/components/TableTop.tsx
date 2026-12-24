@@ -1,5 +1,6 @@
 import { FlipCard } from '../../../shared/components/FlipCard'
 import { geometry, type Mode } from '../layout'
+import { DEFAULT_THEME, TABLES, pick, type TableStyle } from '../themes/catalog'
 import styles from './TableTop.module.css'
 
 const EDGE_COLORS = ['#0B0506', '#12080A', '#170B0D', '#1C0D10', '#221013', '#2A1417']
@@ -15,13 +16,29 @@ interface Props {
   winning: ReadonlySet<string>
   /** Screen position of the dealer button, or null without a hand. */
   dealer: number | null
+  /** Id of the rail and felt; the classic ones by default. */
+  table?: string
 }
+
+/** The felt while its art does not arrive, or if it never does. */
+const plainFelt = ({ felt }: TableStyle) =>
+  `radial-gradient(ellipse at 50% 44%, ${felt[0]} 0%, ${felt[1]} 60%, ${felt[2]} 100%)`
 
 /**
  * The table in perspective: chairs, rail, felt, the five board places and
  * the dealer button (design/screens/table.md, "Perspectiva").
  */
-export function TableTop({ mode, board, boardDown = 0, turning, winning, dealer }: Props) {
+export function TableTop({
+  mode,
+  board,
+  boardDown = 0,
+  turning,
+  winning,
+  dealer,
+  table = DEFAULT_THEME.table,
+}: Props) {
+  // Null: the classic table, drawn here by the CSS.
+  const style = table === DEFAULT_THEME.table ? null : pick(TABLES, table)
   const g = geometry(mode)
   const dealerAt = dealer === null ? undefined : g.dealer[dealer]
   return (
@@ -70,7 +87,7 @@ export function TableTop({ mode, board, boardDown = 0, turning, winning, dealer 
               className={styles.layer}
               style={{
                 borderRadius: g.radius,
-                background: EDGE_COLORS[i + 6 - g.edges.length],
+                background: style?.edge ?? EDGE_COLORS[i + 6 - g.edges.length],
                 transform: `translateZ(${z}px)`,
               }}
             />
@@ -79,6 +96,7 @@ export function TableTop({ mode, board, boardDown = 0, turning, winning, dealer 
             className={[styles.layer, styles.rail].join(' ')}
             style={{
               borderRadius: g.radius,
+              background: style?.edge,
               boxShadow: `inset 0 0 0 ${g.rail / 16}px rgba(255,220,200,.16)`,
             }}
           />
@@ -87,14 +105,26 @@ export function TableTop({ mode, board, boardDown = 0, turning, winning, dealer 
             style={{
               inset: g.rail,
               borderRadius: g.radius - g.rail,
-              boxShadow: `inset 0 0 0 ${g.rail / 9}px #0A2C31, inset 0 ${g.rail / 2}px ${g.rail}px rgba(0,0,0,.5)`,
+              background: style ? plainFelt(style) : undefined,
+              boxShadow: `inset 0 0 0 ${g.rail / 9}px ${style?.felt[2] ?? '#0A2C31'}, inset 0 ${g.rail / 2}px ${g.rail}px rgba(0,0,0,.5)`,
             }}
           />
-          {g.line > 0 && (
+          {style ? (
             <div
-              className={[styles.layer, styles.line].join(' ')}
-              style={{ inset: g.line, borderRadius: g.radius - g.line }}
+              className={[styles.layer, styles.art].join(' ')}
+              style={{
+                borderRadius: g.radius,
+                backgroundImage: `url("${(mode === 'mob' && style.portrait) || style.art}")`,
+              }}
+              data-table={style.id}
             />
+          ) : (
+            g.line > 0 && (
+              <div
+                className={[styles.layer, styles.line].join(' ')}
+                style={{ inset: g.line, borderRadius: g.radius - g.line }}
+              />
+            )
           )}
           <div
             className={styles.board}

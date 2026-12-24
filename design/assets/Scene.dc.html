@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cenário</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&amp;family=Sofia+Sans:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1118}
+a{color:#FFB938}a:hover{color:#FFD07A}
+
+</style>
+</helmet>
+<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden">
+<sc-if value="{{ is.noite }}" hint-placeholder-val="{{ true }}"><img src="/_blob/c1e8e513a7d3d76f95714943a4f32f8c" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.boteco }}" hint-placeholder-val="{{ false }}"><img src="/_blob/1f704cb3520b3f4cc0e62b4a2b7f0b11" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.laje }}" hint-placeholder-val="{{ false }}"><img src="/_blob/080c9211441befd8272853c79f930032" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.rio }}" hint-placeholder-val="{{ false }}"><img src="/_blob/1344c31b49c0042785bfddc95dd44a3c" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.junina }}" hint-placeholder-val="{{ false }}"><img src="/_blob/d247761a67140366e210bdb1396b953f" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.calcadao }}" hint-placeholder-val="{{ false }}"><img src="/_blob/75387871e865e3846487fced6f084011" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.quintal }}" hint-placeholder-val="{{ false }}"><img src="/_blob/97e489745dc21b7fab1b49922af05a65" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+<sc-if value="{{ is.sertao }}" hint-placeholder-val="{{ false }}"><img src="/_blob/e0dbc26139c426cc301ab41aaea2978a" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {{ pos }}"></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"id": {"editor": "enum", "options": ["noite", "boteco", "laje", "rio", "junina", "calcadao", "quintal", "sertao"], "default": "noite"}, "m": {"editor": "boolean", "default": false}, "$preview": {"width": 720, "height": 450}}'>
+class Component extends DCLogic {
+  renderVals() { const id = this.props.id ?? 'noite', x = {"noite": "50.0%", "boteco": "45.9%", "laje": "28.3%", "rio": "26.4%", "junina": "98.6%", "calcadao": "38.1%", "quintal": "0.0%", "sertao": "86.9%"}; return { is: { [id]: true }, pos: (this.props.m ? x[id] ?? '50%' : '50%') + ' 0' }; }
+}
+</script>
+</body>
+</html>

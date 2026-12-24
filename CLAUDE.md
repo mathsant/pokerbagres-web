@@ -11,7 +11,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 
 - **Público e uso:** grupo de amigos, no celular (mesa em pé) e no computador (mesa deitada).
 - **Stack:** Go no servidor, React + Vite + TypeScript no front, WebSocket e PostgreSQL, em um repositório só.
-- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`). Entrega 6 (conta, carteira e recarga) implementada e testada localmente na branch `feat/accounts-wallet`, **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista "Antes de ligar em produção" de `specs/006-accounts-wallet/quickstart.md`. Complemento da entrega 6, entrada com e-mail e senha: implementada e testada localmente na branch `feat/email-password-login`, com chave própria (`PASSWORD_LOGIN`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/007-email-password-login/quickstart.md`. Entrega 7 (Sit & Go): implementada e testada localmente na branch `feat/sit-and-go`, com chave própria (`SIT_AND_GO`, só com `ACCOUNTS`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/008-sit-and-go/quickstart.md`. Entrega 8 (ligas): implementada e testada localmente na branch `feat/leagues`, com chave própria (`LEAGUES`, só com `ACCOUNTS`) e **desligada por padrão**; faltam o CI verde, a revisão das decisões tomadas pelo agente em `specs/009-leagues/spec.md` e, para ligar em produção, a lista de `specs/009-leagues/quickstart.md`. Landing page, marca e ícones: implementados e testados localmente na branch `feat/landing-page`, sem chave própria; entregue; falta a lista "Depois do deploy" de `specs/010-landing-page/quickstart.md`. Revelar as mãos no fim (opção da mesa privada): implementada e testada localmente na branch `feat/reveal-hands`, sem chave própria; faltam o CI verde e o deploy. As chaves das entregas 5 a 8 estão ligadas no `render.yaml`; o que falta conferir está em `docs/deploy.md`.
+- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`). Entrega 6 (conta, carteira e recarga) implementada e testada localmente na branch `feat/accounts-wallet`, **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista "Antes de ligar em produção" de `specs/006-accounts-wallet/quickstart.md`. Complemento da entrega 6, entrada com e-mail e senha: implementada e testada localmente na branch `feat/email-password-login`, com chave própria (`PASSWORD_LOGIN`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/007-email-password-login/quickstart.md`. Entrega 7 (Sit & Go): implementada e testada localmente na branch `feat/sit-and-go`, com chave própria (`SIT_AND_GO`, só com `ACCOUNTS`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/008-sit-and-go/quickstart.md`. Entrega 8 (ligas): implementada e testada localmente na branch `feat/leagues`, com chave própria (`LEAGUES`, só com `ACCOUNTS`) e **desligada por padrão**; faltam o CI verde, a revisão das decisões tomadas pelo agente em `specs/009-leagues/spec.md` e, para ligar em produção, a lista de `specs/009-leagues/quickstart.md`. Landing page, marca e ícones: implementados e testados localmente na branch `feat/landing-page`, sem chave própria; entregue; falta a lista "Depois do deploy" de `specs/010-landing-page/quickstart.md`. Revelar as mãos no fim (opção da mesa privada): implementada e testada localmente na branch `feat/reveal-hands`, sem chave própria; faltam o CI verde e o deploy. Temas da mesa (cenário, mesa e verso, guardados no navegador): implementados e testados localmente na branch `feat/table-themes`, sem chave própria e com a mesa de sempre como padrão; falta a medição de fluidez num celular real (`specs/012-table-themes/quickstart.md`). As chaves das entregas 5 a 8 estão ligadas no `render.yaml`; o que falta conferir está em `docs/deploy.md`.
 
 ### Onde está cada coisa
 
@@ -163,21 +163,21 @@ docker build -t pokerbagres .                         # imagem de produção (fr
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
 
 <!-- SDD:AUTO-GERADO:INICIO -->
-<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/011-reveal-hands/plan.md. -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/012-table-themes/plan.md. -->
 <!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
 
-## Stack ativa (feature: feat/reveal-hands)
+## Stack ativa (feature: feat/table-themes)
 
 
 
-**Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
-**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, go-oidc v3.22.0, golang.org/x/oauth2 v0.38.0, golang.org/x/crypto, golang.org/x/text; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1. Nenhuma nova
-**Armazenamento**: PostgreSQL 18.7, uma coluna nova em `tables` (migration 00009)
-**Testes**: `go test -race ./...` com Postgres; Vitest 5.1.2; Playwright 1.66.1
-**Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador
+**Linguagem/versão**: TypeScript 6.0.3 estrito no front, Node 26.15.1; Go 1.27 (`toolchain go1.27.5`) sem mudança
+**Dependências principais**: React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1; no servidor, chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21. Nenhuma nova
+**Armazenamento**: `localStorage` do navegador; PostgreSQL 18.7 sem mudança
+**Testes**: Vitest 5.1.2; Playwright 1.66.1; `go test -race ./...` com Postgres
+**Plataforma-alvo**: navegadores de celular e computador; servidor Linux (container no Render)
 **Tipo de projeto**: web (backend Go + SPA embutida no mesmo binário)
-**Metas de performance**: nenhuma nova; no fim da mão, até 6 mãos a mais por mensagem
-**Restrições**: `internal/bot` intocado; `Hand.View` sem mudança; nada revelado antes do fim da mão; textos em pt-BR
-**Escala/escopo**: 1 opção, 1 coluna, 1 campo novo no fim da mão, 3 telas
+**Metas de performance**: até 3 artes baixadas ao abrir a mesa; 95% dos quadros em até 20 ms num celular intermediário
+**Restrições**: servidor intocado; padrão igual ao de hoje; textos em pt-BR; contraste de 4,5:1 nos temas novos
+**Escala/escopo**: 1 tela nova, 8 cenários, 8 mesas, 6 versos, 7 combinações
 
 <!-- SDD:AUTO-GERADO:FIM -->

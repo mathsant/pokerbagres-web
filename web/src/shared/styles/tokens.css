@@ -143,6 +143,10 @@
   --chip-5000-edge: #a84312;
   --chip-100-stack-base: #2a2f39; /* ChipStack uses a lighter 100 than Chip; see design-system.md */
 
+  /* ---------- Theme thumbnails ---------- */
+  --ring-option: 0 0 0 1px #3a4352;
+  --ring-option-selected: 0 0 0 3px #eef1f4;
+
   /* ---------- Dealer button ---------- */
   --dealer-face: linear-gradient(150deg, #ffffff, #cfd3d8);
   --dealer-ink: #1a1d24;
