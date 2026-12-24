@@ -6,3 +6,9 @@ web/node_modules/
 web/dist/app/
 web/playwright-report/
 web/test-results/
+
+# Local only: Claude Code and the SDD kit
+/.claude/
+/.specify/
+/CLAUDE.md
+/specs/
