@@ -27,7 +27,7 @@ Cada tela é um arquivo só, com as seções "Computador" e "Celular". Nomes, sa
 | Resultado do Sit & Go | `sit-and-go-result` | `SitAndGoResult` / `SitAndGoResultMobile` | `screens/sit-and-go-result.md` | TopBar, ChipStack, Button, Panel, DataTable | specs/008-sit-and-go | — |
 | Liga | `league` | `League` / `LeagueMobile` | `screens/league.md` | TopBar, Button, Panel, DataTable | specs/009-leagues | — |
 | Carteira | `wallet` | `Wallet` / `WalletMobile` | `screens/wallet.md` | TopBar, ChipStack, Panel, Button, DataTable | specs/006-accounts-wallet, specs/007-email-password-login, specs/008-sit-and-go | — |
-| Personalizar mesa | `customize-table` | `Customize` / `CustomizeMobile` | `screens/customize-table.md` | ThemePreview, ThemeOption, Scene, TableSurface, CardBack, Button | specs/012-table-themes | — |
+| Personalizar mesa | `customize-table` | `Customize` / `CustomizeMobile` | `screens/customize-table.md` | ThemePreview, ThemeOption, Scene, TableSurface, CardBack, Button | specs/012-table-themes | implementada |
 
 ## Componentes
 

@@ -13,6 +13,7 @@ import type { SocketStatus } from '../../shared/api/socket'
 import { copyText } from '../../shared/clipboard'
 import { Brand } from '../../shared/components/Brand'
 import { Button } from '../../shared/components/Button'
+import { CardBackArt } from '../../shared/components/cardBack'
 import { ChipStack } from '../../shared/components/ChipStack'
 import { formatChips, inviteUrl } from '../../shared/format'
 import { payoutPlace } from './animations/playMotions'
@@ -21,6 +22,7 @@ import { ActionBar } from './components/ActionBar'
 import { AddBotDialog } from './components/AddBotDialog'
 import { BotDialog } from './components/BotDialog'
 import { ClosedNotice } from './components/ClosedNotice'
+import { CustomizeTable } from './components/CustomizeTable'
 import { Dialog } from './components/Dialog'
 import { EmptySeat } from './components/EmptySeat'
 import { HandCards } from './components/HandCards'
@@ -46,6 +48,9 @@ import { fit, geometry, screenPosition } from './layout'
 import type { Frame } from './scene'
 import { playSound, unlockSoundOnTouch } from './sound'
 import { useTableStore, type Command } from './tableStore'
+import { backArt } from './themes/catalog'
+import { pageLook } from './themes/look'
+import { useThemeStore } from './themes/themeStore'
 import { useScenePlayer } from './useScenePlayer'
 import { useTableSocket } from './useTableSocket'
 import styles from './TablePage.module.css'
@@ -199,6 +204,22 @@ export function TableScreen(props: ScreenProps) {
   const [botSeatAt, setBotSeatAt] = useState<number | null>(null)
   const [addingAt, setAddingAt] = useState<number | null>(null)
 
+  // The look of the table, only for this person (spec 012).
+  const theme = useThemeStore((s) => s.theme)
+  const back = backArt(theme.cardBack)
+  useEffect(() => {
+    // Before the first card is dealt.
+    if (back) new Image().src = back
+  }, [back])
+  const [customizing, setCustomizing] = useState(false)
+  // The button that opens the screen, or the menu it is in: the focus goes back to it.
+  const opener = useRef<HTMLButtonElement>(null)
+  const wasCustomizing = useRef(false)
+  useEffect(() => {
+    if (wasCustomizing.current && !customizing) opener.current?.focus()
+    wasCustomizing.current = customizing
+  }, [customizing])
+
   // Leaving a tournament: the page goes once the server says they are away.
   const [leaving, setLeaving] = useState(false)
   const navigate = useNavigate()
@@ -344,8 +365,15 @@ export function TableScreen(props: ScreenProps) {
     </span>
   )
 
-  return (
-    <div ref={root} className={[styles.page, mode].join(' ')} data-scene={frame ? '' : undefined}>
+  const page = (
+    <div
+      ref={root}
+      className={[styles.page, mode].join(' ')}
+      style={pageLook(theme, mode)}
+      data-look=""
+      data-scene={frame ? '' : undefined}
+      inert={customizing}
+    >
       <header className={styles.top}>
         {mode === 'desk' ? (
           <>
@@ -363,6 +391,16 @@ export function TableScreen(props: ScreenProps) {
                 </button>
               )}
               <SoundButton />
+              <button
+                type="button"
+                ref={opener}
+                onClick={() => {
+                  setCustomizing(true)
+                }}
+                aria-haspopup="dialog"
+              >
+                Personalizar
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -403,6 +441,7 @@ export function TableScreen(props: ScreenProps) {
               )}
               <button
                 type="button"
+                ref={opener}
                 onClick={() => {
                   setDialog('menu')
                 }}
@@ -435,6 +474,7 @@ export function TableScreen(props: ScreenProps) {
             turning={turningBoard}
             winning={winning}
             dealer={dealerPos}
+            table={theme.table}
           />
 
           {shown.seats.map((seat, i) => {
@@ -587,7 +627,7 @@ export function TableScreen(props: ScreenProps) {
             style={{ left: g.message[0], top: g.message[1], width: g.message[2] }}
             aria-live="polite"
           >
-            {message}
+            {message && <span>{message}</span>}
           </p>
 
           {showMyCards && (
@@ -791,6 +831,15 @@ export function TableScreen(props: ScreenProps) {
             >
               Últimas mãos
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDialog(null)
+                setCustomizing(true)
+              }}
+            >
+              Personalizar
+            </button>
             {canClose && (
               <button
                 type="button"
@@ -866,5 +915,21 @@ export function TableScreen(props: ScreenProps) {
         />
       )}
     </div>
+  )
+  return (
+    <CardBackArt value={back}>
+      {page}
+      {/* Outside the page: its cards must not move with the ones of the table. */}
+      {customizing && (
+        <CustomizeTable
+          mode={mode}
+          turn={mySeat >= 0 ? turnOf(mySeat) : undefined}
+          reconnecting={status !== 'open'}
+          onClose={() => {
+            setCustomizing(false)
+          }}
+        />
+      )}
+    </CardBackArt>
   )
 }

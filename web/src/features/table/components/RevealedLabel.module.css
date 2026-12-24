@@ -11,6 +11,9 @@
   font-weight: var(--weight-semibold);
   text-shadow: var(--shadow-text-message);
   pointer-events: none;
+  border-radius: 6px;
+  background-color: var(--on-rim, transparent);
+  box-shadow: 0 0 0 3px var(--on-rim, transparent);
 }
 
 .above {

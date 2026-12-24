@@ -50,6 +50,11 @@
   border: 3px solid rgba(214, 240, 238, 0.24);
 }
 
+/* Rail, felt and line of a theme, in one drawing. */
+.art {
+  background-size: 100% 100%;
+}
+
 .board {
   position: absolute;
   display: flex;

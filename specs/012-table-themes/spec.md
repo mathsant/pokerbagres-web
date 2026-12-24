@@ -132,12 +132,12 @@ Rafa está numa mesa com os amigos e abre "Personalizar". Toca em "Arraiá", e a
 
 ## Definição de Pronto (Definition of Done) *(obrigatório)*
 
-- [ ] **Fluxo completo**: um teste no navegador, em 390 e em 1440 px, abre "Personalizar", escolhe cenário, mesa e verso, aplica, vê a mesa mudar, recarrega e confere que o tema ficou. Outro prova que a segunda pessoa da mesma mesa não vê mudança.
-- [ ] **Vez durante a escolha**: um teste no navegador abre a tela, recebe a vez, vê "Sua vez" com o tempo, volta à mesa e age.
-- [ ] **Legibilidade**: um teste automático confere o RF-019 em cada cenário e em cada mesa, e capturas em 390 e 1440 px de cada cenário, de cada mesa e das 7 combinações foram revisadas, sem texto difícil de ler.
-- [ ] **Peso**: um teste prova que abrir a mesa baixa só as artes do tema em uso.
+- [x] **Fluxo completo**: um teste no navegador, em 390 e em 1440 px, abre "Personalizar", escolhe cenário, mesa e verso, aplica, vê a mesa mudar, recarrega e confere que o tema ficou. Outro prova que a segunda pessoa da mesma mesa não vê mudança.
+- [x] **Vez durante a escolha**: um teste no navegador abre a tela, recebe a vez, vê "Sua vez" com o tempo, volta à mesa e age.
+- [x] **Legibilidade**: um teste automático confere o RF-019 em cada cenário e em cada mesa, e capturas em 390 e 1440 px de cada cenário, de cada mesa e das 7 combinações foram revisadas, sem texto difícil de ler.
+- [x] **Peso**: um teste prova que abrir a mesa baixa só as artes do tema em uso.
 - [ ] **Fluidez**: num celular intermediário real, com o cenário mais pesado, pelo menos 95% dos quadros levam até 20 ms na distribuição com 6 jogadores e no pagamento do pote. Aparelho, navegador e números ficam registrados na pasta da spec.
-- [ ] **Padrão intacto**: capturas da mesa padrão antes e depois da entrega, em 390 e 1440 px, são iguais, fora o botão "Personalizar".
+- [x] **Padrão intacto**: capturas da mesa padrão antes e depois da entrega, em 390 e 1440 px, são iguais, fora o botão "Personalizar".
 - [ ] **Checagens verdes**: `go test -race ./...`, `golangci-lint`, `pnpm --dir web` com `test`, `lint`, `typecheck` e `e2e`, e o CI do PR passam.
 
 ---

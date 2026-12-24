@@ -11,6 +11,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.bar span {
+  background-color: var(--on-scene, transparent);
+  box-shadow: 0 0 0 3px var(--on-scene, transparent);
+}
+
 :global(.mob) > .bar {
   top: 56px;
   left: 0;
