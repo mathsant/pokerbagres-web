@@ -24,8 +24,8 @@ func (q *Queries) ClearTableSeats(ctx context.Context, tableID int64) error {
 
 const createTable = `-- name: CreateTable :one
 INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status,
-                    visibility, creator_guest_id, creator_address, chip_kind)
-VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9, $10)
+                    visibility, creator_guest_id, creator_address, chip_kind, reveal_hands)
+VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9, $10, $11)
 RETURNING id
 `
 
@@ -40,6 +40,7 @@ type CreateTableParams struct {
 	CreatorGuestID string
 	CreatorAddress pgtype.Text
 	ChipKind       string
+	RevealHands    bool
 }
 
 func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64, error) {
@@ -54,6 +55,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64
 		arg.CreatorGuestID,
 		arg.CreatorAddress,
 		arg.ChipKind,
+		arg.RevealHands,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -61,7 +63,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) (int64
 }
 
 const getTableByCode = `-- name: GetTableByCode :one
-SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address, chip_kind, closing FROM tables WHERE code = $1
+SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address, chip_kind, closing, reveal_hands FROM tables WHERE code = $1
 `
 
 func (q *Queries) GetTableByCode(ctx context.Context, code string) (Table, error) {
@@ -85,6 +87,7 @@ func (q *Queries) GetTableByCode(ctx context.Context, code string) (Table, error
 		&i.CreatorAddress,
 		&i.ChipKind,
 		&i.Closing,
+		&i.RevealHands,
 	)
 	return i, err
 }
@@ -148,7 +151,7 @@ func (q *Queries) ListLedgerEntries(ctx context.Context, tableID int64) ([]Table
 }
 
 const listOpenTables = `-- name: ListOpenTables :many
-SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address, chip_kind, closing FROM tables WHERE status = 'open' ORDER BY id
+SELECT id, code, name, small_blind, big_blind, seat_count, host_guest_id, status, dealer_seat, hand_seq, created_at, closed_at, visibility, creator_guest_id, creator_address, chip_kind, closing, reveal_hands FROM tables WHERE status = 'open' ORDER BY id
 `
 
 func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
@@ -178,6 +181,7 @@ func (q *Queries) ListOpenTables(ctx context.Context) ([]Table, error) {
 			&i.CreatorAddress,
 			&i.ChipKind,
 			&i.Closing,
+			&i.RevealHands,
 		); err != nil {
 			return nil, err
 		}

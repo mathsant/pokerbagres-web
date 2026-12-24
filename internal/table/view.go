@@ -41,7 +41,9 @@ type TableInfo struct {
 	Public     bool // the host cannot remove people nor close the table
 	Wallet     bool // played with wallet chips
 	Closing    bool // closes when the running hand ends
-	Saving     bool // waiting for the database; no hand starts
+	// RevealHands: the cards of everyone open when a hand ends.
+	RevealHands bool
+	Saving      bool // waiting for the database; no hand starts
 }
 
 // YouView is the viewer's own state. HoleCards, BestHand and Legal are set
@@ -93,6 +95,16 @@ type HandView struct {
 	ToAct    int
 	History  []poker.ActionRecord
 	Result   *poker.HandResult
+	// Revealed is the hand of everyone who was dealt in, once it ended, at a
+	// table with RevealHands; nil otherwise.
+	Revealed []RevealedHand
+}
+
+// RevealedHand is a dealt hand and whose it was: the seat may already be
+// empty, or someone else's.
+type RevealedHand struct {
+	poker.DealtHand
+	Nickname string
 }
 
 // ClockView carries remaining durations, not instants, so the client's clock
@@ -113,6 +125,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 			Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Phase: t.phase, HandSeq: t.handSeq, DealerSeat: t.dealerSeat,
 			Public: t.public, Wallet: t.wallet, Closing: t.closing, Saving: t.unsaved,
+			RevealHands: t.revealHands,
 		},
 		You:        YouView{Seat: -1, IsHost: g == t.host},
 		Seats:      make([]*SeatView, t.seatCount),
@@ -137,6 +150,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		v.Hand = &HandView{
 			Street: hv.Street, Board: hv.Board, Pots: hv.Pots, PotTotal: hv.PotTotal,
 			ToAct: hv.ToAct, History: hv.History, Result: hv.Result,
+			Revealed: t.revealed(),
 		}
 		if viewSeat != poker.Spectator {
 			v.You.BestHand, v.You.Legal = hv.BestHand, hv.Legal
@@ -195,6 +209,23 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		}
 	}
 	return v
+}
+
+// revealed is what everyone held in the hand that just ended, at a table that
+// opens the hands; nil while a hand runs.
+func (t *Table) revealed() []RevealedHand {
+	if !t.revealHands {
+		return nil
+	}
+	var out []RevealedHand
+	for _, d := range t.hand.DealtHands() {
+		r := RevealedHand{DealtHand: d}
+		if p := t.player(t.dealtTo[d.Seat]); p != nil {
+			r.Nickname = p.Nickname
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // publicID names p at this table without revealing the guest id, which is a

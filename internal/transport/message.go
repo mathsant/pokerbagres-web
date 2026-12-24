@@ -77,6 +77,8 @@ type TableInfo struct {
 	Closing bool `json:"closing"`
 	// Saving: no hand starts until the database answers.
 	Saving bool `json:"saving"`
+	// RevealHands: the cards of everyone open when a hand ends.
+	RevealHands bool `json:"revealHands"`
 }
 
 type You struct {
@@ -153,6 +155,9 @@ type HandResult struct {
 	Refund      *Refund     `json:"refund" tstype:"Refund | null"`
 	Shown       []Shown     `json:"shown"`
 	FinalStacks []int64     `json:"finalStacks"`
+	// Revealed has everyone who was dealt in, folded or not. It comes only at
+	// a table with revealHands.
+	Revealed []Revealed `json:"revealed,omitempty"`
 }
 
 type PotResult struct {
@@ -175,6 +180,17 @@ type Shown struct {
 	Seat      int      `json:"seat"`
 	HoleCards []string `json:"holeCards"`
 	Rank      HandRank `json:"rank"`
+}
+
+// Revealed is one dealt hand. The nickname comes along because the seat may
+// already be empty, or someone else's.
+type Revealed struct {
+	Seat      int      `json:"seat"`
+	Nickname  string   `json:"nickname"`
+	HoleCards []string `json:"holeCards"`
+	Folded    bool     `json:"folded"`
+	// Rank is null when the hand ended before the flop.
+	Rank *HandRank `json:"rank" tstype:"HandRank | null"`
 }
 
 type Clock struct {
@@ -256,11 +272,13 @@ type TableSummary struct {
 	// BuyIn comes only at wallet tables.
 	BuyIn *BuyIn `json:"buyIn,omitempty"`
 	// HostNickname is always null at public tables: no one invited anyone.
-	HostNickname *string       `json:"hostNickname" tstype:"string | null"`
-	CanSit       bool          `json:"canSit"`
-	ReplacesBot  bool          `json:"replacesBot"`
-	Players      []SummarySeat `json:"players"`
-	You          SummaryYou    `json:"you"`
+	HostNickname *string `json:"hostNickname" tstype:"string | null"`
+	CanSit       bool    `json:"canSit"`
+	ReplacesBot  bool    `json:"replacesBot"`
+	// RevealHands: the cards of everyone open when a hand ends.
+	RevealHands bool          `json:"revealHands"`
+	Players     []SummarySeat `json:"players"`
+	You         SummaryYou    `json:"you"`
 }
 
 // BuyIn is how much the reader may bring to a wallet table now.
@@ -341,6 +359,8 @@ type CreateTableRequest struct {
 	Visibility string `json:"visibility,omitempty" tstype:"Visibility"`
 	// ChipKind is table when missing.
 	ChipKind string `json:"chipKind,omitempty" tstype:"ChipKind"`
+	// RevealHands is only for a private table with table chips.
+	RevealHands bool `json:"revealHands,omitempty"`
 }
 
 type CreateTableResponse struct {
@@ -713,6 +733,7 @@ func toTableState(v table.TableView) TableStateMessage {
 			SeatCount: v.Table.SeatCount, Phase: string(v.Table.Phase), HandSeq: v.Table.HandSeq,
 			DealerSeat: v.Table.DealerSeat, Visibility: visibility(v.Table.Public),
 			ChipKind: chipKind(v.Table.Wallet, v.Tournament != nil), Closing: v.Table.Closing, Saving: v.Table.Saving,
+			RevealHands: v.Table.RevealHands,
 		},
 		You: You{
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
@@ -752,7 +773,7 @@ func toTableState(v table.TableView) TableStateMessage {
 				Seat: r.Seat, Street: r.Street.String(), Type: string(r.Type), Amount: r.Amount,
 			})
 		}
-		m.Hand.Result = handResult(h.Result)
+		m.Hand.Result = handResult(h.Result, h.Revealed)
 	}
 	if c := v.Clock; c != nil {
 		m.Clock = &Clock{
@@ -776,7 +797,7 @@ func toTableState(v table.TableView) TableStateMessage {
 	return m
 }
 
-func handResult(r *poker.HandResult) *HandResult {
+func handResult(r *poker.HandResult, revealed []table.RevealedHand) *HandResult {
 	if r == nil {
 		return nil
 	}
@@ -793,6 +814,11 @@ func handResult(r *poker.HandResult) *HandResult {
 	}
 	for _, s := range r.Shown {
 		out.Shown = append(out.Shown, Shown{Seat: s.Seat, HoleCards: cards(s.HoleCards), Rank: *handRank(&s.Rank)})
+	}
+	for _, d := range revealed {
+		out.Revealed = append(out.Revealed, Revealed{
+			Seat: d.Seat, Nickname: d.Nickname, HoleCards: cards(d.HoleCards), Folded: d.Folded, Rank: handRank(d.Rank),
+		})
 	}
 	return out
 }

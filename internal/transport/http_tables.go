@@ -93,7 +93,7 @@ func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 	code, err := s.Registry.Create(r.Context(), host, table.CreateConfig{
 		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
 		Bots: req.Bots, BotLevel: bot.Level(req.BotLevel),
-		Public: public, Wallet: req.ChipKind == chipsWallet, Address: address,
+		Public: public, Wallet: req.ChipKind == chipsWallet, Address: address, RevealHands: req.RevealHands,
 	})
 	if err != nil {
 		if !public && code == "" { // nothing was created
@@ -140,6 +140,7 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		HostNickname: sum.HostNickname, CanSit: sum.CanSit, ReplacesBot: sum.ReplacesBot, Players: []SummarySeat{},
 		You:        SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed, LostSeat: sum.You.LostSeat},
 		Visibility: visibility(sum.Public), ChipKind: chipKind(sum.Wallet, sum.Tournament),
+		RevealHands: sum.RevealHands,
 	}
 	if sum.Wallet {
 		resp.BuyIn = &BuyIn{Min: sum.BuyIn.Min, Max: sum.BuyIn.Max, ReturnForMs: msCeil(sum.BuyIn.ReturnFor)}

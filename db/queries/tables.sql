@@ -1,7 +1,7 @@
 -- name: CreateTable :one
 INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status,
-                    visibility, creator_guest_id, creator_address, chip_kind)
-VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9, $10)
+                    visibility, creator_guest_id, creator_address, chip_kind, reveal_hands)
+VALUES ($1, $2, $3, $4, $5, $6, 'open', $7, $8, $9, $10, $11)
 RETURNING id;
 
 -- name: GetTableByCode :one
