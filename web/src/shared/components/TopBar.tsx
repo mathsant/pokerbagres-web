@@ -8,17 +8,17 @@ import { GoogleButton } from './GoogleButton'
 import styles from './TopBar.module.css'
 
 interface Props {
-  /** Marks "Mesas" as the current page. */
-  active?: 'home' | 'none'
+  /** The tab of the current page. */
+  active?: 'home' | 'sitAndGo' | 'none'
 }
 
 /**
  * Top bar of the pages outside the table (design/components.md#topbar): the
  * balance with an account, the way in without one, and neither with accounts
- * off. Only "Mesas" has a destination in this
- * delivery; "Sit & Go" and "Liga" come with their features.
+ * off. "Sit & Go" shows only when it is on; "Liga" comes with its feature.
  */
 export function TopBar({ active = 'home' }: Props) {
+  const sitAndGo = useConfig().data?.sitAndGo
   return (
     <header className={styles.bar}>
       <Link to="/" className={styles.brand}>
@@ -32,6 +32,17 @@ export function TopBar({ active = 'home' }: Props) {
         >
           Mesas
         </Link>
+        {sitAndGo && (
+          <Link
+            to="/sit-and-go"
+            className={[styles.tab, active === 'sitAndGo' && styles.active]
+              .filter(Boolean)
+              .join(' ')}
+            aria-current={active === 'sitAndGo' ? 'page' : undefined}
+          >
+            Sit & Go
+          </Link>
+        )}
       </nav>
       <AccountArea />
     </header>

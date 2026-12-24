@@ -11,6 +11,7 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 // TableStatus is open until the table closes, for good.
@@ -118,7 +119,9 @@ type Table struct {
 	buying     *buyIn            // the one buy-in being saved
 	freeOnSave []account.GuestID // seats to give back once the save is confirmed
 	retryTimer *time.Timer
-	idSecret   string // see publicID; "" at other tables
+	idSecret   string // see publicID; "" at tables for anyone
+
+	tour *tourney // nil except at the table of a tournament
 
 	dealerSeat int
 	players    []*Player // join order; includes who left (scoreboard rows)
@@ -153,6 +156,8 @@ type Table struct {
 	store    Store
 	log      *slog.Logger
 	onClosed func(code string)
+	// onEnded tells which accounts just ended a tournament, once stored.
+	onEnded func([]wallet.AccountID)
 
 	cmds   chan func()
 	done   chan struct{}
@@ -204,7 +209,10 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		cmds:           make(chan func()),
 		done:           make(chan struct{}),
 	}
-	if t.wallet {
+	if s.Tournament != nil {
+		t.tour = newTourney(*s.Tournament)
+	}
+	if t.forAccounts() {
 		t.idSecret = crand.Text()
 	}
 	for _, r := range s.Players {
@@ -231,6 +239,9 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 	if t.status == TableClosed {
 		t.phase = PhaseClosed
 	}
+	if t.tour != nil {
+		t.setLevel()
+	}
 	return t
 }
 
@@ -247,6 +258,7 @@ func (t *Table) run(ctx context.Context) {
 	// connect after a restart already sees the new hand.
 	t.finishLoad()
 	t.resetIdleTimer()
+	t.holdFirstHand()
 	t.maybeStartHand()
 	for {
 		select {
@@ -310,6 +322,9 @@ func (t *Table) stopTimers() {
 	}
 	for _, p := range t.players {
 		p.stopAbsentTimer()
+	}
+	if t.tour != nil && t.tour.holdTimer != nil {
+		t.tour.holdTimer.Stop()
 	}
 	if t.clock != nil {
 		t.clock.stop()
@@ -391,14 +406,18 @@ func (t *Table) snapshot() Snapshot {
 		}
 		s.Players = append(s.Players, r)
 	}
+	if t.tour != nil {
+		s.Tournament = t.tour.record(t.handSeq)
+	}
 	return s
 }
 
 // save writes the snapshot. On failure the state stays in memory and the
 // pending entries are written by the next save (R3): the table never stops
-// because of the database. Wallet tables wait for it instead: see saveWallet.
+// because of the database. Wallet tables and tournaments wait for it instead:
+// see saveWallet.
 func (t *Table) save() {
-	if t.wallet {
+	if t.forAccounts() {
 		_ = t.saveWallet()
 		return
 	}

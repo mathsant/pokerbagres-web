@@ -20,6 +20,20 @@ func (q *Queries) AnonymizeAccountPlayers(ctx context.Context, accountID pgtype.
 	return err
 }
 
+const anonymizeTournamentPlayers = `-- name: AnonymizeTournamentPlayers :exec
+UPDATE table_players tp SET nickname = '-', nickname_key = '-' || tp.seat, anonymized = true
+FROM tournaments t JOIN tournament_players p ON p.tournament_id = t.id
+WHERE p.account_id = $1 AND tp.table_id = t.table_id AND tp.seat = p.seat
+`
+
+// Tables of tournaments have no account_id, whose index allows one wallet
+// table per account: the link is in tournament_players. The key keeps the
+// index of nicknames unique, since the seats stay taken.
+func (q *Queries) AnonymizeTournamentPlayers(ctx context.Context, accountID int64) error {
+	_, err := q.db.Exec(ctx, anonymizeTournamentPlayers, accountID)
+	return err
+}
+
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO accounts (google_subject, password_hash, email, email_key, nickname, nickname_key, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)

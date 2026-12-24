@@ -13,6 +13,7 @@ import (
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
@@ -25,6 +26,8 @@ type Deps struct {
 	Sessions *account.Sessions
 	Google   *account.Google
 	Wallets  *wallet.Service
+	// Lobby is nil when the Sit & Go is off.
+	Lobby *lobby.Lobby
 	// Passwords is nil when people sign in only with Google.
 	Passwords    *account.Passwords
 	CookieSecret []byte
@@ -63,6 +66,13 @@ func Router(d Deps) http.Handler {
 		r.Get("/tables/{code}", s.getTable)
 		r.Post("/tables/{code}/seat", s.seat)
 		r.Group(func(r chi.Router) {
+			r.Use(s.needSitAndGo)
+			r.Get("/sit-and-go", s.listTournaments)
+			r.Post("/sit-and-go/{id}/entry", s.joinTournament)
+			r.Delete("/sit-and-go/{id}/entry", s.leaveTournament)
+			r.Get("/sit-and-go/results/{code}", s.tournamentResult)
+		})
+		r.Group(func(r chi.Router) {
 			r.Use(s.needAccounts)
 			r.Get("/auth/google", s.beginLogin)
 			r.Get("/auth/google/callback", s.finishLogin)
@@ -91,6 +101,7 @@ func Router(d Deps) http.Handler {
 		})
 	})
 	r.Get("/ws/tables/{code}", s.tableSocket)
+	r.Get("/ws/me", s.meSocket)
 	if d.Static != nil {
 		r.NotFound(spa(d.Static))
 	}

@@ -11,7 +11,7 @@ Site de Texas Hold'em No-Limit para jogar com amigos, só com fichas fictícias.
 
 - **Público e uso:** grupo de amigos, no celular (mesa em pé) e no computador (mesa deitada).
 - **Stack:** Go no servidor, React + Vite + TypeScript no front, WebSocket e PostgreSQL, em um repositório só.
-- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`). Entrega 6 (conta, carteira e recarga) implementada e testada localmente na branch `feat/accounts-wallet`, **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista "Antes de ligar em produção" de `specs/006-accounts-wallet/quickstart.md`. Complemento da entrega 6, entrada com e-mail e senha: implementada e testada localmente na branch `feat/email-password-login`, com chave própria (`PASSWORD_LOGIN`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/007-email-password-login/quickstart.md`.
+- **Situação:** entrega 1 (motor) pronta. Entrega 2 (mesa privada) implementada e testada localmente (Go, front e Playwright); falta o deploy no Render e a partida de teste com os amigos. Entrega 3 (bots na mesa) implementada e testada localmente na branch `feat/table-bots`; falta o roteiro manual do `quickstart.md` e o CI verde. Entrega 4 (experiência da mesa) implementada e testada localmente na branch `feat/table-experience`; faltam a medição de fluidez num celular real e a comparação com o protótipo (`specs/004-table-experience/quickstart.md`). Entrega 5 (mesas públicas) implementada e testada localmente na branch `feat/public-tables`, **desligada por padrão**; para ligar em produção faltam a resposta do advogado registrada em `docs/` e a conferência de `True-Client-IP` no Render (`specs/005-public-tables/quickstart.md`). Entrega 6 (conta, carteira e recarga) implementada e testada localmente na branch `feat/accounts-wallet`, **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista "Antes de ligar em produção" de `specs/006-accounts-wallet/quickstart.md`. Complemento da entrega 6, entrada com e-mail e senha: implementada e testada localmente na branch `feat/email-password-login`, com chave própria (`PASSWORD_LOGIN`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/007-email-password-login/quickstart.md`. Entrega 7 (Sit & Go): implementada e testada localmente na branch `feat/sit-and-go`, com chave própria (`SIT_AND_GO`, só com `ACCOUNTS`) e **desligada por padrão**; faltam o CI verde e, para ligar em produção, a lista de `specs/008-sit-and-go/quickstart.md`.
 
 ### Onde está cada coisa
 
@@ -162,21 +162,21 @@ docker build -t pokerbagres .                         # imagem de produção (fr
 <!-- O bloco AUTO-GERADO é anexado abaixo na primeira vez que /plan rodar. -->
 
 <!-- SDD:AUTO-GERADO:INICIO -->
-<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/007-email-password-login/plan.md. -->
+<!-- Gerado automaticamente por update-agent-context.sh a partir de specs/008-sit-and-go/plan.md. -->
 <!-- Não edite esta seção manualmente; edite o plan.md e rode o script de novo. -->
 
-## Stack ativa (feature: feat/email-password-login)
+## Stack ativa (feature: feat/sit-and-go)
 
 
 
 **Linguagem/versão**: Go 1.27 (`toolchain go1.27.5`); TypeScript 6.0.3 estrito no front, Node 26.15.1
-**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, go-oidc v3.22.0, golang.org/x/oauth2 v0.38.0, golang.org/x/text; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1. Nova: golang.org/x/crypto (Argon2id); e-mail por `net/smtp`
-**Armazenamento**: PostgreSQL 18.7, com a migration `00005_add_password_login.sql`; limites de tentativa só em memória
-**Testes**: `go test -race ./...` com Postgres, relógio injetado e SMTP simulado; Vitest 5.1.2; Playwright 1.66.1 com Google e e-mail simulados
+**Dependências principais**: chi v5.5.0, coder/websocket v1.8.17, pgx v5.13.0, sqlc v1.31.1, goose v3.30.2, tygo v0.2.21, go-oidc v3.22.0, golang.org/x/oauth2 v0.38.0, golang.org/x/crypto, golang.org/x/text; React 19.3.1, Vite 8.4.5, React Router 8.5.5, Zustand 5.1.0, TanStack Query 5.108.9, GSAP 3.15.1. Nenhuma nova
+**Armazenamento**: PostgreSQL 18.7, com a migration `00006_add_tournaments.sql`
+**Testes**: `go test -race ./...` com Postgres e `testing/synctest` para prazos; Vitest 5.1.2; Playwright 1.66.1 com duas contas
 **Plataforma-alvo**: servidor Linux (container no Render); navegadores de celular e computador
 **Tipo de projeto**: web (backend Go + SPA embutida no mesmo binário)
 **Metas de performance**: N/A
-**Restrições**: `ACCOUNTS` e `PASSWORD_LOGIN` desligadas por padrão em todos os ambientes até a resposta do advogado; `internal/poker`, `internal/bot`, `internal/table` e `internal/wallet` intocados; um processo só; senha, código e e-mail fora de logs; textos em pt-BR
-**Escala/escopo**: 1 migration, 9 rotas novas, 0 mensagens novas de WebSocket, 14 valores de configuração, 3 telas novas sem design e 4 do design alteradas
+**Restrições**: `SIT_AND_GO` desligada por padrão e só vale com `ACCOUNTS`; `internal/poker` e `internal/bot` intocados; mesas comuns e "Só contas" sem mudança; um processo só; textos em pt-BR
+**Escala/escopo**: 1 migration, 4 rotas novas, 1 WebSocket novo, 11 valores de configuração, 2 telas novas do design e 2 alteradas
 
 <!-- SDD:AUTO-GERADO:FIM -->

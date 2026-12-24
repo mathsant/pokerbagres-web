@@ -13,6 +13,8 @@ import type {
   OpenTablesResponse,
   ResetPasswordRequest,
   ScoreRow,
+  SitAndGoList,
+  SitAndGoResult,
   SeatRequest,
   SeatResponse,
   TableRef,
@@ -89,6 +91,11 @@ export const api = {
     request<ConfirmCodeResponse>('POST', '/api/auth/email/confirm', req),
   cancelEmail: () => request<undefined>('DELETE', '/api/auth/email'),
   collectRefill: () => request<Me>('POST', '/api/wallet/refill'),
+  sitAndGo: () => request<SitAndGoList>('GET', '/api/sit-and-go'),
+  joinSitAndGo: (id: number) => request<Me>('POST', `/api/sit-and-go/${id}/entry`),
+  leaveSitAndGo: (id: number) => request<Me>('DELETE', `/api/sit-and-go/${id}/entry`),
+  sitAndGoResult: (code: string) =>
+    request<SitAndGoResult>('GET', `/api/sit-and-go/results/${encodeURIComponent(code)}`),
   walletEntries: (before: number | null) =>
     request<WalletEntriesResponse>(
       'GET',

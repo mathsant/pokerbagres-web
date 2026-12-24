@@ -37,6 +37,12 @@ describe('routes', () => {
 })
 
 describe('TableRoute', () => {
+  it('leads the link of a tournament that is over to its result', async () => {
+    mockFetch(() => ({ status: 410, body: { error: 'tournament_over' } }))
+    renderPage(<TableRoute />, '/m/:code', '/m/7K2QM9XA')
+    expect(await screen.findByText('other route')).toBeInTheDocument()
+  })
+
   it('shows a closed table once, without asking the server again and again', async () => {
     const fetch = mockFetch(() => ({
       status: 410,

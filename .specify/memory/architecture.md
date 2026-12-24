@@ -63,6 +63,8 @@ internal/table/          goroutine da mesa, relógio, reconexão, visão por jog
 internal/bot/            decisão dos bots por nível
 internal/tournament/     Sit & Go
 internal/league/         liga e pontuação
+internal/tournament/     regras puras do Sit & Go: níveis, prêmios, posições e cardápio
+internal/tournament/lobby/  filas, presença, cancelamento e resultado do Sit & Go
 internal/wallet/         livro de lançamentos imutáveis e recarga
 internal/account/        login com Google ou e-mail e senha, e sessão de convidado
 internal/mail/           envio de e-mail por SMTP
@@ -107,6 +109,7 @@ Módulo Go: `github.com/mathsant/pokerbagres-web`.
 | Bots | `internal/bot/` | `internal/bot/basic.go` |
 | Sit & Go | `internal/tournament/` | `internal/tournament/sitgo.go` |
 | Liga | `internal/league/` | `internal/league/scoring.go` |
+| Regras, fila e resultado do Sit & Go | `internal/tournament/` | `internal/tournament/rules.go`, `internal/tournament/lobby/lobby.go`; a mesa em modo torneio fica em `internal/table/tournament.go` |
 | Carteira e recarga | `internal/wallet/` | `internal/wallet/ledger.go` |
 | Conta, login (Google, e-mail e senha) e sessão de convidado | `internal/account/` | `internal/account/google.go`, `internal/account/email_login.go`, `internal/account/guest.go` |
 | Envio de e-mail | `internal/mail/` | `internal/mail/smtp.go` |

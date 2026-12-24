@@ -68,7 +68,7 @@ Entrega `feat/sit-and-go`. "Prêmio" aqui é em fichas da carteira, sem valor re
 
 ## Feature relacionada
 
-—
+specs/008-sit-and-go
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

@@ -100,7 +100,7 @@ func TestGoogleDown(t *testing.T) {
 
 func TestSafeReturnTo(t *testing.T) {
 	for in, want := range map[string]string{
-		"/": "/", "/new": "/new", "/wallet": "/wallet", "/m/7K2QM9XA": "/m/7K2QM9XA",
+		"/": "/", "/new": "/new", "/wallet": "/wallet", "/m/7K2QM9XA": "/m/7K2QM9XA", "/sit-and-go": "/sit-and-go", "/sit-and-go/7K2QM9XA": "/sit-and-go/7K2QM9XA", "/sit-and-go/../api": "/",
 		"": "/", "//evil.example": "/", "https://evil.example": "/", `/\evil.example`: "/", "/m/../api": "/", "/m/A\n": "/",
 	} {
 		if got := SafeReturnTo(in); got != want {

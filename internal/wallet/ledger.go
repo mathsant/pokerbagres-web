@@ -28,6 +28,10 @@ const (
 	TableBuyIn    Kind = "table_buy_in"
 	TableCashOut  Kind = "table_cash_out"
 	AccountClosed Kind = "account_closed"
+
+	TournamentBuyIn  Kind = "tournament_buy_in"
+	TournamentRefund Kind = "tournament_refund"
+	TournamentPrize  Kind = "tournament_prize"
 )
 
 var (
@@ -43,8 +47,10 @@ type Posting struct {
 	Kind    Kind
 	Amount  int64 // negative takes chips from the wallet
 	TableID int64 // only for the two table kinds
-	Key     string
-	At      time.Time
+	// TournamentID is only for the three tournament kinds.
+	TournamentID int64
+	Key          string
+	At           time.Time
 }
 
 // Post writes the postings within the caller's transaction, which q must be
@@ -107,6 +113,7 @@ func post(ctx context.Context, q *db.Queries, p Posting) error {
 	err = q.InsertWalletEntry(ctx, db.InsertWalletEntryParams{
 		AccountID: int64(p.Account), Seq: last.Seq + 1, Kind: string(p.Kind), Amount: p.Amount,
 		BalanceAfter: balance, TableID: pgtype.Int8{Int64: p.TableID, Valid: p.TableID != 0},
+		TournamentID:   pgtype.Int8{Int64: p.TournamentID, Valid: p.TournamentID != 0},
 		IdempotencyKey: p.Key, CreatedAt: pgtype.Timestamptz{Time: p.At, Valid: true},
 	})
 	if err != nil {

@@ -319,3 +319,65 @@ func TestPasswordLoginMigration(t *testing.T) {
 	}
 	refused("flows after down", `SELECT 1 FROM email_flows`)
 }
+
+// Tournaments (spec 008): one open of each kind, one per account, and wallet
+// entries tied to them. Going back erases them.
+func TestTournamentsMigration(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	ctx := t.Context()
+	db := stdlib.OpenDBFromPool(pool)
+	defer func() { _ = db.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	must := func(sql string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	refused := func(name, sql string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql); err == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	must(`INSERT INTO accounts (google_subject, email, email_key, nickname, nickname_key) VALUES ('s', 'a', 'a', 'Ana', 'ana')`)
+	must(`INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status, chip_kind) VALUES ('ABCDEFGH', 'Sit & Go', 10, 20, 2, '', 'open', 'tournament')`)
+	open := `INSERT INTO tournaments (buy_in, seat_count, status, structure, created_at) VALUES `
+	must(open + `(500, 2, 'waiting', '{}', now()), (500, 4, 'waiting', '{}', now()), (500, 2, 'cancelled', '{}', now())`)
+	refused("second open of a kind", open+`(500, 2, 'waiting', '{}', now())`)
+	refused("running with no table", open+`(500, 2, 'running', '{}', now())`)
+	refused("free entry", open+`(0, 2, 'waiting', '{}', now())`)
+	enter := `INSERT INTO tournament_players (account_id, tournament_id, joined_at) SELECT a.id, t.id, now() FROM accounts a, tournaments t WHERE t.status = 'waiting' AND t.seat_count = `
+	must(enter + `2`)
+	refused("two tournaments at once", enter+`4`)
+	must(`UPDATE tournament_players SET ended_at = now()`)
+	must(enter + `4`)
+
+	entry := func(seq, kind, amount, tournament string) string {
+		return `INSERT INTO wallet_entries (account_id, seq, kind, amount, balance_after, idempotency_key, created_at, tournament_id)
+			SELECT id, ` + seq + `, '` + kind + `', ` + amount + `, 1000, 'k` + seq + `', now(), ` + tournament + ` FROM accounts`
+	}
+	id := `(SELECT min(id) FROM tournaments)`
+	must(entry("1", "tournament_buy_in", "-500", id))
+	must(entry("2", "tournament_refund", "500", id))
+	must(entry("3", "tournament_prize", "1000", id))
+	refused("a buy-in that gives", entry("4", "tournament_buy_in", "500", id))
+	refused("a prize that takes", entry("4", "tournament_prize", "-500", id))
+	refused("a prize of nothing", entry("4", "tournament_prize", "500", "NULL"))
+	refused("a refill of a tournament", entry("4", "refill", "500", id))
+
+	if _, err := p.DownTo(ctx, 5); err != nil {
+		t.Fatalf("down to 5: %v", err)
+	}
+	var left int
+	if err := pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM wallet_entries) + (SELECT count(*) FROM tables)").Scan(&left); err != nil || left != 0 {
+		t.Fatalf("%d rows left after down, %v", left, err)
+	}
+	refused("a tournament table after down", `INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status, chip_kind) VALUES ('ABCDEFGH', 'x', 10, 20, 2, '', 'open', 'tournament')`)
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+}

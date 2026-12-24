@@ -17,7 +17,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | 5 | `feat/public-tables` | Mesas públicas | 2, 3 | M | em implementação |
 | 6 | `feat/accounts-wallet` | Conta, carteira e recarga | 2 | G | em implementação |
 | 6.1 | `feat/email-password-login` | Entrada com e-mail e senha (`specs/007-email-password-login`) | 6 | M | em implementação |
-| 7 | `feat/sit-and-go` | Sit & Go | 2, 6 | M | não iniciada |
+| 7 | `feat/sit-and-go` | Sit & Go | 2, 6 | M | em implementação |
 | 8 | `feat/leagues` | Ligas | 6, 7 | M | não iniciada |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.

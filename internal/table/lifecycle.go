@@ -14,8 +14,12 @@ type handStats struct {
 }
 
 // canPlay reports whether p is dealt into the next hand (data-model, "Aptos").
-func canPlay(p *Player) bool {
-	return p != nil && p.Seat >= 0 && p.Status == StatusActive && p.Stack > 0 && !p.unconfirmed
+func (t *Table) canPlay(p *Player) bool {
+	if p == nil || p.Seat < 0 || p.Stack <= 0 || p.unconfirmed {
+		return false
+	}
+	// Who is away from a tournament still gets cards and pays blinds.
+	return p.Status == StatusActive || t.tour != nil && p.Status == StatusSittingOut
 }
 
 // maybeStartHand starts a hand when none is running and at least two players
@@ -25,9 +29,12 @@ func (t *Table) maybeStartHand() {
 	if t.status != TableOpen || t.phase != PhaseWaiting || t.unsaved || t.closing {
 		return
 	}
+	if t.tour != nil && !t.tournamentReady() {
+		return
+	}
 	n, people := 0, 0
 	for _, p := range t.seats {
-		if canPlay(p) {
+		if t.canPlay(p) {
 			n++
 			if !p.isBot() {
 				people++
@@ -45,7 +52,7 @@ func (t *Table) maybeStartHand() {
 func (t *Table) nextDealer() int {
 	for k := 1; k <= t.seatCount; k++ {
 		s := (t.dealerSeat + k + t.seatCount) % t.seatCount
-		if canPlay(t.seats[s]) {
+		if t.canPlay(t.seats[s]) {
 			return s
 		}
 	}
@@ -57,7 +64,7 @@ func (t *Table) startHand() {
 	t.dealt = make([]bool, t.seatCount)
 	t.dealtTo = make([]account.GuestID, t.seatCount)
 	for s, p := range t.seats {
-		if canPlay(p) {
+		if t.canPlay(p) {
 			stacks[s] = p.Stack
 			t.dealt[s], t.dealtTo[s] = true, p.Guest
 			p.Played = true
@@ -153,6 +160,9 @@ func (t *Table) endHand() {
 			p.Status = StatusSittingOut
 		}
 	}
+	if t.tour != nil {
+		t.settleTournament(r)
+	}
 	for _, p := range t.seats {
 		switch {
 		case p == nil:
@@ -179,7 +189,7 @@ func (t *Table) endPause(seq int64) {
 	}
 	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
 	t.phase = PhaseWaiting
-	if t.closing {
+	if t.closing || t.tour != nil && t.tour.finished {
 		t.requestClose()
 		return
 	}
@@ -226,7 +236,7 @@ func (t *Table) settleClose() {
 	}
 	t.hand, t.dealt, t.dealtTo, t.clock = nil, nil, nil, nil
 	for _, p := range t.seats {
-		if p != nil {
+		if p != nil && t.tour == nil { // tournament chips just cease to exist
 			t.unseat(p, StatusLeft)
 		}
 	}
@@ -236,7 +246,11 @@ func (t *Table) settleClose() {
 
 // resetIdleTimer starts the idle close timer when no one is connected
 // (RF-034), and stops it otherwise. Public tables have their own rule.
+// A tournament never closes for that: someone may still come back.
 func (t *Table) resetIdleTimer() {
+	if t.tour != nil {
+		return
+	}
 	if t.public {
 		t.syncPresence()
 		return

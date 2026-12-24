@@ -55,6 +55,21 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   if (failure === 'table_closed' || failure === 'table_not_found') {
     return <Gone scoreboard={undefined} />
   }
+  if (summary.chipKind === 'tournament') {
+    return (
+      <Notice title="Esta partida já começou">
+        <p className={layout.lead}>
+          É um Sit & Go: só quem entrou na fila joga. <Link to="/sit-and-go">Ver as partidas</Link>
+        </p>
+        {config.data?.accounts && me.data?.account === null && (
+          <>
+            <p>Se você está nela, entre na sua conta.</p>
+            <SignInButtons size="xl" variant="primary" />
+          </>
+        )}
+      </Notice>
+    )
+  }
   const buyIn = summary.chipKind === 'wallet' ? summary.buyIn : undefined
   const nickname = ownNickname ?? account?.nickname ?? ''
   const full = !summary.canSit || failure === 'table_full'

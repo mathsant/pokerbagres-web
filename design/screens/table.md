@@ -195,6 +195,8 @@ specs/005-public-tables: em mesa pública, sem "Remover" pessoa e sem "Fechar me
 
 specs/006-accounts-wallet: na mesa "Só contas", novo stack pago pela carteira, sem bots, e fechar ou remover só ao fim da mão.
 
+specs/008-sit-and-go: mesa do torneio, com blinds atuais e próximos, tempo até o próximo nível, jogadores restantes, prêmios, contagem de início, ausente, partida pausada e quem assiste. Sem convite, bots, novo stack, remover ou fechar. Não há design para esses estados.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

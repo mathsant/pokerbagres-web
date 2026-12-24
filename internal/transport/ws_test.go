@@ -32,6 +32,11 @@ func dial(t *testing.T, s *testServer, c *http.Client, code string) *wsClient {
 
 func dialErr(t *testing.T, s *testServer, c *http.Client, code string) (*websocket.Conn, error) {
 	t.Helper()
+	return dialPath(t, s, c, "/ws/tables/"+code)
+}
+
+func dialPath(t *testing.T, s *testServer, c *http.Client, path string) (*websocket.Conn, error) {
+	t.Helper()
 	h := http.Header{}
 	req, _ := http.NewRequest("GET", s.URL, nil)
 	for _, ck := range c.Jar.Cookies(req.URL) {
@@ -39,7 +44,7 @@ func dialErr(t *testing.T, s *testServer, c *http.Client, code string) (*websock
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	url := "ws" + strings.TrimPrefix(s.URL, "http") + "/ws/tables/" + code
+	url := "ws" + strings.TrimPrefix(s.URL, "http") + path
 	conn, _, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPHeader: h})
 	if err == nil {
 		t.Cleanup(func() { _ = conn.CloseNow() })

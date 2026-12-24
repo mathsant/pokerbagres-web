@@ -90,9 +90,52 @@ export function useWalletEntries() {
   })
 }
 
+const SIT_AND_GO = ['sit-and-go'] as const
+
+/** The open tournaments, asked again every 3 s while the tab is visible (RF-005). */
+export function useSitAndGoList() {
+  const config = useConfig()
+  return useQuery({
+    queryKey: SIT_AND_GO,
+    queryFn: api.sitAndGo,
+    enabled: config.data?.sitAndGo === true,
+    refetchInterval: 3000,
+    retry: false,
+  })
+}
+
+/** Enters or leaves a queue; the answer has the new balance. */
+export function useSitAndGoEntry() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, join }: { id: number; join: boolean }) =>
+      join ? api.joinSitAndGo(id) : api.leaveSitAndGo(id),
+    onSuccess: (me) => {
+      client.setQueryData(ME, me)
+    },
+    // Full, started or changed in another tab: show what is true now.
+    onError: () => client.invalidateQueries({ queryKey: ME }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ENTRIES })
+      return client.invalidateQueries({ queryKey: SIT_AND_GO })
+    },
+  })
+}
+
+/** How a tournament went, asked again while it is played (RF-028). */
+export function useSitAndGoResult(code: string) {
+  return useQuery({
+    queryKey: ['sit-and-go-result', code],
+    queryFn: () => api.sitAndGoResult(code),
+    refetchInterval: (query) => (query.state.data?.status === 'playing' ? 3000 : false),
+    retry: false,
+  })
+}
+
 /** The person changed: nothing of the previous one may stay on screen. */
 function signedAs(client: QueryClient, me: Me | Guest) {
   client.removeQueries({ queryKey: ENTRIES })
+  client.removeQueries({ queryKey: ['sit-and-go-result'] })
   client.setQueryData(ME, me)
   // "you" of each table is another one now.
   void client.invalidateQueries({ queryKey: ['table'] })

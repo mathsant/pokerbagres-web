@@ -43,7 +43,7 @@ func (s *server) listEntries(w http.ResponseWriter, r *http.Request) {
 	for _, e := range entries {
 		resp.Entries = append(resp.Entries, WalletEntry{
 			Seq: e.Seq, Kind: string(e.Kind), Amount: e.Amount, BalanceAfter: e.BalanceAfter,
-			TableName: e.TableName, CreatedAt: e.CreatedAt,
+			TableName: e.TableName, ResultCode: e.ResultCode, CreatedAt: e.CreatedAt,
 		})
 	}
 	if more {

@@ -56,6 +56,7 @@ type Entry struct {
 	Amount       int64
 	BalanceAfter int64
 	TableName    string // "" when it is not about a table
+	ResultCode   string // of the tournament, when the account played it
 	CreatedAt    time.Time
 }
 
@@ -153,7 +154,7 @@ func (s *Service) Entries(ctx context.Context, id AccountID, before int64, n int
 	for _, r := range rows {
 		entries = append(entries, Entry{
 			Seq: r.Seq, Kind: Kind(r.Kind), Amount: r.Amount, BalanceAfter: r.BalanceAfter,
-			TableName: r.TableName.String, CreatedAt: r.CreatedAt.Time.UTC(),
+			TableName: r.TableName.String, ResultCode: r.ResultCode.String, CreatedAt: r.CreatedAt.Time.UTC(),
 		})
 	}
 	return entries, more, nil

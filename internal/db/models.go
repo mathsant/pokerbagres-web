@@ -92,6 +92,32 @@ type TablePlayer struct {
 	Anonymized     bool
 }
 
+type Tournament struct {
+	ID             int64
+	BuyIn          int64
+	SeatCount      int16
+	Status         string
+	Structure      []byte
+	TableID        pgtype.Int8
+	LevelElapsedMs int64
+	WinningHand    []byte
+	CreatedAt      pgtype.Timestamptz
+	StartedAt      pgtype.Timestamptz
+	FinishedAt     pgtype.Timestamptz
+}
+
+type TournamentPlayer struct {
+	ID           int64
+	TournamentID int64
+	AccountID    int64
+	Seat         pgtype.Int2
+	Position     pgtype.Int2
+	Prize        int64
+	Refund       int64
+	JoinedAt     pgtype.Timestamptz
+	EndedAt      pgtype.Timestamptz
+}
+
 type WalletEntry struct {
 	AccountID      int64
 	Seq            int64
@@ -101,4 +127,5 @@ type WalletEntry struct {
 	TableID        pgtype.Int8
 	IdempotencyKey string
 	CreatedAt      pgtype.Timestamptz
+	TournamentID   pgtype.Int8
 }

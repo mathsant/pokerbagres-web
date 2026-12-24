@@ -11,6 +11,7 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/mail"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/tournament"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
@@ -35,6 +36,9 @@ type config struct {
 	PasswordLogin bool
 	Passwords     account.PasswordConfig
 	Mail          mail.Config
+
+	// Tournament is the Sit & Go. It has no effect with accounts off.
+	Tournament tournament.Config
 }
 
 const minSecretLen = 32
@@ -56,7 +60,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 			ClientID: getenv("GOOGLE_CLIENT_ID"), ClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 			RedirectURL: getenv("GOOGLE_REDIRECT_URL"), Issuer: getenv("OIDC_ISSUER"),
 		},
-		Passwords: account.DefaultPasswordConfig(),
+		Tournament: tournament.DefaultConfig(),
+		Passwords:  account.DefaultPasswordConfig(),
 		Mail: mail.Config{
 			Addr: getenv("SMTP_ADDR"), User: getenv("SMTP_USER"), Password: getenv("SMTP_PASSWORD"), From: getenv("MAIL_FROM"),
 		},
@@ -96,6 +101,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"EMAIL_CODE_INTERVAL", &cfg.Passwords.CodeInterval},
 		{"SIGNUP_TTL", &cfg.Passwords.SignupTTL},
 		{"LOGIN_LOCK", &cfg.Passwords.LoginLock},
+		{"SIT_AND_GO_LEVEL_TIME", &cfg.Tournament.LevelTime},
+		{"SIT_AND_GO_START_DELAY", &cfg.Tournament.StartDelay},
+		{"SIT_AND_GO_RESUME_DELAY", &cfg.Tournament.ResumeDelay},
+		{"SIT_AND_GO_AWAY_TIME", &cfg.Tournament.AwayTime},
+		{"SIT_AND_GO_QUEUE_GRACE", &cfg.Tournament.QueueGrace},
 	}
 	for _, d := range durations {
 		if v := getenv(d.key); v != "" {
@@ -140,6 +150,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"WALLET_BUY_IN_MAX_BB", &r.WalletBuyInMaxBB},
 		{"WELCOME_CHIPS", &cfg.Wallet.Welcome},
 		{"REFILL_CHIPS", &cfg.Wallet.Refill},
+		{"SIT_AND_GO_STACK", &cfg.Tournament.StartingStack},
 	}
 	for _, i := range int64s {
 		if v := getenv(i.key); v != "" {
@@ -152,6 +163,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	for key, dst := range map[string]*bool{
 		"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts, "PASSWORD_LOGIN": &cfg.PasswordLogin,
+		"SIT_AND_GO": &cfg.Tournament.Enabled,
 	} {
 		switch v := getenv(key); v {
 		case "", "false":
@@ -168,11 +180,14 @@ func loadConfig(getenv func(string) string) (config, error) {
 		r.BlockedTerms = splitList(v)
 	}
 	if v := getenv("BLIND_OPTIONS"); v != "" {
-		blinds, err := parseBlinds(v)
+		blinds, err := parseBlinds("BLIND_OPTIONS", v)
 		if err != nil {
 			return config{}, err
 		}
 		r.BlindOptions = blinds
+	}
+	if err := loadTournament(getenv, &cfg.Tournament); err != nil {
+		return config{}, err
 	}
 	if err := r.Validate(); err != nil {
 		return config{}, fmt.Errorf("config: %w", err)
@@ -183,6 +198,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if err := cfg.Passwords.Validate(); err != nil {
 		return config{}, fmt.Errorf("config: %w", err)
 	}
+	if err := cfg.Tournament.Validate(); err != nil {
+		return config{}, fmt.Errorf("config: %w", err)
+	}
+	cfg.Tournament.Enabled = cfg.Tournament.Enabled && r.Accounts
 	cfg.PasswordLogin = cfg.PasswordLogin && r.Accounts
 	if cfg.PasswordLogin {
 		if _, err := mail.NewSMTP(cfg.Mail); err != nil {
@@ -223,6 +242,49 @@ func checkGoogle(g account.GoogleConfig) error {
 	return nil
 }
 
+// loadTournament reads the lists of the Sit & Go: the menu as "500x2,1000x4",
+// the blinds, and the prizes as "2:100,4:65/35".
+func loadTournament(getenv func(string) string, c *tournament.Config) error {
+	if v := getenv("SIT_AND_GO_MENU"); v != "" {
+		c.Menu = nil
+		for _, part := range splitList(v) {
+			buyIn, seats, ok := strings.Cut(part, "x")
+			b, err1 := strconv.ParseInt(buyIn, 10, 64)
+			s, err2 := strconv.Atoi(seats)
+			if !ok || err1 != nil || err2 != nil {
+				return fmt.Errorf("config: SIT_AND_GO_MENU=%q must look like 500x2,1000x4", v)
+			}
+			c.Menu = append(c.Menu, tournament.Offer{BuyIn: b, Seats: s})
+		}
+	}
+	if v := getenv("SIT_AND_GO_BLINDS"); v != "" {
+		blinds, err := parseBlinds("SIT_AND_GO_BLINDS", v)
+		if err != nil {
+			return err
+		}
+		c.Levels = nil
+		for _, b := range blinds {
+			c.Levels = append(c.Levels, tournament.BlindLevel(b))
+		}
+	}
+	if v := getenv("SIT_AND_GO_PRIZES"); v != "" {
+		c.Prizes = map[int][]int64{}
+		for _, part := range splitList(v) {
+			players, shares, ok := strings.Cut(part, ":")
+			n, err := strconv.Atoi(players)
+			for share := range strings.SplitSeq(shares, "/") {
+				p, err2 := strconv.ParseInt(share, 10, 64)
+				c.Prizes[n] = append(c.Prizes[n], p)
+				err = errors.Join(err, err2)
+			}
+			if !ok || err != nil {
+				return fmt.Errorf("config: SIT_AND_GO_PRIZES=%q must look like 2:100,4:65/35", v)
+			}
+		}
+	}
+	return nil
+}
+
 // splitList reads "a, b,c".
 func splitList(v string) []string {
 	var out []string
@@ -233,14 +295,14 @@ func splitList(v string) []string {
 }
 
 // parseBlinds reads "10/20,25/50".
-func parseBlinds(v string) ([]table.BlindLevel, error) {
+func parseBlinds(key, v string) ([]table.BlindLevel, error) {
 	var out []table.BlindLevel
 	for part := range strings.SplitSeq(v, ",") {
 		small, big, ok := strings.Cut(strings.TrimSpace(part), "/")
 		s, err1 := strconv.ParseInt(small, 10, 64)
 		b, err2 := strconv.ParseInt(big, 10, 64)
 		if !ok || err1 != nil || err2 != nil {
-			return nil, fmt.Errorf("config: BLIND_OPTIONS=%q must look like 10/20,25/50", v)
+			return nil, fmt.Errorf("config: %s=%q must look like 10/20,25/50", key, v)
 		}
 		out = append(out, table.BlindLevel{Small: s, Big: b})
 	}

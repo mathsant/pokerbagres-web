@@ -35,6 +35,14 @@ WHERE id = $1;
 -- name: AnonymizeAccountPlayers :exec
 UPDATE table_players SET nickname = '-', nickname_key = '-', anonymized = true WHERE account_id = $1;
 
+-- Tables of tournaments have no account_id, whose index allows one wallet
+-- table per account: the link is in tournament_players. The key keeps the
+-- index of nicknames unique, since the seats stay taken.
+-- name: AnonymizeTournamentPlayers :exec
+UPDATE table_players tp SET nickname = '-', nickname_key = '-' || tp.seat, anonymized = true
+FROM tournaments t JOIN tournament_players p ON p.tournament_id = t.id
+WHERE p.account_id = $1 AND tp.table_id = t.table_id AND tp.seat = p.seat;
+
 -- GetAccountSeat is the wallet table where the account sits, if any.
 -- name: GetAccountSeat :one
 SELECT t.code, t.name, p.stack

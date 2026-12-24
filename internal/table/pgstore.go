@@ -63,6 +63,11 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 				return err
 			}
 		}
+		if snap.Tournament != nil {
+			if err := saveTournament(ctx, q, *snap.Tournament); err != nil {
+				return err
+			}
+		}
 		if err := q.UpdateTable(ctx, db.UpdateTableParams{
 			ID: t.ID, DealerSeat: int16(t.DealerSeat), HandSeq: t.HandSeq,
 			Status: string(t.Status), ClosedAt: timestamptz(t.ClosedAt), HostGuestID: string(t.Host),
@@ -81,7 +86,7 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 				Seat: seat, Stack: p.Stack, Status: string(p.Status), TimeoutsInARow: int16(p.TimeoutsInARow),
 				BotLevel: pgtype.Text{String: string(p.BotLevel), Valid: p.BotLevel != ""},
 				SatSeq:   p.SatSeq, ExitAfterHand: p.ExitAfterHand, Played: p.Played,
-				AccountID: pgtype.Int8{Int64: int64(acct), Valid: isAccount},
+				AccountID: pgtype.Int8{Int64: int64(acct), Valid: isAccount && t.Wallet},
 				LeftAt:    pgtype.Timestamptz{Time: p.LeftAt, Valid: !p.LeftAt.IsZero()}, LeftStack: p.LeftStack,
 			}); err != nil {
 				return err
@@ -218,6 +223,11 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 			Seq: e.Seq, Guest: account.GuestID(e.GuestID), Kind: EntryKind(e.Kind),
 			Amount: e.Amount, CreatedAt: e.CreatedAt.Time.UTC(),
 		})
+	}
+	if r.ChipKind == chipKindTournament {
+		if snap.Tournament, err = s.loadTournament(ctx, r.ID); err != nil {
+			return Snapshot{}, err
+		}
 	}
 	return snap, nil
 }

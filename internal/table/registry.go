@@ -12,6 +12,8 @@ import (
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/bot"
+	"github.com/mathsant/pokerbagres-web/internal/tournament"
+	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
 // Errors of Registry.Create.
@@ -52,6 +54,7 @@ type Summary struct {
 	StartingStack int64
 	Public        bool
 	Wallet        bool
+	Tournament    bool        // no one sits here: people enter by the queue
 	BuyIn         BuyInLimits // of you, at a wallet table
 	HostNickname  *string     // nil when the host is not seated, and at public tables
 	CanSit        bool        // a seat is free, or a bot can give one up
@@ -88,6 +91,7 @@ type Registry struct {
 	log     *slog.Logger
 	newCode func() string
 	index   *publicIndex
+	onEnded func([]wallet.AccountID)
 
 	mu     sync.Mutex
 	tables map[string]*Table
@@ -118,6 +122,8 @@ func (r *Registry) Load(ctx context.Context) error {
 			why = "accounts are off"
 		case s.Table.Closing:
 			why = "closing was asked before the restart"
+		case s.Tournament != nil && s.Tournament.Status == tournament.Finished:
+			why = "the tournament ended before the restart"
 		}
 		if why != "" {
 			if err := r.closeStored(ctx, s, why); err != nil {
@@ -262,7 +268,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 func (r *Registry) run(s Snapshot) *Table {
 	t := newTable(s, r.rules, r.shuffle, r.store, r.log)
 	t.onClosed = r.forget
-	t.index = r.index
+	t.index, t.onEnded = r.index, r.onEnded
 	r.mu.Lock()
 	r.tables[t.code] = t
 	r.mu.Unlock()
@@ -341,7 +347,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 	s := Summary{
 		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(t.bigBlind),
-		Public: t.public, Wallet: t.wallet,
+		Public: t.public, Wallet: t.wallet, Tournament: t.tour != nil,
 		You: SummaryYou{IsHost: you == t.host},
 	}
 	for seat, p := range t.seats {
@@ -364,7 +370,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 	if t.wallet {
 		s.BuyIn = t.buyInLimits(t.player(you))
 	}
-	s.CanSit = t.canSit() && !t.closing
+	s.CanSit = t.canSit() && !t.closing && t.tour == nil
 	s.ReplacesBot = s.CanSit && s.Occupied == t.seatCount
 	if t.status == TableClosed {
 		s.Closed = true

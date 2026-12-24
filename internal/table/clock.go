@@ -76,6 +76,10 @@ func (t *Table) startTurn(newCards bool) {
 	}
 	c.graceEndsAt = time.Now().Add(grace)
 	c.turnEndsAt = c.graceEndsAt.Add(t.rules.TurnTime)
+	if t.tour != nil && t.seats[l.Seat].Status == StatusSittingOut {
+		t.startAwayTurn(c, grace)
+		return
+	}
 	if p := t.seats[l.Seat]; p != nil && p.leaveAfterHand {
 		seq := c.turnSeq
 		t.post(func() { // after this change is published
@@ -112,12 +116,17 @@ func (t *Table) onReserveTimer(c *ActionClock, seq int64) {
 	if p := t.seats[c.seat]; p != nil {
 		t.handStats.timedOut[p.Guest] = true
 	}
-	a := poker.Action{Type: poker.Fold}
-	if l, ok := t.hand.Legal(); ok && slices.Contains(l.Types, poker.Check) {
-		a.Type = poker.Check
-	}
+	a := t.checkOrFold()
 	t.log.Info("time ran out", "hand_seq", t.handSeq, "seat", c.seat, "action_type", string(a.Type))
 	t.autoAct(a)
+}
+
+// checkOrFold is what the table does for someone who does not act.
+func (t *Table) checkOrFold() poker.Action {
+	if l, ok := t.hand.Legal(); ok && slices.Contains(l.Types, poker.Check) {
+		return poker.Action{Type: poker.Check}
+	}
+	return poker.Action{Type: poker.Fold}
 }
 
 // autoAct applies an action for the player to act, chosen by the table.

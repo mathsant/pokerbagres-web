@@ -27,6 +27,37 @@ type TableStateMessage struct {
 	Scoreboard []ScoreRow `json:"scoreboard"`
 	// WaitingCount is how many people wait for a bot's seat.
 	WaitingCount int `json:"waitingCount"`
+	// Tournament is null except at the table of a Sit & Go.
+	Tournament *Tournament `json:"tournament" tstype:"Tournament | null"`
+}
+
+// Tournament is what the table shows of its Sit & Go.
+type Tournament struct {
+	// Level is the one of the running hand, from 1.
+	Level          int   `json:"level"`
+	NextSmallBlind int64 `json:"nextSmallBlind"`
+	NextBigBlind   int64 `json:"nextBigBlind"`
+	// NextLevelInMs is 0 when the next hand already has the next blinds.
+	NextLevelInMs int64 `json:"nextLevelInMs"`
+	ClockRunning  bool  `json:"clockRunning"`
+	// StartsInMs above zero: the next hand waits for it.
+	StartsInMs int64 `json:"startsInMs"`
+	// Paused: everyone left is away.
+	Paused    bool       `json:"paused"`
+	Prizes    []int64    `json:"prizes"`
+	Standings []Standing `json:"standings"`
+}
+
+// Standing is one player. Position is 0 while they play.
+type Standing struct {
+	Nickname string `json:"nickname"`
+	// IsDeleted: the account was deleted, and nickname is empty.
+	IsDeleted bool  `json:"isDeleted"`
+	Stack     int64 `json:"stack"`
+	Away      bool  `json:"away"`
+	Position  int   `json:"position"`
+	Prize     int64 `json:"prize"`
+	IsYou     bool  `json:"isYou"`
 }
 
 type TableInfo struct {
@@ -290,6 +321,7 @@ type ConfigResponse struct {
 	Accounts           bool  `json:"accounts"`
 	// PasswordLogin: people can also sign in with email and password.
 	PasswordLogin bool `json:"passwordLogin"`
+	SitAndGo      bool `json:"sitAndGo"`
 }
 
 type CreateTableRequest struct {
@@ -339,6 +371,71 @@ type Me struct {
 	Balance int64       `json:"balance"`
 	Refill  RefillInfo  `json:"refill"`
 	InPlay  *InPlay     `json:"inPlay" tstype:"InPlay | null"`
+	// SitAndGo is the one they wait for or play.
+	SitAndGo *MySitAndGo `json:"sitAndGo" tstype:"MySitAndGo | null"`
+}
+
+// MySitAndGo is the tournament of the reader. Code is of the table, and empty
+// while waiting in the queue.
+type MySitAndGo struct {
+	ID       int64  `json:"id"`
+	BuyIn    int64  `json:"buyIn"`
+	Seats    int    `json:"seats"`
+	Occupied int    `json:"occupied"`
+	Code     string `json:"code"`
+}
+
+// MySitAndGoMessage is the only message of /ws/me: sent on connecting and at
+// every change.
+type MySitAndGoMessage struct {
+	Type     string      `json:"type" tstype:"\"my_sit_and_go\""`
+	SitAndGo *MySitAndGo `json:"sitAndGo" tstype:"MySitAndGo | null"`
+}
+
+// SitAndGoList is the answer of GET /api/sit-and-go.
+type SitAndGoList struct {
+	Tournaments   []OpenTournament `json:"tournaments"`
+	StartingStack int64            `json:"startingStack"`
+	Levels        []BlindOption    `json:"levels"`
+	LevelTimeMs   int64            `json:"levelTimeMs"`
+}
+
+// OpenTournament has free seats.
+type OpenTournament struct {
+	ID         int64 `json:"id"`
+	BuyIn      int64 `json:"buyIn"`
+	Seats      int   `json:"seats"`
+	Occupied   int   `json:"occupied"`
+	FirstPrize int64 `json:"firstPrize"`
+}
+
+// SitAndGoResult is the answer of GET /api/sit-and-go/results/{code}, only for
+// who played.
+type SitAndGoResult struct {
+	Code        string         `json:"code"`
+	BuyIn       int64          `json:"buyIn"`
+	Seats       int            `json:"seats"`
+	Status      string         `json:"status" tstype:"\"playing\" | \"finished\" | \"cancelled\""`
+	Prizes      []int64        `json:"prizes"`
+	WinningHand *WinningHand   `json:"winningHand" tstype:"WinningHand | null"`
+	Players     []ResultPlayer `json:"players"`
+}
+
+// WinningHand comes only when the last hand was shown.
+type WinningHand struct {
+	Category string   `json:"category"`
+	Ranks    []string `json:"ranks"`
+}
+
+// ResultPlayer has position 0 while playing, or when it was cancelled; refund
+// is the share of a cancelled one.
+type ResultPlayer struct {
+	Nickname  string `json:"nickname"`
+	IsDeleted bool   `json:"isDeleted"`
+	Position  int    `json:"position"`
+	Prize     int64  `json:"prize"`
+	Refund    int64  `json:"refund"`
+	IsYou     bool   `json:"isYou"`
 }
 
 // Guest is the answer of GET /api/me for who is not signed in.
@@ -421,12 +518,14 @@ type WalletEntriesResponse struct {
 }
 
 type WalletEntry struct {
-	Seq          int64     `json:"seq"`
-	Kind         string    `json:"kind" tstype:"WalletEntryKind"`
-	Amount       int64     `json:"amount"`
-	BalanceAfter int64     `json:"balanceAfter"`
-	TableName    string    `json:"tableName,omitempty"`
-	CreatedAt    time.Time `json:"createdAt"`
+	Seq          int64  `json:"seq"`
+	Kind         string `json:"kind" tstype:"WalletEntryKind"`
+	Amount       int64  `json:"amount"`
+	BalanceAfter int64  `json:"balanceAfter"`
+	TableName    string `json:"tableName,omitempty"`
+	// ResultCode opens the result of a Sit & Go they played.
+	ResultCode string    `json:"resultCode,omitempty"`
+	CreatedAt  time.Time `json:"createdAt"`
 }
 
 // TableRef points to a table.
@@ -439,8 +538,9 @@ const (
 	visibilityPrivate = "private"
 	visibilityPublic  = "public"
 
-	chipsTable  = "table"
-	chipsWallet = "wallet"
+	chipsTable      = "table"
+	chipsWallet     = "wallet"
+	chipsTournament = "tournament"
 )
 
 func visibility(public bool) string {
@@ -450,9 +550,12 @@ func visibility(public bool) string {
 	return visibilityPrivate
 }
 
-func chipKind(wallet bool) string {
-	if wallet {
+func chipKind(wallet, tournament bool) string {
+	switch {
+	case wallet:
 		return chipsWallet
+	case tournament:
+		return chipsTournament
 	}
 	return chipsTable
 }
@@ -467,7 +570,7 @@ func toTableState(v table.TableView) TableStateMessage {
 			Code: v.Table.Code, Name: v.Table.Name, SmallBlind: v.Table.SmallBlind, BigBlind: v.Table.BigBlind,
 			SeatCount: v.Table.SeatCount, Phase: string(v.Table.Phase), HandSeq: v.Table.HandSeq,
 			DealerSeat: v.Table.DealerSeat, Visibility: visibility(v.Table.Public),
-			ChipKind: chipKind(v.Table.Wallet), Closing: v.Table.Closing, Saving: v.Table.Saving,
+			ChipKind: chipKind(v.Table.Wallet, v.Tournament != nil), Closing: v.Table.Closing, Saving: v.Table.Saving,
 		},
 		You: You{
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
@@ -513,6 +616,18 @@ func toTableState(v table.TableView) TableStateMessage {
 		m.Clock = &Clock{
 			Seat: c.Seat, GraceRemainingMs: ms(c.GraceRemaining), TurnRemainingMs: ms(c.TurnRemaining),
 			ReserveRemainingMs: ms(c.ReserveRemaining), UsingReserve: c.UsingReserve,
+		}
+	}
+	if u := v.Tournament; u != nil {
+		m.Tournament = &Tournament{
+			Level: u.Level + 1, NextSmallBlind: u.Next.Small, NextBigBlind: u.Next.Big, NextLevelInMs: msCeil(u.NextIn),
+			ClockRunning: u.ClockRunning, StartsInMs: msCeil(u.StartsIn), Paused: u.Paused, Prizes: u.Prizes, Standings: []Standing{},
+		}
+		for _, s := range u.Standings {
+			m.Tournament.Standings = append(m.Tournament.Standings, Standing{
+				Nickname: s.Nickname, IsDeleted: s.Deleted, Stack: s.Stack, Away: s.Away,
+				Position: s.Position, Prize: s.Prize, IsYou: s.You,
+			})
 		}
 	}
 	return m

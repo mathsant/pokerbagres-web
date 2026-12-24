@@ -18,10 +18,10 @@ interface Options {
 }
 
 /**
- * The connection of one table. It reconnects with a growing wait (0.5 s up
+ * A connection to the server. It reconnects with a growing wait (0.5 s up
  * to 5 s) unless the server closed for good (removed, not found, closed).
  */
-export class TableSocket {
+export class ServerSocket {
   private ws: WebSocket | null = null
   private attempt = 0
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -29,9 +29,9 @@ export class TableSocket {
   private readonly url: string
   private readonly opts: Options
 
-  constructor(code: string, opts: Options) {
+  constructor(path: string, opts: Options) {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    this.url = `${proto}//${window.location.host}/ws/tables/${encodeURIComponent(code)}`
+    this.url = `${proto}//${window.location.host}${path}`
     this.opts = opts
   }
 
@@ -83,5 +83,12 @@ export class TableSocket {
         this.open()
       }, delay)
     }
+  }
+}
+
+/** The connection of one table. */
+export class TableSocket extends ServerSocket {
+  constructor(code: string, opts: Options) {
+    super(`/ws/tables/${encodeURIComponent(code)}`, opts)
   }
 }

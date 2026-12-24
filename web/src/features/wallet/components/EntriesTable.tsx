@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { WalletEntry } from '../../../generated/messages'
 import { useWalletEntries } from '../../../shared/api/queries'
 import { Button } from '../../../shared/components/Button'
@@ -17,6 +18,12 @@ function describeEntry(e: WalletEntry): string {
       return `Saída da ${e.tableName ?? 'mesa'}`
     case 'account_closed':
       return 'Conta apagada'
+    case 'tournament_buy_in':
+      return 'Entrada no Sit & Go'
+    case 'tournament_refund':
+      return 'Devolução do Sit & Go'
+    case 'tournament_prize':
+      return 'Prêmio do Sit & Go'
   }
 }
 
@@ -43,7 +50,11 @@ export function EntriesTable() {
             { label: 'Saldo', align: 'right' },
           ]}
           rows={entries.map((e) => [
-            describeEntry(e),
+            e.resultCode ? (
+              <Link to={`/sit-and-go/${e.resultCode}`}>{describeEntry(e)}</Link>
+            ) : (
+              describeEntry(e)
+            ),
             formatDay(e.createdAt),
             formatNet(e.amount),
             formatChips(e.balanceAfter),

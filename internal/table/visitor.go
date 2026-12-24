@@ -36,10 +36,10 @@ type Visitor struct {
 }
 
 // WhoIs returns the id by which this table knows v: the account at wallet
-// tables, "" without one, and the browser at the others. It only reads what
+// tables and tournaments, "" without one, and the browser at the others. It only reads what
 // never changes, so any goroutine may call it.
 func (t *Table) WhoIs(v Visitor) account.GuestID {
-	if !t.wallet {
+	if !t.forAccounts() {
 		return v.Guest
 	}
 	if v.Account == 0 {
@@ -50,6 +50,12 @@ func (t *Table) WhoIs(v Visitor) account.GuestID {
 
 // Wallet reports whether the table is played with wallet chips.
 func (t *Table) Wallet() bool { return t.wallet }
+
+// ForAccounts reports whether people sit with their accounts, not with their
+// browsers: at wallet tables and tournaments.
+func (t *Table) ForAccounts() bool { return t.forAccounts() }
+
+func (t *Table) forAccounts() bool { return t.wallet || t.tour != nil }
 
 // CheckOtherSeat returns SeatedElsewhereError when v is at another public
 // table under their other identity: browser and account are one person
@@ -74,7 +80,7 @@ func (r *Registry) ForgetAccount(ctx context.Context, id wallet.AccountID) {
 	r.mu.Lock()
 	var tables []*Table
 	for _, t := range r.tables {
-		if t.wallet {
+		if t.forAccounts() {
 			tables = append(tables, t)
 		}
 	}

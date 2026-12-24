@@ -23,8 +23,8 @@ func (q *Queries) HasWalletEntry(ctx context.Context, idempotencyKey string) (bo
 }
 
 const insertWalletEntry = `-- name: InsertWalletEntry :exec
-INSERT INTO wallet_entries (account_id, seq, kind, amount, balance_after, table_id, idempotency_key, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO wallet_entries (account_id, seq, kind, amount, balance_after, table_id, tournament_id, idempotency_key, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type InsertWalletEntryParams struct {
@@ -34,6 +34,7 @@ type InsertWalletEntryParams struct {
 	Amount         int64
 	BalanceAfter   int64
 	TableID        pgtype.Int8
+	TournamentID   pgtype.Int8
 	IdempotencyKey string
 	CreatedAt      pgtype.Timestamptz
 }
@@ -46,6 +47,7 @@ func (q *Queries) InsertWalletEntry(ctx context.Context, arg InsertWalletEntryPa
 		arg.Amount,
 		arg.BalanceAfter,
 		arg.TableID,
+		arg.TournamentID,
 		arg.IdempotencyKey,
 		arg.CreatedAt,
 	)
@@ -53,7 +55,7 @@ func (q *Queries) InsertWalletEntry(ctx context.Context, arg InsertWalletEntryPa
 }
 
 const lastGrant = `-- name: LastGrant :one
-SELECT account_id, seq, kind, amount, balance_after, table_id, idempotency_key, created_at FROM wallet_entries
+SELECT account_id, seq, kind, amount, balance_after, table_id, idempotency_key, created_at, tournament_id FROM wallet_entries
 WHERE account_id = $1 AND kind IN ('welcome', 'refill')
 ORDER BY seq DESC LIMIT 1
 `
@@ -71,12 +73,13 @@ func (q *Queries) LastGrant(ctx context.Context, accountID int64) (WalletEntry, 
 		&i.TableID,
 		&i.IdempotencyKey,
 		&i.CreatedAt,
+		&i.TournamentID,
 	)
 	return i, err
 }
 
 const lastWalletEntry = `-- name: LastWalletEntry :one
-SELECT account_id, seq, kind, amount, balance_after, table_id, idempotency_key, created_at FROM wallet_entries WHERE account_id = $1 ORDER BY seq DESC LIMIT 1
+SELECT account_id, seq, kind, amount, balance_after, table_id, idempotency_key, created_at, tournament_id FROM wallet_entries WHERE account_id = $1 ORDER BY seq DESC LIMIT 1
 `
 
 func (q *Queries) LastWalletEntry(ctx context.Context, accountID int64) (WalletEntry, error) {
@@ -91,13 +94,18 @@ func (q *Queries) LastWalletEntry(ctx context.Context, accountID int64) (WalletE
 		&i.TableID,
 		&i.IdempotencyKey,
 		&i.CreatedAt,
+		&i.TournamentID,
 	)
 	return i, err
 }
 
 const listWalletEntries = `-- name: ListWalletEntries :many
-SELECT e.seq, e.kind, e.amount, e.balance_after, e.created_at, t.name AS table_name
-FROM wallet_entries e LEFT JOIN tables t ON t.id = e.table_id
+SELECT e.seq, e.kind, e.amount, e.balance_after, e.created_at, t.name AS table_name, r.code AS result_code
+FROM wallet_entries e
+LEFT JOIN tables t ON t.id = e.table_id
+LEFT JOIN tournament_players p ON p.tournament_id = e.tournament_id AND p.account_id = e.account_id
+LEFT JOIN tournaments g ON g.id = p.tournament_id
+LEFT JOIN tables r ON r.id = g.table_id
 WHERE e.account_id = $1 AND e.seq < $2
 ORDER BY e.seq DESC
 LIMIT $3
@@ -116,8 +124,11 @@ type ListWalletEntriesRow struct {
 	BalanceAfter int64
 	CreatedAt    pgtype.Timestamptz
 	TableName    pgtype.Text
+	ResultCode   pgtype.Text
 }
 
+// ListWalletEntries has the code of the result of a tournament when the
+// account played it: someone may leave a queue that others fill.
 func (q *Queries) ListWalletEntries(ctx context.Context, arg ListWalletEntriesParams) ([]ListWalletEntriesRow, error) {
 	rows, err := q.db.Query(ctx, listWalletEntries, arg.AccountID, arg.Before, arg.PageSize)
 	if err != nil {
@@ -134,6 +145,7 @@ func (q *Queries) ListWalletEntries(ctx context.Context, arg ListWalletEntriesPa
 			&i.BalanceAfter,
 			&i.CreatedAt,
 			&i.TableName,
+			&i.ResultCode,
 		); err != nil {
 			return nil, err
 		}

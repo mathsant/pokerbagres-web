@@ -13,6 +13,9 @@
 # PASSWORD_LOGIN is left out as well: it needs SMTP_ADDR, SMTP_USER,
 # SMTP_PASSWORD (only in the dashboard) and MAIL_FROM, a paid plan (the free one
 # blocks SMTP), and the same list in specs/007-email-password-login/quickstart.md.
+# SIT_AND_GO is left out too: it needs ACCOUNTS and the list in
+# specs/008-sit-and-go/quickstart.md. Starting without it gives back the buy-ins
+# of every queue and match still open.
 services:
   - type: web
     name: pokerbagres-staging

@@ -8,6 +8,7 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
@@ -61,6 +62,12 @@ var httpErrors = []struct {
 	{account.ErrMailDown, http.StatusServiceUnavailable, "email_unavailable"},
 	{account.ErrPasswordExists, http.StatusConflict, "password_exists"},
 	{account.ErrNoPassword, http.StatusConflict, "no_password"},
+	{account.ErrInTournament, http.StatusConflict, "in_tournament"},
+	{table.ErrTournamentTable, http.StatusConflict, "tournament_table"},
+	{errSitAndGoDisabled, http.StatusForbidden, "sit_and_go_disabled"},
+	{lobby.ErrFull, http.StatusConflict, "tournament_full"},
+	{lobby.ErrStarted, http.StatusConflict, "tournament_started"},
+	{lobby.ErrNotFound, http.StatusNotFound, "result_not_found"},
 	{table.ErrAddressTableLimit, http.StatusTooManyRequests, "address_table_limit"},
 }
 

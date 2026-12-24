@@ -95,6 +95,22 @@ function Wallet({ me, receivedAt }: { me: Me; receivedAt: number }) {
             </Button>
           </Panel>
         )}
+        {me.sitAndGo && (
+          <Panel title={me.sitAndGo.code ? 'Sit & Go em andamento' : 'Na fila do Sit & Go'}>
+            <p>
+              {me.sitAndGo.code
+                ? `Sua entrada de ${formatChips(me.sitAndGo.buyIn)} fichas está em jogo.`
+                : `Sua entrada de ${formatChips(me.sitAndGo.buyIn)} fichas volta inteira se você sair antes de encher.`}
+            </p>
+            <Button
+              to={me.sitAndGo.code ? `/m/${me.sitAndGo.code}` : '/sit-and-go'}
+              variant="light"
+              size="md"
+            >
+              {me.sitAndGo.code ? 'Ir para o Sit & Go' : 'Ver a fila'}
+            </Button>
+          </Panel>
+        )}
         <RefillPanel key={receivedAt} refill={me.refill} receivedAt={receivedAt} />
         <p className={layout.note}>
           Fichas são fictícias. Não podem ser compradas, vendidas, transferidas nem trocadas por

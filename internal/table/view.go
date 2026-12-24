@@ -25,6 +25,7 @@ type TableView struct {
 	Scoreboard []ScoreRow
 	// WaitingCount is how many people wait for a bot's seat (research B8).
 	WaitingCount int
+	Tournament   *TournamentView // nil except at a tournament
 }
 
 // TableInfo is the public description of the table.
@@ -116,6 +117,9 @@ func (t *Table) buildView(g account.GuestID) TableView {
 		You:        YouView{Seat: -1, IsHost: g == t.host},
 		Seats:      make([]*SeatView, t.seatCount),
 		Scoreboard: t.scoreboard(),
+	}
+	if t.tour != nil {
+		v.Tournament = t.tournamentView(g)
 	}
 	me := t.player(g)
 	if me != nil {
