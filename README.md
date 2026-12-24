@@ -89,6 +89,9 @@ Go no servidor, React com TypeScript no front, WebSocket entre os dois e Postgre
 
 ## Documentação
 
+- [Back-end](docs/backend/README.md): arquitetura, API, WebSocket, banco, configuração e regras. [Changelog](docs/backend/CHANGELOG.md).
+- [Front-end](docs/frontend/README.md): rotas, estado, mesa e componentes. [Changelog](docs/frontend/CHANGELOG.md).
+- [Versões e documentação](docs/versioning.md): como subir a versão de cada lado e o que atualizar em cada mudança.
 - [Roadmap](docs/roadmap.md): entregas, ordem e situação.
 - [Deploy](docs/deploy.md): como publicar no Render com o banco no Neon, e os limites do plano gratuito.
 

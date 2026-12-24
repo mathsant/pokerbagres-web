@@ -115,7 +115,7 @@ func run(log *slog.Logger) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", cfg.Addr)
+		log.Info("listening", "addr", cfg.Addr, "version", version)
 		errc <- srv.ListenAndServe()
 	}()
 	select {

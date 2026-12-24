@@ -1,0 +1,22 @@
+# Changelog do front-end
+
+O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
+
+## [1.0.0] - 2026-12-24
+
+Primeira versão numerada: o que já estava na `main`.
+
+### Adicionado
+
+- Página inicial, com apresentação do jogo e as mesas abertas.
+- Criar mesa, entrar por convite e jogar, no celular e no computador.
+- Mesa animada, com sons, reações, placar e últimas mãos.
+- Controles da vez, com valor arrastado ou digitado.
+- Bots, com nível e troca pela própria mesa.
+- Cartas de todos no fim da mão, nas mesas que revelam.
+- Temas da mesa: cenário, mesa e verso das cartas.
+- Contas com Google ou com e-mail e senha.
+- Carteira, com recarga e extrato.
+- Sit & Go, com filas, classificação e resultado.
+- Ligas, com convite, partidas, classificação e temporadas.
+- Ícones, manifesto e prévia de link.
