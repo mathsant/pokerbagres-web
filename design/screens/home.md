@@ -77,6 +77,8 @@ specs/006-accounts-wallet: saldo na TopBar e entrada com Google. Em "Mesas abert
 
 specs/007-email-password-login: a entrada na TopBar oferece também e-mail e senha.
 
+specs/010-landing-page: a [Landing](landing.md) substitui a abertura desta tela em "/". Daqui continua valendo "Mesas abertas".
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

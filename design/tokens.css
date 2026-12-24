@@ -1,7 +1,8 @@
 /*
  * PokerBagres: design tokens
  *
- * Source: Claude Design export (.dc.html files) in design/assets/, imported 2026-12-22.
+ * Source: Claude Design export (.dc.html files) in design/assets/, imported 2026-12-22,
+ * reimported 2026-12-24 (landing page and icons; no existing value changed).
  * Values copied from the inline CSS of the artboards, not inferred from images.
  *
  * Reference file only. The app consumes a copy at web/src/shared/styles/tokens.css
@@ -33,6 +34,9 @@
   --display-xl: 44px;  /* pot total (desktop) */
   --display-h1: clamp(40px, 5.4cqw, 68px);  /* page title */
   --display-hero: clamp(60px, 7cqw, 92px);  /* wallet balance */
+  --display-landing-h1: clamp(46px, 7cqw, 88px);   /* landing page only */
+  --display-landing-h2: clamp(42px, 5.6cqw, 72px);
+  --display-landing-h3: clamp(30px, 3cqw, 38px);
 
   --leading-body: 1.45;
   --leading-tight: 1.05;
@@ -106,6 +110,7 @@
   --card-back-line: #F3D9C9;
   --card-back-center: #5C0F1E;
   --card-back-border: #F4F4F2;
+  --color-icon-wave: #8D2637;   /* waves of the app icon, over --card-back */
   --card-ratio: 1.4;              /* height = width * 1.4 */
 
   /* ---------- Colors: chips (base / spot / ink) ---------- */
@@ -130,6 +135,8 @@
   --bg-felt: radial-gradient(ellipse at 50% 44%, #23898C 0%, #146269 45%, #0A3B41 100%);
   --bg-rail: linear-gradient(180deg, #6A373B 0%, #4A2529 30%, #371A1E 70%, #5A2E32 100%);
   --bg-chair: linear-gradient(180deg, #4B5263 0%, #20242F 70%);
+  --bg-landing: radial-gradient(ellipse 70% 620px at 62% 0, #323A4A 0%, #1B202B 56%, #0E1118 100%);
+  --bg-felt-band: radial-gradient(ellipse 80% 130% at 50% 30%, #19717A 0%, #146269 48%, #0A3B41 100%);
 
   /* ---------- Spacing (px values used in the design) ---------- */
   --space-1: 4px;

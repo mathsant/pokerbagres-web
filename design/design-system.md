@@ -2,7 +2,7 @@
 
 **Origem**: importado do Claude Design, canvas "PokerBagres: mesa e fichas" (`docs/brief/design/`, copiado para `design/assets/`)
 **Tipo de export**: arquivos .dc.html
-**Última atualização**: 2026-12-22
+**Última atualização**: 2026-12-24
 
 <!--
 Este arquivo é a fonte da verdade sobre a LINGUAGEM VISUAL do projeto: cores,
@@ -82,6 +82,7 @@ Cor de fundo do círculo com a inicial, na ordem dos lugares: `#7FC8F8`, `#F2A3C
 | `--card-red` | `#C4202F` | copas e ouros |
 | `--card-black` | `#1A1D24` | espadas e paus |
 | `--card-back` / `-pattern` / `-line` / `-center` | `#7E1A2B` / `#E98C7B` / `#F3D9C9` / `#5C0F1E` | verso: vinho com ondas, moldura e um bagre no centro |
+| `--color-icon-wave` | `#8D2637` | ondas do ícone do app, sobre `--card-back` |
 
 ### Fichas
 
@@ -103,7 +104,7 @@ A ficha de 100 tem base diferente em `Chip` e `ChipStack` no export. Parece ajus
 
 - **Famílias**: `Sofia Sans` (corpo, botões, rótulos), pesos 400, 600 e 700. `Sofia Sans Extra Condensed` (marca, títulos, todos os números de fichas e o valor da carta), pesos 600 e 800. Carregadas do Google Fonts; fallback `sans-serif`.
 - **Escala do corpo**: 13 (selo bot) / 14 / 15 / 16 (mesa) / 17 (páginas) / 18 / 19 (parágrafo de abertura, botões grandes) / 20 / 21 (aviso da mesa) px.
-- **Escala de display** (Extra Condensed 800): 21–26 (pilha na mesa, apostas), 30 (sua pilha, contadores), 32 (h2 e marca), 34 (pote no celular), 44 (pote no computador), 46 (posição no pódio), `clamp(40px, 5.4cqw, 68px)` (h1), `clamp(60px, 7cqw, 92px)` (saldo da carteira).
+- **Escala de display** (Extra Condensed 800): 21–26 (pilha na mesa, apostas), 30 (sua pilha, contadores), 32 (h2 e marca), 34 (pote no celular), 44 (pote no computador), 46 (posição no pódio), `clamp(40px, 5.4cqw, 68px)` (h1), `clamp(60px, 7cqw, 92px)` (saldo da carteira). Só na [Landing](screens/landing.md): h1 `clamp(46px, 7cqw, 88px)`, h2 `clamp(42px, 5.6cqw, 72px)`, h3 `clamp(30px, 3cqw, 38px)`.
 - **Pesos**: 400 texto, 600 rótulos e links, 700 botões e destaques, 800 só na fonte de display.
 - **Line-height**: 1.45 no corpo das páginas, 1.05 no h2, .98 no h1, .95–1 nos números grandes.
 - **Letter-spacing**: `-.015em` no h1, `-.01em` na marca.
@@ -153,7 +154,7 @@ A mesa é a exceção: tem dois layouts fixos e distintos (1440×900 deitada, 39
 
 ## Iconografia
 
-Quase não há ícones: a interface é de texto. Os únicos desenhos são SVGs próprios: os quatro naipes (grade 24×24, preenchidos), o bagre na ficha e no verso da carta, a ficha e a pilha de fichas. Não vêm de biblioteca de ícones.
+Quase não há ícones: a interface é de texto. Os únicos desenhos são SVGs próprios: os quatro naipes (grade 24×24, preenchidos), o bagre na ficha e no verso da carta, o bagre de espadas da [marca](components.md#brand) e dos ícones do app, a ficha e a pilha de fichas. Não vêm de biblioteca de ícones.
 
 ## Estados
 

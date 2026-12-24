@@ -1,6 +1,6 @@
 # Componentes Reutilizáveis
 
-**Última atualização**: 2026-12-22
+**Última atualização**: 2026-12-24
 
 <!--
 Inventário dos componentes que aparecem repetidos no design (em 2+ telas) ou que o
@@ -10,9 +10,9 @@ O conteúdo gerado é sobrescrito no re-run; o bloco SDD:MANUAL é preservado.
 Um bloco `## [Nome]` por componente, seguindo o modelo abaixo.
 -->
 
-Os cinco primeiros (`TopBar`, `MiniTable`, `ChipStack`, `Chip`, `PlayingCard`) são marcados como peças reutilizáveis no próprio design: ficam na página "Peças" do canvas, como artboards próprios, e as telas os importam com `dc-import`. Os demais aparecem repetidos em 2 ou mais artboards.
+`TopBar`, `MiniTable`, `ChipStack`, `Chip`, `PlayingCard`, `Brand` e `HeroTable` são marcados como peças reutilizáveis no próprio design: ficam na página "Peças" do canvas, como artboards próprios, e as telas os importam com `dc-import`. Os demais aparecem repetidos em 2 ou mais artboards.
 
-Cada tela tem dois artboards, um de computador e um de celular (`X` e `XMobile`; na mesa, `Main` e `TableMobile`), mas um só arquivo em `screens/`, com as seções "Computador" e "Celular". `Chip`, `ChipStack`, `PlayingCard`, `TopBar` e `MiniTable` são componentes, não telas.
+Cada tela tem dois artboards, um de computador e um de celular (`X` e `XMobile`; na mesa, `Main` e `TableMobile`), mas um só arquivo em `screens/`, com as seções "Computador" e "Celular". `Chip`, `ChipStack`, `PlayingCard`, `TopBar`, `MiniTable`, `Brand` e `HeroTable` são componentes, não telas.
 
 ## Folha de referência: ChipSet
 
@@ -26,11 +26,67 @@ Sobre o feltro (`radial-gradient` de `#1C7C80` a `#0A3B41`, padding 56×72px), t
 
 Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomposição e as cores, não requisitos. Se o `/plan` achar útil, a folha pode virar uma página de desenvolvimento (catálogo de componentes).
 
+## Folhas de referência: ícones e imagem de compartilhamento
+
+Páginas "Ícone" e "Landing page" do canvas. Não são telas nem componentes: são a origem dos arquivos de ícone e da prévia do link.
+
+- `assets/IconDirections.dc.html`: as três direções. A escolhida é a **C, "Bagre de espadas"**: o naipe é a cabeça e a haste são os bigodes do queixo. A e B ficam só como registro.
+- `assets/AppIcon.dc.html` (1024×1024): ícone do app, com fundo `#7E1A2B` até a borda, ondas `#8D2637`, bagre `#F3D9C9` a 80% e olhos e boca `#5C0F1E`. Sem cantos arredondados: o sistema aplica a máscara.
+- `assets/AppIconMaskable.dc.html` (1024×1024): o mesmo, com o bagre a 72%, dentro do círculo central de 80%.
+- `assets/IconKit.dc.html`: prévias com as máscaras do iOS e do Android; o **favicon**, que é outro desenho (grade 32×32, canto de raio 7, sem ondas e sem boca, bigodes em traço de 1.9); a versão de uma cor; e a marca sobre claro (bagre `#7E1A2B`, letras `#0E1118`).
+- `assets/ShareImage.dc.html` (1200×630): marca de 84px, "Poker com os amigos, sem valer dinheiro" em display 98px e a [HeroTable](#herotable) sem jogadores, cortada embaixo.
+
+---
+
+## Brand
+
+**Descrição**: marca horizontal: o bagre de espadas e o nome "PokerBagres".
+
+**Onde aparece**: [Landing](screens/landing.md) (topo e rodapé), [TopBar](#topbar), [Mesa](screens/table.md) (computador)
+
+**Variantes**: bagre `#F3D9C9` e letras `#EEF1F4` sobre fundo escuro (a usada nas telas); bagre `#7E1A2B` e letras `#0E1118` sobre claro (só na folha IconKit)
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `height` | number | 24..160 | 44 | altura em px; a largura é altura × 505 / 110 |
+
+Alturas usadas: 48 e 38 (topo da landing no computador e no celular), 44 (TopBar), 40 (Mesa), 34 (rodapé).
+
+**Estados**: —
+
+**Tokens usados**: `--card-back-line`, `--color-text`
+
+**Observações de implementação**: SVG `viewBox 0 0 505 110`, `role="img"` com `aria-label="PokerBagres"`. As letras já são curvas, então não dependem da fonte. O bagre da ficha e do verso da carta é outro desenho e não muda.
+
+---
+
+## HeroTable
+
+**Descrição**: ilustração parada da mesa do jogo em perspectiva, com cadeiras, feltro, cartas, pilhas, pote e, opcionalmente, cinco jogadores.
+
+**Onde aparece**: [Landing](screens/landing.md) (abertura e moldura de tela); folha ShareImage
+
+**Variantes**: com jogadores (computador), sem jogadores (celular e ShareImage)
+
+**Props / parâmetros**:
+
+| Prop | Tipo | Valores | Padrão | Descrição |
+|---|---|---|---|---|
+| `people` | boolean | — | `true` | mostra as placas dos jogadores |
+
+**Estados**: —
+
+**Tokens usados**: `--bg-rail`, `--bg-felt`, `--bg-chair`, `--color-felt-*`, `--color-avatar-*`, `--shadow-seat`, `--ease-out-snap`
+
+**Observações de implementação**: desenhada em 1440×900 e reduzida pela largura disponível (altura = 692/1440 da largura; no design, com `ResizeObserver`). Mesma geometria da [Mesa](screens/table.md): `perspective: 1100px`, `rotateX(50deg)`. Usa [PlayingCard](#playingcard) e [ChipStack](#chipstack). É decorativa (`aria-hidden`) e não representa uma mesa real: não recebe estado do servidor. As cartas entram com `pbDeal` (.5s, começando entre 0 e .73s), sem animação com movimento reduzido.
+
 ---
 
 ## TopBar
 
-**Descrição**: barra do topo das páginas fora da mesa: marca, navegação principal e saldo da carteira.
+**Descrição**: barra do topo das páginas fora da mesa: [marca](#brand), navegação principal e saldo da carteira.
 
 **Onde aparece**: [Início](screens/home.md), [Criar mesa](screens/create-table.md), [Entrar na mesa](screens/join-table.md), [Sit & Go](screens/sit-and-go.md), [Resultado do Sit & Go](screens/sit-and-go-result.md), [Liga](screens/league.md), [Carteira](screens/wallet.md)
 
@@ -46,7 +102,7 @@ Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomp
 
 **Estados**: aba ativa (fundo `#EEF1F4`, texto `#14171E`), aba inativa (transparente, texto `#D5DBE3`)
 
-**Tokens usados**: `--font-display` 800 32px na marca, `--color-text-soft`, `--radius-sm`, `--touch-min`, `--container-max`
+**Tokens usados**: [Brand](#brand) de 44px, `--color-text-soft`, `--radius-sm`, `--touch-min`, `--container-max`
 
 **Observações de implementação**: abas "Mesas", "Sit & Go" e "Liga" dentro de `<nav aria-label="Principal">`. O saldo é um link para a Carteira, com `ChipStack` de 30px ao lado do número (26px, display). No celular a navegação vai para uma segunda linha (`order: 3`, `flex-wrap`). No MVP só a aba "Mesas" tem destino; o `/plan` decide o que mostrar das outras até suas features existirem.
 
@@ -81,7 +137,7 @@ Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomp
 
 **Descrição**: campo de texto de uma linha com rótulo acima.
 
-**Onde aparece**: [Início](screens/home.md), [Criar mesa](screens/create-table.md), [Entrar na mesa](screens/join-table.md)
+**Onde aparece**: [Landing](screens/landing.md), [Início](screens/home.md), [Criar mesa](screens/create-table.md), [Entrar na mesa](screens/join-table.md)
 
 **Variantes**: `md` (52px, fonte 17–18px), `lg` (58px, fonte 600 20px, apelido)
 
@@ -179,7 +235,7 @@ Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomp
 
 **Descrição**: desenho da mesa vista de cima, em SVG, com os lugares ocupados (inicial e cor) e vagos (+ tracejado).
 
-**Onde aparece**: [Início](screens/home.md), [Criar mesa](screens/create-table.md), [Entrar na mesa](screens/join-table.md)
+**Onde aparece**: [Landing](screens/landing.md), [Início](screens/home.md), [Criar mesa](screens/create-table.md), [Entrar na mesa](screens/join-table.md)
 
 **Variantes**: com ou sem pilhas de fichas no centro
 
@@ -202,7 +258,7 @@ Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomp
 
 **Descrição**: carta de baralho com frente e verso, que vira em 3D.
 
-**Onde aparece**: [Mesa](screens/table.md) (computador e celular); folha de referência [ChipSet](#folha-de-referência-chipset)
+**Onde aparece**: [Mesa](screens/table.md) (computador e celular), [Landing](screens/landing.md); folha de referência [ChipSet](#folha-de-referência-chipset)
 
 **Variantes**: virada para cima, virada para baixo, com brilho (mão vencedora)
 
@@ -229,7 +285,7 @@ Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomp
 
 **Descrição**: ficha de poker vista de frente, com o valor no centro.
 
-**Onde aparece**: [Sit & Go](screens/sit-and-go.md); folha de referência [ChipSet](#folha-de-referência-chipset)
+**Onde aparece**: [Sit & Go](screens/sit-and-go.md), [Landing](screens/landing.md); folha de referência [ChipSet](#folha-de-referência-chipset)
 
 **Variantes**: 1, 5, 25, 100, 500, 1000, 5000
 
@@ -252,7 +308,7 @@ Os valores das pilhas e as cartas são exemplos escolhidos para mostrar a decomp
 
 **Descrição**: pilha de fichas em perspectiva que decompõe um valor nas fichas da maior para a menor.
 
-**Onde aparece**: [Mesa](screens/table.md), [Resultado do Sit & Go](screens/sit-and-go-result.md), [Carteira](screens/wallet.md), e dentro de [TopBar](#topbar) e [MiniTable](#minitable); folha de referência [ChipSet](#folha-de-referência-chipset)
+**Onde aparece**: [Mesa](screens/table.md), [Resultado do Sit & Go](screens/sit-and-go-result.md), [Carteira](screens/wallet.md), e dentro de [TopBar](#topbar), [MiniTable](#minitable) e [HeroTable](#herotable); folha de referência [ChipSet](#folha-de-referência-chipset)
 
 **Variantes**: qualquer valor de 1 a 20.000
 
