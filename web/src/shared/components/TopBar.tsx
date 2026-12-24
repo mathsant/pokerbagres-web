@@ -2,6 +2,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { useConfig, useMe } from '../api/queries'
 import { formatChips } from '../format'
 import { safeReturnTo, withReturnTo } from '../returnTo'
+import { Brand } from './Brand'
 import { Button } from './Button'
 import { ChipStack } from './ChipStack'
 import { GoogleButton } from './GoogleButton'
@@ -22,7 +23,7 @@ export function TopBar({ active = 'home' }: Props) {
   return (
     <header className={styles.bar}>
       <Link to="/" className={styles.brand}>
-        PokerBagres
+        <Brand className={styles.logo} />
       </Link>
       <nav aria-label="Principal" className={styles.nav}>
         <Link

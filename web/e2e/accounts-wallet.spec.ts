@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openCreateTable } from './home'
 
 const RESULT = / leva |venceu /
 // Accounts stay in the database: each run has its own people.
@@ -56,7 +57,7 @@ test('two accounts play with the chips of the wallet', async ({ page: ana, brows
   await expect(topBalance(ana)).toHaveText('15.000')
 
   // She creates a table only for accounts, by the link.
-  await ana.getByRole('link', { name: 'Criar mesa' }).click()
+  await openCreateTable(ana)
   await ana.getByLabel('Nome da mesa').fill(table)
   await ana.getByRole('button', { name: 'Só contas' }).click()
   await expect(ana.getByText('Bots para completar')).toHaveCount(0)

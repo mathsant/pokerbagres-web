@@ -1,0 +1,205 @@
+/* Drawn at 1440x692 and scaled; the ratio keeps its place before it is measured. */
+.box {
+  position: relative;
+  aspect-ratio: 1440 / 692;
+}
+
+.scene,
+.view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+}
+
+.scene {
+  transform-origin: 0 0;
+}
+
+.view {
+  perspective: 1100px;
+  perspective-origin: 720px 400px;
+}
+
+.chair {
+  position: absolute;
+  padding: 9px;
+  border-radius: 46px 46px 20px 20px;
+  background: var(--bg-chair);
+}
+
+.chair::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 38px 38px 14px 14px;
+  background: linear-gradient(
+    180deg,
+    var(--color-chair-seat-light) 0%,
+    var(--color-chair-seat-dark) 80%
+  );
+}
+
+.table {
+  position: absolute;
+  left: 160px;
+  top: 20px;
+  width: 1120px;
+  height: 760px;
+  transform-style: preserve-3d;
+  transform: rotateX(50deg);
+}
+
+.layer,
+.rail {
+  position: absolute;
+  inset: 0;
+  border-radius: 380px;
+}
+
+.rail {
+  background: var(--bg-rail);
+  box-shadow: inset 0 0 0 3px rgba(255, 220, 200, 0.16);
+}
+
+.felt {
+  position: absolute;
+  inset: 46px;
+  border-radius: 334px;
+  background: var(--bg-felt);
+  box-shadow:
+    inset 0 0 0 5px var(--color-felt-edge),
+    inset 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+
+.line {
+  position: absolute;
+  inset: 122px;
+  border-radius: 258px;
+  border: 3px solid var(--color-felt-line);
+}
+
+.board {
+  position: absolute;
+  left: 252px;
+  top: 322px;
+  display: flex;
+  gap: 14px;
+}
+
+.closed {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  transform: scaleY(0.64);
+}
+
+.mine {
+  position: absolute;
+  top: 556px;
+}
+
+.deal {
+  animation: deal 0.5s var(--ease-out-snap) backwards;
+}
+
+@keyframes deal {
+  from {
+    transform: translateY(-220px) rotate(-40deg) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.seat {
+  position: absolute;
+  width: 196px;
+  height: 68px;
+  padding: 0 14px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 34px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.5px var(--color-surface-strong);
+}
+
+.avatar {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink-on-avatar);
+  font-weight: var(--weight-bold);
+  font-size: 22px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-text-soft);
+  font-weight: var(--weight-semibold);
+  font-size: 16px;
+}
+
+.stack,
+.bet,
+.potText b {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+}
+
+.stack {
+  color: var(--color-white);
+  font-size: 25px;
+  line-height: 1;
+}
+
+.bet {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.pot {
+  position: absolute;
+  left: 500px;
+  top: 242px;
+  width: 440px;
+  height: 104px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+}
+
+.potText {
+  color: var(--color-felt-label);
+  font-weight: var(--weight-semibold);
+}
+
+.potText b {
+  display: block;
+  color: var(--color-text);
+  font-size: 46px;
+  line-height: 0.95;
+}
+
+@container (max-width: 760px) {
+  .people {
+    display: none;
+  }
+}

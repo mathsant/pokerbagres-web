@@ -1,6 +1,6 @@
 # Roadmap do PokerBagres
 
-**Última atualização**: 2026-12-23
+**Última atualização**: 2026-12-24
 
 Plano das oito entregas até o MVP. Cada uma tem a sua spec, feita com o `/specify` a partir do texto da seção "Texto para o /specify". Uma entrega por vez: nenhuma adianta trabalho da seguinte.
 
@@ -19,6 +19,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | 6.1 | `feat/email-password-login` | Entrada com e-mail e senha (`specs/007-email-password-login`) | 6 | M | em implementação |
 | 7 | `feat/sit-and-go` | Sit & Go | 2, 6 | M | em implementação |
 | 8 | `feat/leagues` | Ligas | 6, 7 | M | em implementação |
+| — | `feat/landing-page` | Landing page, marca e ícones (`specs/010-landing-page`) | 2 | M | em implementação |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.
 

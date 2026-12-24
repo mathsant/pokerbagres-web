@@ -30,14 +30,17 @@
   z-index: 20;
 }
 
-.brand,
-.brand:hover {
-  font-family: var(--font-display);
-  font-weight: var(--weight-black);
-  font-size: 28px;
-  line-height: 1;
-  color: var(--color-text);
-  text-decoration: none;
+.brand {
+  flex: none;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.logo {
+  display: block;
+  height: 40px;
 }
 
 .name {

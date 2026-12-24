@@ -1,0 +1,14 @@
+// The catfish of spades of the brand and the icons (design/assets/Brand.dc.html),
+// on a 512x512 grid. The catfish of the chips and card backs is another drawing.
+
+/** Left whisker; the right one is its mirror. */
+export const WHISKER =
+  'M122 344C62 354 2 316 -8 250C-13 220 -4 190 20 170C26 165 33 172 28 178C13 196 8 221 14 246C28 300 78 326 128 318Z'
+
+/** Head and chin. */
+export const BODY =
+  'M256 36C278 118 438 180 438 296C438 362 392 394 338 394C310 394 292 388 280 382C282 424 304 452 350 462C356 464 354 472 347 472C304 474 272 456 256 424C240 456 208 474 165 472C158 472 156 464 162 462C208 452 230 424 232 382C220 388 202 394 174 394C120 394 74 362 74 296C74 180 234 118 256 36Z'
+
+/** Eyes and mouth, as holes in the body with the evenodd rule. */
+export const FACE =
+  'M129 286A17 17 0 1 0 163 286A17 17 0 1 0 129 286ZM349 286A17 17 0 1 0 383 286A17 17 0 1 0 349 286ZM147 329C196 351 316 351 365 329C374 326 380 338 371 343C320 367 192 367 141 343C132 338 138 326 147 329Z'

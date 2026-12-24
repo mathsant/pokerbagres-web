@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openCreateTable } from './home'
 
 /**
  * Keeps the people playing: check or call on their turn, a new stack when
@@ -56,7 +57,7 @@ async function botName(plate: Locator): Promise<string> {
 test('bots complete the table', async ({ page: host, browser }) => {
   // Create with 4 "Médio" bots; the preview shows them.
   await host.goto('/')
-  await host.getByRole('link', { name: 'Criar mesa' }).click()
+  await openCreateTable(host)
   await host.getByLabel('Nome da mesa').fill('Mesa com bots')
   for (let i = 0; i < 4; i++) await host.getByRole('button', { name: 'Mais um bot' }).click()
   await expect(host.getByRole('button', { name: 'Médio' })).toHaveAttribute('aria-pressed', 'true')
