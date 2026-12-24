@@ -27,12 +27,14 @@ type TableStateMessage struct {
 	Scoreboard []ScoreRow `json:"scoreboard"`
 	// WaitingCount is how many people wait for a bot's seat.
 	WaitingCount int `json:"waitingCount"`
-	// Tournament is null except at the table of a Sit & Go.
+	// Tournament is null except at the table of a Sit & Go or of a league.
 	Tournament *Tournament `json:"tournament" tstype:"Tournament | null"`
 }
 
-// Tournament is what the table shows of its Sit & Go.
+// Tournament is what the table shows of its Sit & Go, or match of a league.
 type Tournament struct {
+	// IsLeague: a match of a league, with no prizes.
+	IsLeague bool `json:"isLeague"`
 	// Level is the one of the running hand, from 1.
 	Level          int   `json:"level"`
 	NextSmallBlind int64 `json:"nextSmallBlind"`
@@ -322,6 +324,7 @@ type ConfigResponse struct {
 	// PasswordLogin: people can also sign in with email and password.
 	PasswordLogin bool `json:"passwordLogin"`
 	SitAndGo      bool `json:"sitAndGo"`
+	Leagues       bool `json:"leagues"`
 }
 
 type CreateTableRequest struct {
@@ -373,6 +376,14 @@ type Me struct {
 	InPlay  *InPlay     `json:"inPlay" tstype:"InPlay | null"`
 	// SitAndGo is the one they wait for or play.
 	SitAndGo *MySitAndGo `json:"sitAndGo" tstype:"MySitAndGo | null"`
+	// LeagueMatch is the match of a league they still play.
+	LeagueMatch *MyLeagueMatch `json:"leagueMatch" tstype:"MyLeagueMatch | null"`
+}
+
+// MyLeagueMatch is where the reader plays: Code is of the table.
+type MyLeagueMatch struct {
+	Code   string `json:"code"`
+	League string `json:"league"`
 }
 
 // MySitAndGo is the tournament of the reader. Code is of the table, and empty
@@ -388,8 +399,9 @@ type MySitAndGo struct {
 // MySitAndGoMessage is the only message of /ws/me: sent on connecting and at
 // every change.
 type MySitAndGoMessage struct {
-	Type     string      `json:"type" tstype:"\"my_sit_and_go\""`
-	SitAndGo *MySitAndGo `json:"sitAndGo" tstype:"MySitAndGo | null"`
+	Type        string         `json:"type" tstype:"\"my_sit_and_go\""`
+	SitAndGo    *MySitAndGo    `json:"sitAndGo" tstype:"MySitAndGo | null"`
+	LeagueMatch *MyLeagueMatch `json:"leagueMatch" tstype:"MyLeagueMatch | null"`
 }
 
 // SitAndGoList is the answer of GET /api/sit-and-go.
@@ -425,6 +437,133 @@ type SitAndGoResult struct {
 type WinningHand struct {
 	Category string   `json:"category"`
 	Ranks    []string `json:"ranks"`
+}
+
+// CreateLeagueRequest has the name and the matches of the first season.
+type CreateLeagueRequest struct {
+	Name    string `json:"name"`
+	Matches int    `json:"matches"`
+}
+
+type SeasonRequest struct {
+	Matches int `json:"matches"`
+}
+
+// MatchRequest has an ISO 8601 instant.
+type MatchRequest struct {
+	StartsAt string `json:"startsAt"`
+}
+
+type LeagueRef struct {
+	ID int64 `json:"id"`
+}
+
+type LeagueList struct {
+	Leagues []LeagueSummary `json:"leagues"`
+}
+
+type LeagueSummary struct {
+	ID          int64   `json:"id"`
+	Name        string  `json:"name"`
+	Members     int     `json:"members"`
+	NextMatchAt *string `json:"nextMatchAt" tstype:"string | null"`
+}
+
+// LeagueInvite is for anyone with the link. LeagueID is 0 for who is not a
+// member yet.
+type LeagueInvite struct {
+	Name     string `json:"name"`
+	Members  int    `json:"members"`
+	LeagueID int64  `json:"leagueId"`
+}
+
+// League is what a member sees. In it and in LeagueResult, an empty nickname
+// is of a deleted account, and instants are ISO 8601 in UTC.
+type League struct {
+	ID          int64  `json:"id"`
+	Name        string `json:"name"`
+	InviteCode  string `json:"inviteCode"`
+	IsOrganizer bool   `json:"isOrganizer"`
+	Season      int32  `json:"season"`
+	// WinBonus is what winning is worth besides a point for each opponent.
+	WinBonus      int  `json:"winBonus"`
+	SeasonMatches int  `json:"seasonMatches"`
+	Played        int  `json:"played"`
+	IsOver        bool `json:"isOver"`
+	// CanSchedule: the season has room for another match.
+	CanSchedule bool `json:"canSchedule"`
+	// Champions of the season, once it is over: more than one when tied.
+	Champions []string `json:"champions"`
+	// MissedAt is of the last match, when not enough people came.
+	MissedAt    *string        `json:"missedAt" tstype:"string | null"`
+	Members     []LeagueMember `json:"members"`
+	Ranking     []RankingRow   `json:"ranking"`
+	Matches     []LeagueMatch  `json:"matches"`
+	Winners     []MatchWinner  `json:"winners"`
+	PastSeasons []PastSeason   `json:"pastSeasons"`
+}
+
+// LeagueMember has the id of the membership, not of the account.
+type LeagueMember struct {
+	ID          int64  `json:"id"`
+	Nickname    string `json:"nickname"`
+	IsOrganizer bool   `json:"isOrganizer"`
+	IsYou       bool   `json:"isYou"`
+}
+
+// RankingRow has up to three last positions, newest first.
+type RankingRow struct {
+	Position int    `json:"position"`
+	Nickname string `json:"nickname"`
+	Wins     int    `json:"wins"`
+	Last     []int  `json:"last"`
+	Points   int    `json:"points"`
+	IsYou    bool   `json:"isYou"`
+}
+
+// LeagueMatch is to come, or being played when code is not empty.
+type LeagueMatch struct {
+	ID       int64  `json:"id"`
+	StartsAt string `json:"startsAt"`
+	// WaitsUntil: it is time, and the match waits for who confirmed.
+	WaitsUntil *string  `json:"waitsUntil" tstype:"string | null"`
+	Code       string   `json:"code"`
+	Confirmed  []string `json:"confirmed"`
+	Seats      int      `json:"seats"`
+	IsGoing    bool     `json:"isGoing"`
+}
+
+type MatchWinner struct {
+	Code     string `json:"code"`
+	PlayedAt string `json:"playedAt"`
+	Nickname string `json:"nickname"`
+}
+
+type PastSeason struct {
+	Number    int32    `json:"number"`
+	Champions []string `json:"champions"`
+}
+
+// LeagueResult is for the members of the league and who played the match.
+type LeagueResult struct {
+	Code string `json:"code"`
+	// LeagueID is 0 for who is no longer a member.
+	LeagueID    int64                `json:"leagueId"`
+	League      string               `json:"league"`
+	StartsAt    string               `json:"startsAt"`
+	Status      string               `json:"status" tstype:"\"playing\" | \"finished\" | \"cancelled\""`
+	WinningHand *WinningHand         `json:"winningHand" tstype:"WinningHand | null"`
+	Players     []LeagueResultPlayer `json:"players"`
+	// Absent confirmed and did not come.
+	Absent []string `json:"absent"`
+}
+
+// LeagueResultPlayer has position 0 while playing, or when it was cancelled.
+type LeagueResultPlayer struct {
+	Nickname string `json:"nickname"`
+	Position int    `json:"position"`
+	Points   int    `json:"points"`
+	IsYou    bool   `json:"isYou"`
 }
 
 // ResultPlayer has position 0 while playing, or when it was cancelled; refund
@@ -620,7 +759,8 @@ func toTableState(v table.TableView) TableStateMessage {
 	}
 	if u := v.Tournament; u != nil {
 		m.Tournament = &Tournament{
-			Level: u.Level + 1, NextSmallBlind: u.Next.Small, NextBigBlind: u.Next.Big, NextLevelInMs: msCeil(u.NextIn),
+			IsLeague: u.League,
+			Level:    u.Level + 1, NextSmallBlind: u.Next.Small, NextBigBlind: u.Next.Big, NextLevelInMs: msCeil(u.NextIn),
 			ClockRunning: u.ClockRunning, StartsInMs: msCeil(u.StartsIn), Paused: u.Paused, Prizes: u.Prizes, Standings: []Standing{},
 		}
 		for _, s := range u.Standings {

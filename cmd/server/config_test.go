@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/league"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/tournament"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
@@ -214,6 +215,30 @@ func TestLoadConfigSitAndGo(t *testing.T) {
 	}
 }
 
+func TestLoadConfigLeagues(t *testing.T) {
+	cfg, err := loadConfig(env(base()))
+	if err != nil || !reflect.DeepEqual(cfg.League, league.DefaultConfig()) || cfg.League.Enabled {
+		t.Fatalf("defaults = %+v, %v", cfg.League, err)
+	}
+	m := base()
+	m["LEAGUES"] = "true"
+	if cfg, err = loadConfig(env(m)); err != nil || cfg.League.Enabled {
+		t.Fatalf("on without accounts: %v, %v", cfg.League.Enabled, err)
+	}
+	maps.Copy(m, map[string]string{
+		"ACCOUNTS": "true", "GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret",
+		"GOOGLE_REDIRECT_URL": "https://site.example/api/auth/google/callback",
+		"SIT_AND_GO_STACK":    "99", "LEAGUE_START_GRACE": "2s", "LEAGUE_MATCH_SEATS": "5", "LEAGUE_MAX_MEMBERS": "7",
+		"LEAGUES_PER_ACCOUNT": "8", "LEAGUE_WIN_BONUS": "4",
+	})
+	want := league.Config{Enabled: true, StartGrace: 2 * time.Second, Seats: 5, MaxMembers: 7, MaxLeagues: 8, WinBonus: 4}
+	want.Structure = tournament.DefaultConfig().Structure
+	want.Structure.StartingStack = 99
+	if cfg, err = loadConfig(env(m)); err != nil || cfg.Tournament.Enabled || !reflect.DeepEqual(cfg.League, want) {
+		t.Fatalf("got %+v, %v", cfg.League, err)
+	}
+}
+
 func TestLoadConfigErrors(t *testing.T) {
 	tests := []struct {
 		key, value, want string
@@ -253,6 +278,11 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"SIT_AND_GO_PRIZES", "2:100", "no prizes for 4 players"},
 		{"SIT_AND_GO_STACK", "0", "starting stack"},
 		{"SIT_AND_GO_LEVEL_TIME", "0s", "times must be positive"},
+		{"LEAGUES", "yes", "LEAGUES"},
+		{"LEAGUE_START_GRACE", "0s", "start grace"},
+		{"LEAGUE_MATCH_SEATS", "7", "2 to 6 seats"},
+		{"LEAGUE_MAX_MEMBERS", "1", "limits"},
+		{"LEAGUE_WIN_BONUS", "-1", "bonus"},
 		{"EMAIL_CODE_TTL", "2h", "email code ttl"},
 		{"SIGNUPS_PER_ADDRESS", "0", "signups per address"},
 	}

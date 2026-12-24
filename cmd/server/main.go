@@ -17,6 +17,7 @@ import (
 
 	"github.com/mathsant/pokerbagres-web/db/migrations"
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/league"
 	"github.com/mathsant/pokerbagres-web/internal/mail"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
@@ -51,11 +52,19 @@ func run(log *slog.Logger) error {
 	}
 
 	reg := table.NewRegistry(table.NewPgStore(pool), cfg.Rules, table.CryptoShuffle, log)
+	presence := account.NewPresence()
+	reg.OnTournamentEnd(presence.Notify)
 	var sitAndGo *lobby.Lobby
 	if cfg.Tournament.Enabled {
-		sitAndGo = lobby.New(pool, cfg.Tournament, reg, log)
+		sitAndGo = lobby.New(pool, cfg.Tournament, reg, presence, log)
 		defer sitAndGo.Close()
-	} else if err := lobby.CancelAll(ctx, pool, log); err != nil {
+	} else if err := lobby.CancelAll(ctx, pool, false, log); err != nil {
+		return err
+	}
+	var leagues *league.Service
+	if cfg.League.Enabled {
+		leagues = league.New(pool, cfg.League, reg, presence, log)
+	} else if err := lobby.CancelAll(ctx, pool, true, log); err != nil {
 		return err
 	}
 	if err := reg.Load(ctx); err != nil {
@@ -66,13 +75,17 @@ func run(log *slog.Logger) error {
 			return err
 		}
 	}
+	if leagues != nil {
+		leagues.Open()
+		defer leagues.Close()
+	}
 	static := web.Dist()
 	if static == nil {
 		log.Warn("front not built: run pnpm --dir web build, or use the Vite dev server")
 	}
 	deps := transport.Deps{
 		Registry: reg, Rules: cfg.Rules, CookieSecret: cfg.CookieSecret, SecureCookie: cfg.SecureCookie,
-		ClientIPHeader: cfg.ClientIPHeader, Lobby: sitAndGo,
+		ClientIPHeader: cfg.ClientIPHeader, Lobby: sitAndGo, Leagues: leagues, Presence: presence,
 		Log: log, Ping: pool.Ping, Static: static,
 	}
 	if cfg.Rules.Accounts {

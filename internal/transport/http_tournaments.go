@@ -12,7 +12,6 @@ import (
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
-	"github.com/mathsant/pokerbagres-web/internal/tournament"
 	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
@@ -91,13 +90,8 @@ func (s *server) tournamentResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := SitAndGoResult{
-		Code: res.Code, BuyIn: res.BuyIn, Seats: res.Seats, Status: "playing", Prizes: res.Prizes, Players: []ResultPlayer{},
-	}
-	if res.Status == tournament.Finished || res.Status == tournament.Cancelled {
-		resp.Status = string(res.Status)
-	}
-	if h := res.WinningHand; h != nil {
-		resp.WinningHand = &WinningHand{Category: h.Category, Ranks: h.Ranks}
+		Code: res.Code, BuyIn: res.BuyIn, Seats: res.Seats, Status: resultStatus(res.Status), Prizes: res.Prizes,
+		WinningHand: winningHand(res.WinningHand), Players: []ResultPlayer{},
 	}
 	for _, p := range res.Players {
 		resp.Players = append(resp.Players, ResultPlayer{
@@ -108,6 +102,9 @@ func (s *server) tournamentResult(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) mySitAndGo(ctx context.Context, id wallet.AccountID) (*MySitAndGo, error) {
+	if s.Lobby == nil {
+		return nil, nil
+	}
 	e, err := s.Lobby.Active(ctx, id)
 	if err != nil || e == nil {
 		return nil, err
@@ -116,7 +113,7 @@ func (s *server) mySitAndGo(ctx context.Context, id wallet.AccountID) (*MySitAnd
 }
 
 // meSocket serves /ws/me. While it is open the account counts as connected in
-// the queue, and it hears when the tournament starts.
+// the queue and for the matches of leagues, and it hears when they start.
 func (s *server) meSocket(w http.ResponseWriter, r *http.Request) {
 	sock := &socket{} // before checking the session, as in tableSocket
 	defer s.sockets.add(r, sock)()
@@ -127,8 +124,8 @@ func (s *server) meSocket(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = c.CloseNow() }()
 	switch {
-	case s.Lobby == nil:
-		_ = c.Close(closeNotFound, "sit_and_go_disabled")
+	case s.Lobby == nil && s.Leagues == nil:
+		_ = c.Close(closeNotFound, "disabled")
 		return
 	case err != nil:
 		s.Log.Error("account socket", "error", err)
@@ -138,7 +135,7 @@ func (s *server) meSocket(w http.ResponseWriter, r *http.Request) {
 		_ = c.Close(closeSignedOut, "signed_out")
 		return
 	}
-	changed, stop := s.Lobby.Watch(a.ID)
+	changed, stop := s.Presence.Watch(a.ID)
 	defer stop()
 	ctx := c.CloseRead(r.Context()) // ends when the page goes away
 	go pingLoop(ctx, c)
@@ -165,7 +162,11 @@ func (s *server) sendMySitAndGo(ctx context.Context, c *websocket.Conn, a accoun
 	if err != nil {
 		return err
 	}
-	b, err := json.Marshal(MySitAndGoMessage{Type: "my_sit_and_go", SitAndGo: mine})
+	match, err := s.myLeagueMatch(ctx, a)
+	if err != nil {
+		return err
+	}
+	b, err := json.Marshal(MySitAndGoMessage{Type: "my_sit_and_go", SitAndGo: mine, LeagueMatch: match})
 	if err != nil {
 		return err
 	}

@@ -108,6 +108,7 @@ func newAccountServer(t *testing.T) *accountServer {
 	t.Helper()
 	s := &accountServer{pool: dbtest.Schema(t, true), now: time.Now(), logs: &syncBuffer{}, mail: &outbox{}}
 	log := slog.New(slog.NewJSONHandler(s.logs, nil))
+	presence := account.NewPresence()
 	now := func() time.Time {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -122,6 +123,7 @@ func newAccountServer(t *testing.T) *accountServer {
 	rules := accountRules()
 	s.store = &lossyStore{Store: table.NewPgStore(s.pool)}
 	reg := table.NewRegistry(s.store, rules, table.CryptoShuffle, log)
+	reg.OnTournamentEnd(presence.Notify)
 	srv := httptest.NewUnstartedServer(nil)
 	sessions := account.NewSessions(s.pool, 30*24*time.Hour, now)
 	accounts := account.NewService(s.pool, sessions, rules.AccountNickname, 15000, now)
@@ -133,6 +135,7 @@ func newAccountServer(t *testing.T) *accountServer {
 		Sessions:  sessions,
 		Accounts:  accounts,
 		Passwords: s.passwords,
+		Presence:  presence,
 		Google: account.NewGoogle(account.GoogleConfig{
 			ClientID: "me", ClientSecret: "client-secret", Issuer: s.google.URL,
 			RedirectURL: "http://" + srv.Listener.Addr().String() + "/api/auth/google/callback",

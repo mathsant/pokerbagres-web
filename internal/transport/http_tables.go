@@ -18,6 +18,7 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
 		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
 		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts, PasswordLogin: s.Passwords != nil, SitAndGo: s.Lobby != nil,
+		Leagues: s.Leagues != nil,
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))
@@ -105,6 +106,10 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 	sum, err := s.Registry.SummaryFor(r.Context(), code, table.Visitor{Guest: g, Account: a.ID})
 	if err != nil {
 		s.writeError(w, err)
+		return
+	}
+	if sum.Closed && sum.League {
+		writeJSON(w, http.StatusGone, ErrorResponse{Error: "league_match_over"})
 		return
 	}
 	if sum.Closed && sum.Tournament {

@@ -43,6 +43,18 @@ describe('TopBar', () => {
     )
   })
 
+  it('has the league tab only when it is on', async () => {
+    mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true, leagues: true } : ME,
+    }))
+    renderPage(<TopBar active="league" />)
+    expect(await screen.findByRole('link', { name: 'Liga' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.queryByRole('link', { name: 'Sit & Go' })).not.toBeInTheDocument()
+  })
+
   it('does not lose the invite on the pages of the way in', async () => {
     mockFetch((url) => ({
       body: url === '/api/config' ? { accounts: true, passwordLogin: true } : { account: null },

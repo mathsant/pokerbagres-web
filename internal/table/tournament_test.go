@@ -542,3 +542,52 @@ func TestTournamentConservation(t *testing.T) {
 		}
 	}
 }
+
+// In a league nothing is at stake, so everyone being away does not hold the
+// season: the blinds end the match (spec 009, RF-016).
+func TestLeagueMatchEndsWithEveryoneAway(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := tournamentSnapshot(4)
+		s.Tournament.BuyIn = 0
+		s.Tournament.Structure.Prizes = map[int][]int64{4: {100}}
+		tbl, store := tourneyTable(t, s, CryptoShuffle)
+		for i := range 4 {
+			leave(t, tbl, seatAcct(i))
+		}
+		if v := see(tbl, seatAcct(0)); !v.Tournament.League || v.Tournament.Paused {
+			t.Fatalf("tournament = %+v", v.Tournament)
+		}
+		start := time.Now()
+		for {
+			time.Sleep(time.Minute)
+			select {
+			case <-tbl.done:
+			default:
+				if time.Since(start) > 3*time.Hour {
+					t.Fatal("still going after 3 hours")
+				}
+				continue
+			}
+			break
+		}
+		got, err := store.LoadTable(t.Context(), "TESTCODE")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Tournament.Status != tournament.Finished {
+			t.Fatalf("status = %s", got.Tournament.Status)
+		}
+		winners := 0
+		for _, e := range got.Tournament.Entries {
+			if e.Position == 1 {
+				winners++
+			}
+			if e.Position == 0 || e.Prize != 0 {
+				t.Errorf("entry = %+v", e)
+			}
+		}
+		if winners != 1 {
+			t.Errorf("%d winners", winners)
+		}
+	})
+}

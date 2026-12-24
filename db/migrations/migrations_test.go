@@ -381,3 +381,66 @@ func TestTournamentsMigration(t *testing.T) {
 		t.Fatalf("up again: %v", err)
 	}
 }
+
+// Leagues (spec 009): matches are tournaments with no buy-in, which do not
+// count in the limit of the Sit & Go. Going back erases them and only them.
+func TestLeaguesMigration(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	ctx := t.Context()
+	db := stdlib.OpenDBFromPool(pool)
+	defer func() { _ = db.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	must := func(sql string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	refused := func(name, sql string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql); err == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+	must(`INSERT INTO accounts (google_subject, email, email_key, nickname, nickname_key) VALUES ('s', 'a', 'a', 'Ana', 'ana')`)
+	must(`INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status, chip_kind) VALUES
+		('ABCDEFGH', 'Sit & Go', 10, 20, 2, '', 'open', 'tournament'), ('ABCDEFGJ', 'League', 10, 20, 2, '', 'open', 'tournament')`)
+	must(`INSERT INTO tournaments (buy_in, seat_count, status, structure, created_at, table_id)
+		SELECT CASE code WHEN 'ABCDEFGH' THEN 500 ELSE 0 END, 2, 'running', '{}', now(), id FROM tables`)
+	refused("a queue with no buy-in", `INSERT INTO tournaments (buy_in, seat_count, status, structure, created_at) VALUES (0, 2, 'waiting', '{}', now())`)
+	must(`INSERT INTO tournament_players (account_id, tournament_id, joined_at, league) SELECT a.id, t.id, now(), t.buy_in = 0 FROM accounts a, tournaments t`)
+
+	must(`INSERT INTO leagues (name, invite_code, organizer_id, created_at) SELECT 'Bagres', 'ABCDEFGH', id, now() FROM accounts`)
+	refused("a repeated invite", `INSERT INTO leagues (name, invite_code, created_at) VALUES ('Outra', 'ABCDEFGH', now())`)
+	member := `INSERT INTO league_members (league_id, account_id, joined_at) SELECT l.id, a.id, now() FROM leagues l, accounts a`
+	must(member)
+	refused("the same member twice", member)
+	season := `INSERT INTO league_seasons (league_id, number, matches, win_bonus, started_at) SELECT id, 1, 2, 3, now() FROM leagues`
+	must(season)
+	refused("the same season twice", season)
+	match := func(status, tournament string) string {
+		return `INSERT INTO league_matches (season_id, starts_at, status, tournament_id, created_at)
+			SELECT id, '2030-01-01', '` + status + `', ` + tournament + `, now() FROM league_seasons`
+	}
+	must(match("scheduled", "NULL"))
+	refused("two matches at the same time", match("scheduled", "NULL"))
+	must(match("cancelled", "NULL"))
+	refused("started with no tournament", match("started", "NULL"))
+	refused("missed with a tournament", match("missed", "(SELECT id FROM tournaments WHERE buy_in = 0)"))
+	must(match("started", "(SELECT id FROM tournaments WHERE buy_in = 0)"))
+	must(`INSERT INTO league_confirmations (match_id, account_id, confirmed_at) SELECT m.id, a.id, now() FROM league_matches m, accounts a`)
+
+	if _, err := p.DownTo(ctx, 6); err != nil {
+		t.Fatalf("down to 6: %v", err)
+	}
+	var left int
+	if err := pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM tournaments) * 100 + (SELECT count(*) FROM tournament_players) * 10 + (SELECT count(*) FROM tables)").Scan(&left); err != nil || left != 111 {
+		t.Fatalf("left after down: %d, want one of each (111), %v", left, err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+}

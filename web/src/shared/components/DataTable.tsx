@@ -3,7 +3,9 @@ import styles from './DataTable.module.css'
 
 export interface Column {
   label: string
-  align?: 'left' | 'right'
+  align?: 'left' | 'center' | 'right'
+  /** Only screen readers get the label. */
+  hideLabel?: boolean
 }
 
 interface Props {
@@ -22,12 +24,8 @@ export function DataTable({ ariaLabel, columns, rows, highlightRow }: Props) {
       <thead>
         <tr>
           {columns.map((c) => (
-            <th
-              key={c.label}
-              scope="col"
-              className={c.align === 'right' ? styles.right : undefined}
-            >
-              {c.label}
+            <th key={c.label} scope="col" className={c.align && styles[c.align]}>
+              {c.hideLabel ? <span className="visually-hidden">{c.label}</span> : c.label}
             </th>
           ))}
         </tr>
@@ -36,7 +34,8 @@ export function DataTable({ ariaLabel, columns, rows, highlightRow }: Props) {
         {rows.map((row, r) => (
           <tr key={r} className={r === highlightRow ? styles.highlight : undefined}>
             {row.map((cell, c) => {
-              const cls = columns[c]?.align === 'right' ? styles.right : undefined
+              const align = columns[c]?.align
+              const cls = align && styles[align]
               return c === 0 ? (
                 <th key={c} scope="row" className={cls}>
                   {cell}

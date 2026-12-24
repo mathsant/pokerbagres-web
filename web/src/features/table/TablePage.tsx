@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import type { RejectReason, Seat, TableStateMessage } from '../../generated/messages'
+import type { RejectReason, Seat, TableStateMessage, Tournament } from '../../generated/messages'
 import { ME, tableQueryKey, useConfig } from '../../shared/api/queries'
 import type { SocketStatus } from '../../shared/api/socket'
 import { copyText } from '../../shared/clipboard'
@@ -55,6 +55,11 @@ function useViewport() {
     }
   }, [])
   return size
+}
+
+/** Where the result of a tournament is. */
+function resultPath(tour: Tournament | null, code: string): string {
+  return tour?.isLeague ? `/league/result/${code}` : `/sit-and-go/${code}`
 }
 
 /** The live table: connects, feeds the store and draws the last state. */
@@ -112,7 +117,7 @@ export function TablePage({ code }: { code: string }) {
   if (view?.tournament) {
     const out = view.you.status === 'busted' && view.table.phase !== 'showdown_pause' && !inScene
     if (ending?.kind === 'closed' || (out && !params.has('watch'))) {
-      return <Navigate to={`/sit-and-go/${code}`} replace />
+      return <Navigate to={resultPath(view.tournament, code)} replace />
     }
   }
   if (ending) {
@@ -184,9 +189,10 @@ export function TableScreen(props: ScreenProps) {
   const [leaving, setLeaving] = useState(false)
   const navigate = useNavigate()
   const away = view.you.status === 'sitting_out'
+  const lobby = view.tournament?.isLeague ? '/league' : '/sit-and-go'
   useEffect(() => {
-    if (leaving && away) void navigate('/sit-and-go')
-  }, [leaving, away, navigate])
+    if (leaving && away) void navigate(lobby)
+  }, [leaving, away, lobby, navigate])
 
   const root = useRef<HTMLDivElement>(null)
   useScenePlayer(root, mode)
@@ -617,7 +623,7 @@ export function TableScreen(props: ScreenProps) {
         {tour && shown.you.status === 'busted' && shown.table.phase !== 'showdown_pause' && (
           <div className={styles.hostNotice}>
             <span>Você foi eliminado e está assistindo</span>
-            <Button size="sm" variant="secondary" to={`/sit-and-go/${code}`}>
+            <Button size="sm" variant="secondary" to={resultPath(tour, code)}>
               Ver resultado
             </Button>
           </div>
@@ -656,13 +662,14 @@ export function TableScreen(props: ScreenProps) {
       {dialog === 'leave' && (
         <LeaveTournamentDialog
           out={you.status === 'busted'}
+          isLeague={tour?.isLeague === true}
           onLeave={() => {
             setDialog(null)
             if (you.status === 'active') {
               send({ type: 'leave' })
               setLeaving(true)
             } else {
-              void navigate('/sit-and-go')
+              void navigate(lobby)
             }
           }}
           onClose={() => {

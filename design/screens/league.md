@@ -68,7 +68,7 @@ Entrega `feat/leagues` (item 8 do roadmap).
 
 ## Feature relacionada
 
-—
+specs/009-leagues
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

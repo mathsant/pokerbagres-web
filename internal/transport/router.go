@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/league"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
@@ -28,6 +29,10 @@ type Deps struct {
 	Wallets  *wallet.Service
 	// Lobby is nil when the Sit & Go is off.
 	Lobby *lobby.Lobby
+	// Leagues is nil when they are off.
+	Leagues *league.Service
+	// Presence is of the accounts; needed with Lobby or Leagues.
+	Presence *account.Presence
 	// Passwords is nil when people sign in only with Google.
 	Passwords    *account.Passwords
 	CookieSecret []byte
@@ -72,6 +77,7 @@ func Router(d Deps) http.Handler {
 			r.Delete("/sit-and-go/{id}/entry", s.leaveTournament)
 			r.Get("/sit-and-go/results/{code}", s.tournamentResult)
 		})
+		r.Route("/leagues", s.leagueRoutes)
 		r.Group(func(r chi.Router) {
 			r.Use(s.needAccounts)
 			r.Get("/auth/google", s.beginLogin)

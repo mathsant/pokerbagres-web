@@ -15,7 +15,8 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
-// The table of a Sit & Go (spec 008). It is an ordinary table with a fixed set
+// The table of a Sit & Go (spec 008) or of a match of a league (spec 009),
+// which has no buy-in and so no prizes. It is an ordinary table with a fixed set
 // of players: the blinds go up, whoever runs out of chips is out, and the last
 // one wins. The queue and the buy-ins are in internal/tournament/lobby. Like a
 // wallet table, it waits for the store: prizes are paid in the same
@@ -83,6 +84,9 @@ func newTourney(r TournamentRecord) *tourney {
 	}
 }
 
+// league reports whether it is a match of a league.
+func (u *tourney) league() bool { return u.buyIn == 0 }
+
 func (u *tourney) record(handSeq int64) *TournamentRecord {
 	r := &TournamentRecord{
 		ID: u.id, BuyIn: u.buyIn, Structure: u.structure, Status: tournament.Running,
@@ -148,7 +152,8 @@ func (t *Table) holdFirstHand() {
 
 // tournamentReady reports whether the next hand may start, and keeps the
 // blinds clock: it runs between the first hand and the end, except while
-// everyone left is away.
+// everyone left is away. A match of a league goes on even then: with nothing
+// at stake, the blinds end it rather than hold the season (spec 009, RF-016).
 func (t *Table) tournamentReady() bool {
 	u := t.tour
 	if u.finished || !u.holdUntil.IsZero() {
@@ -157,7 +162,7 @@ func (t *Table) tournamentReady() bool {
 	someone := slices.ContainsFunc(t.seats, func(p *Player) bool {
 		return t.canPlay(p) && p.Status == StatusActive
 	})
-	if !someone {
+	if !someone && !u.league() {
 		if !u.paused {
 			u.paused = true
 			u.stopClock()
@@ -258,6 +263,7 @@ func (t *Table) tournamentSaved() {
 
 // TournamentView is what the table shows of its tournament.
 type TournamentView struct {
+	League       bool // a match of a league: Prizes means nothing
 	Level        int
 	Next         tournament.BlindLevel
 	NextIn       time.Duration // 0: from the next hand
@@ -283,7 +289,7 @@ func (t *Table) tournamentView(g account.GuestID) *TournamentView {
 	u := t.tour
 	v := &TournamentView{
 		Level: u.level, Next: u.structure.Blinds(u.level + 1), ClockRunning: !u.clockSince.IsZero(),
-		Paused: u.paused, Prizes: slices.Clone(u.prizes),
+		League: u.league(), Paused: u.paused, Prizes: slices.Clone(u.prizes),
 	}
 	if now, left := u.structure.Level(u.played()); now > u.level {
 		v.Next = u.structure.Blinds(now)

@@ -35,6 +35,47 @@ type EmailFlow struct {
 	ExpiresAt      pgtype.Timestamptz
 }
 
+type League struct {
+	ID          int64
+	Name        string
+	InviteCode  string
+	OrganizerID pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type LeagueConfirmation struct {
+	MatchID     int64
+	AccountID   int64
+	ConfirmedAt pgtype.Timestamptz
+}
+
+type LeagueMatch struct {
+	ID           int64
+	SeasonID     int64
+	StartsAt     pgtype.Timestamptz
+	Status       string
+	TournamentID pgtype.Int8
+	CreatedAt    pgtype.Timestamptz
+}
+
+type LeagueMember struct {
+	ID        int64
+	LeagueID  int64
+	AccountID int64
+	JoinedAt  pgtype.Timestamptz
+	LeftAt    pgtype.Timestamptz
+}
+
+type LeagueSeason struct {
+	ID        int64
+	LeagueID  int64
+	Number    int32
+	Matches   int32
+	WinBonus  int32
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+}
+
 type Session struct {
 	TokenHash  []byte
 	AccountID  int64
@@ -116,6 +157,7 @@ type TournamentPlayer struct {
 	Refund       int64
 	JoinedAt     pgtype.Timestamptz
 	EndedAt      pgtype.Timestamptz
+	League       bool
 }
 
 type WalletEntry struct {

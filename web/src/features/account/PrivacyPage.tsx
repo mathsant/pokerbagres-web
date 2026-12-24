@@ -43,6 +43,12 @@ export function PrivacyPage() {
                   resultado, com seu apelido.
                 </li>
               )}
+              {config?.leagues && (
+                <li>
+                  As ligas em que você está, as partidas em que confirmou presença e suas posições.
+                  Só os membros da liga e quem jogou a partida veem isso, com seu apelido.
+                </li>
+              )}
             </ul>
             <p>
               Seu nome, sua foto e sua senha do Google não são guardados. Nada é vendido nem usado

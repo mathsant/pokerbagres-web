@@ -13,13 +13,14 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/tournament"
 )
 
-// CancelAll ends every tournament when the server starts with the Sit & Go
-// off, before the tables are loaded. Who is in a queue gets the buy-in back;
-// who still plays shares what was not paid. Each tournament is one
+// CancelAll ends every tournament of the Sit & Go, or every match of the
+// leagues, when the server starts with them off, before the tables are loaded.
+// Who is in a queue gets the buy-in back; who still plays shares what was not
+// paid, which is nothing in a league. Each tournament is one
 // transaction, so a crash in the middle only leaves the rest for next time.
-func CancelAll(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
+func CancelAll(ctx context.Context, pool *pgxpool.Pool, leagues bool, log *slog.Logger) error {
 	q := db.New(pool)
-	ids, err := q.ListActiveTournaments(ctx)
+	ids, err := q.ListActiveTournaments(ctx, leagues)
 	if err != nil {
 		return fmt.Errorf("list tournaments: %w", err)
 	}
@@ -30,7 +31,7 @@ func CancelAll(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error 
 		}
 	}
 	if len(ids) > 0 {
-		log.Info("tournaments cancelled: the sit and go is off", "count", len(ids))
+		log.Info("tournaments cancelled: turned off", "leagues", leagues, "count", len(ids))
 	}
 	return nil
 }

@@ -77,6 +77,8 @@ export default defineConfig({
         SIT_AND_GO_MENU: '1000x2',
         SIT_AND_GO_START_DELAY: '3s',
         SIT_AND_GO_QUEUE_GRACE: '3s',
+        LEAGUES: 'true',
+        LEAGUE_START_GRACE: '20s',
         // Every run comes from this computer.
         SIGNUPS_PER_ADDRESS: '1000',
         EMAIL_CODES_PER_ADDRESS: '1000',

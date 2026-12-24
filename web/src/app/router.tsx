@@ -7,6 +7,10 @@ import { LoginPage } from '../features/account/LoginPage'
 import { PrivacyPage } from '../features/account/PrivacyPage'
 import { RegisterPage } from '../features/account/RegisterPage'
 import { SignupPage } from '../features/account/SignupPage'
+import { LeagueInvitePage } from '../features/league/LeagueInvitePage'
+import { LeaguePage } from '../features/league/LeaguePage'
+import { LeagueResultPage } from '../features/league/LeagueResultPage'
+import { LeaguesPage } from '../features/league/LeaguesPage'
 import { SitAndGoPage } from '../features/sitgo/SitAndGoPage'
 import { SitAndGoResultPage } from '../features/sitgo/SitAndGoResultPage'
 import { SitAndGoWatcher } from '../features/sitgo/SitAndGoWatcher'
@@ -28,6 +32,9 @@ export function TableRoute() {
   if (summary.error instanceof ApiError && summary.error.code === 'tournament_over') {
     return <Navigate to={`/sit-and-go/${code}`} replace />
   }
+  if (summary.error instanceof ApiError && summary.error.code === 'league_match_over') {
+    return <Navigate to={`/league/result/${code}`} replace />
+  }
   return <JoinTablePage code={code} />
 }
 
@@ -36,7 +43,24 @@ function SitAndGoResultRoute() {
   return <SitAndGoResultPage code={codeFromInvite(params.code ?? '') ?? ''} />
 }
 
-/** Every page, with what follows the person's Sit & Go over it. */
+function LeagueRoute() {
+  const id = Number(useParams().id)
+  return Number.isSafeInteger(id) ? (
+    <LeaguePage key={id} id={id} />
+  ) : (
+    <Navigate to="/league" replace />
+  )
+}
+
+function LeagueInviteRoute() {
+  return <LeagueInvitePage code={codeFromInvite(useParams().code ?? '') ?? ''} />
+}
+
+function LeagueResultRoute() {
+  return <LeagueResultPage code={codeFromInvite(useParams().code ?? '') ?? ''} />
+}
+
+/** Every page, with what follows the person's Sit & Go and league match over it. */
 function Shell() {
   return (
     <>
@@ -56,6 +80,10 @@ export const routes: RouteObject[] = [
       { path: '/m/:code', element: <TableRoute /> },
       { path: '/sit-and-go', element: <SitAndGoPage /> },
       { path: '/sit-and-go/:code', element: <SitAndGoResultRoute /> },
+      { path: '/league', element: <LeaguesPage /> },
+      { path: '/league/:id', element: <LeagueRoute /> },
+      { path: '/league/invite/:code', element: <LeagueInviteRoute /> },
+      { path: '/league/result/:code', element: <LeagueResultRoute /> },
       { path: '/wallet', element: <WalletPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },

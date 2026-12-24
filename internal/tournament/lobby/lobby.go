@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math/rand/v2"
 	"slices"
 	"strconv"
 	"sync"
@@ -70,22 +69,21 @@ type Lobby struct {
 	ctx  context.Context // ends with Close
 	stop context.CancelFunc
 
-	mu       sync.Mutex
-	watchers map[wallet.AccountID]map[*watcher]struct{}
-	absent   map[wallet.AccountID]*time.Timer // running while nobody watches
+	presence *account.Presence
+
+	mu     sync.Mutex
+	absent map[wallet.AccountID]*time.Timer // running while no page is connected
 }
 
-type watcher struct{ changed chan struct{} }
-
-// New returns a Lobby. It asks reg to report who ends a tournament, so it
-// must run before reg.Load; Open comes after it.
-func New(pool *pgxpool.Pool, cfg tournament.Config, reg *table.Registry, log *slog.Logger) *Lobby {
+// New returns a Lobby. It follows who is connected, so it must run before the
+// server listens; Open comes after reg.Load.
+func New(pool *pgxpool.Pool, cfg tournament.Config, reg *table.Registry, presence *account.Presence, log *slog.Logger) *Lobby {
 	ctx, stop := context.WithCancel(context.Background())
 	l := &Lobby{
 		pool: pool, q: db.New(pool), cfg: cfg, reg: reg, log: log, ctx: ctx, stop: stop,
-		watchers: map[wallet.AccountID]map[*watcher]struct{}{}, absent: map[wallet.AccountID]*time.Timer{},
+		presence: presence, absent: map[wallet.AccountID]*time.Timer{},
 	}
-	reg.OnTournamentEnd(l.notify)
+	presence.OnChange(l.presenceChanged)
 	return l
 }
 
@@ -263,7 +261,7 @@ func (l *Lobby) Join(ctx context.Context, id wallet.AccountID, tournamentID int6
 	l.mu.Lock()
 	l.watchAbsence(id)
 	l.mu.Unlock()
-	l.notify(tell)
+	l.presence.Notify(tell)
 	return nil
 }
 
@@ -273,38 +271,14 @@ func (l *Lobby) fill(ctx context.Context, q *db.Queries, t db.Tournament, player
 	if err := json.Unmarshal(t.Structure, &s); err != nil {
 		return "", fmt.Errorf("structure of the tournament: %w", err)
 	}
-	code, err := freeCode(ctx, q)
+	code, tableID, err := table.OpenTournamentTable(ctx, q, "Sit & Go "+thousands(t.BuyIn), s, accountsOf(players))
 	if err != nil {
-		return "", err
-	}
-	blinds := s.Blinds(0)
-	tableID, err := q.CreateTable(ctx, db.CreateTableParams{
-		Code: code, Name: "Sit & Go " + thousands(t.BuyIn), SmallBlind: blinds.Small, BigBlind: blinds.Big,
-		SeatCount: t.SeatCount, Visibility: "private", ChipKind: "tournament",
-	})
-	if err != nil {
-		return "", fmt.Errorf("create table: %w", err)
-	}
-	// The first hand moves the button from a random seat: still random.
-	if err := q.UpdateTable(ctx, db.UpdateTableParams{
-		ID: tableID, DealerSeat: int16(rand.IntN(int(t.SeatCount))), Status: string(table.TableOpen),
-	}); err != nil {
 		return "", err
 	}
 	for seat, p := range players {
-		a, err := q.GetAccount(ctx, p.AccountID)
-		if err != nil {
-			return "", fmt.Errorf("get account: %w", err)
-		}
-		pgSeat := pgtype.Int2{Int16: int16(seat), Valid: true}
-		if err := q.UpsertTablePlayer(ctx, db.UpsertTablePlayerParams{
-			TableID: tableID, GuestID: string(table.AccountPlayer(wallet.AccountID(p.AccountID))),
-			Nickname: a.Nickname.String, NicknameKey: a.NicknameKey.String, Seat: pgSeat,
-			Stack: s.StartingStack, Status: string(table.StatusActive), SatSeq: int64(seat + 1),
+		if err := q.SeatTournamentPlayer(ctx, db.SeatTournamentPlayerParams{
+			ID: p.ID, Seat: pgtype.Int2{Int16: int16(seat), Valid: true},
 		}); err != nil {
-			return "", err
-		}
-		if err := q.SeatTournamentPlayer(ctx, db.SeatTournamentPlayerParams{ID: p.ID, Seat: pgSeat}); err != nil {
 			return "", err
 		}
 	}
@@ -319,21 +293,6 @@ func (l *Lobby) fill(ctx context.Context, q *db.Queries, t db.Tournament, player
 		}
 	}
 	return code, nil
-}
-
-// freeCode draws an invite code no table uses. A repeated one inside the
-// transaction would end it.
-func freeCode(ctx context.Context, q *db.Queries) (string, error) {
-	for {
-		code := table.NewCode()
-		_, err := q.GetTableByCode(ctx, code)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return code, nil
-		}
-		if err != nil {
-			return "", err
-		}
-	}
 }
 
 // launch starts the table of a tournament that filled up. If the database
@@ -360,7 +319,7 @@ func (l *Lobby) launch(code string, players []wallet.AccountID) {
 			case <-time.After(retryPause):
 			}
 			if try() {
-				l.notify(players)
+				l.presence.Notify(players)
 				return
 			}
 		}
@@ -405,7 +364,7 @@ func (l *Lobby) Leave(ctx context.Context, id wallet.AccountID, tournamentID int
 		return nil
 	})
 	if err == nil {
-		l.notify(tell)
+		l.presence.Notify(tell)
 	}
 	return err
 }
@@ -425,50 +384,22 @@ func accountsOf(players []db.TournamentPlayer) []wallet.AccountID {
 	return ids
 }
 
-// Watch reports that a page of the account is connected, until stop is
-// called. changed receives something whenever Active may have changed.
-func (l *Lobby) Watch(id wallet.AccountID) (changed <-chan struct{}, stop func()) {
-	w := &watcher{changed: make(chan struct{}, 1)}
+// presenceChanged starts or stops the time to come back to the queue.
+func (l *Lobby) presenceChanged(id wallet.AccountID) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.watchers[id] == nil {
-		l.watchers[id] = map[*watcher]struct{}{}
-	}
-	l.watchers[id][w] = struct{}{}
-	if t := l.absent[id]; t != nil {
+	if !l.presence.Connected(id) {
+		l.watchAbsence(id)
+	} else if t := l.absent[id]; t != nil {
 		t.Stop()
 		delete(l.absent, id)
-	}
-	return w.changed, func() {
-		l.mu.Lock()
-		defer l.mu.Unlock()
-		delete(l.watchers[id], w)
-		if len(l.watchers[id]) == 0 {
-			delete(l.watchers, id)
-			l.watchAbsence(id)
-		}
-	}
-}
-
-// notify wakes the pages of these accounts. A page that did not read the last
-// signal yet needs no other one.
-func (l *Lobby) notify(ids []wallet.AccountID) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for _, id := range ids {
-		for w := range l.watchers[id] {
-			select {
-			case w.changed <- struct{}{}:
-			default:
-			}
-		}
 	}
 }
 
 // watchAbsence takes the account out of the queue if no page of it connects
 // in time. The caller holds mu.
 func (l *Lobby) watchAbsence(id wallet.AccountID) {
-	if len(l.watchers[id]) > 0 || l.absent[id] != nil || l.ctx.Err() != nil {
+	if l.presence.Connected(id) || l.absent[id] != nil || l.ctx.Err() != nil {
 		return
 	}
 	var t *time.Timer

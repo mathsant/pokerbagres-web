@@ -7,7 +7,7 @@ import styles from './panels.module.css'
 
 /** "Classificação" of a tournament, in place of the scoreboard (RF-018). */
 export function StandingsPanel(props: { tournament: Tournament; onClose: () => void }) {
-  const { standings } = props.tournament
+  const { standings, isLeague } = props.tournament
   const mine = standings.findIndex((s) => s.isYou)
   return (
     <Dialog title="Classificação" onClose={props.onClose}>
@@ -16,14 +16,14 @@ export function StandingsPanel(props: { tournament: Tournament; onClose: () => v
         columns={[
           { label: 'Jogador' },
           { label: 'Fichas', align: 'right' },
-          { label: 'Prêmio', align: 'right' },
+          ...(isLeague ? [] : [{ label: 'Prêmio', align: 'right' as const }]),
         ]}
         rows={standings.map((s) => {
           const name = s.isDeleted ? DELETED_ACCOUNT : s.nickname
           return [
             s.away ? `${name} (ausente)` : name,
             s.position > 0 ? `${s.position}º lugar` : formatChips(s.stack),
-            s.prize > 0 ? formatChips(s.prize) : '–',
+            ...(isLeague ? [] : [s.prize > 0 ? formatChips(s.prize) : '–']),
           ]
         })}
         highlightRow={mine >= 0 ? mine : undefined}
@@ -38,18 +38,19 @@ export function StandingsPanel(props: { tournament: Tournament; onClose: () => v
 interface LeaveProps {
   /** Already eliminated: leaving changes nothing. */
   out: boolean
+  isLeague: boolean
   onLeave: () => void
   onClose: () => void
 }
 
 /** Leaving does not give the buy-in back, so it asks first (RF-019). */
-export function LeaveTournamentDialog({ out, onLeave, onClose }: LeaveProps) {
+export function LeaveTournamentDialog({ out, isLeague, onLeave, onClose }: LeaveProps) {
   return (
     <Dialog title="Sair da mesa?" onClose={onClose}>
       <p className={styles.text}>
         {out
-          ? 'Você já foi eliminado. O resultado fica guardado nos movimentos da Carteira.'
-          : 'A entrada não volta. Você fica ausente: suas fichas continuam pagando blinds, e dá para voltar ao jogo enquanto elas durarem.'}
+          ? `Você já foi eliminado. O resultado fica guardado ${isLeague ? 'na página da liga' : 'nos movimentos da Carteira'}.`
+          : `${isLeague ? '' : 'A entrada não volta. '}Você fica ausente: suas fichas continuam pagando blinds, e dá para voltar ao jogo enquanto elas durarem.`}
       </p>
       <div className={styles.buttons}>
         <Button size="md" onClick={onLeave}>
