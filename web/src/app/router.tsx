@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet, useParams, type RouteObject } from 'react-router'
 import { HomePage } from '../features/lobby/HomePage'
-import { CreateTablePage } from '../features/lobby/CreateTablePage'
 import { JoinTablePage } from '../features/lobby/JoinTablePage'
+import { TablesPage } from '../features/lobby/TablesPage'
 import { ForgotPasswordPage } from '../features/account/ForgotPasswordPage'
 import { LoginPage } from '../features/account/LoginPage'
 import { PrivacyPage } from '../features/account/PrivacyPage'
@@ -76,7 +76,14 @@ export const routes: RouteObject[] = [
     element: <Shell />,
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/new', element: <CreateTablePage /> },
+      // One page for both: /new is the same one with the window over it.
+      {
+        element: <TablesPage />,
+        children: [
+          { path: '/tables', element: null },
+          { path: '/new', element: null },
+        ],
+      },
       { path: '/m/:code', element: <TableRoute /> },
       { path: '/sit-and-go', element: <SitAndGoPage /> },
       { path: '/sit-and-go/:code', element: <SitAndGoResultRoute /> },

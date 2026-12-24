@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import type { OpenTable } from '../../../generated/messages'
 import { useOpenTables } from '../../../shared/api/queries'
 import { Button } from '../../../shared/components/Button'
@@ -9,11 +8,16 @@ import { formatChips } from '../../../shared/format'
 import layout from '../lobby.module.css'
 import styles from './OpenTables.module.css'
 
+interface Props {
+  /** Called with the button that asks for a new table. */
+  onCreate: (opener: HTMLElement) => void
+}
+
 /**
- * "Mesas abertas" of the home page (design/screens/home.md): the public tables
+ * "Mesas abertas" of the tables page (design/screens/home.md): the public tables
  * with someone there, in the order of the server.
  */
-export function OpenTables() {
+export function OpenTables({ onCreate }: Props) {
   const list = useOpenTables()
   const [onlyFree, setOnlyFree] = useState(false)
 
@@ -26,7 +30,7 @@ export function OpenTables() {
     )
   } else if (list.isError) {
     content = (
-      <div className={styles.failure}>
+      <div className={styles.message}>
         <p role="alert">Não deu para carregar as mesas.</p>
         <Button
           variant="secondary"
@@ -52,10 +56,20 @@ export function OpenTables() {
       )
     } else {
       content = (
-        <p className={layout.note}>
-          {all.length > 0 ? 'Todas as mesas abertas estão cheias.' : 'Nenhuma mesa aberta agora.'}{' '}
-          <Link to="/new">Crie a sua</Link>
-        </p>
+        <div className={styles.message}>
+          <p className={layout.note}>
+            {all.length > 0 ? 'Todas as mesas abertas estão cheias.' : 'Nenhuma mesa aberta agora.'}
+          </p>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={(e) => {
+              onCreate(e.currentTarget)
+            }}
+          >
+            Crie a sua
+          </Button>
+        </div>
       )
     }
   }

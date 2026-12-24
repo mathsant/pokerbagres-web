@@ -79,6 +79,8 @@ specs/007-email-password-login: a entrada na TopBar oferece também e-mail e sen
 
 specs/010-landing-page: a [Landing](landing.md) substitui a abertura desta tela em "/". Daqui continua valendo "Mesas abertas".
 
+specs/014-tables-page-create-modal: "Mesas abertas" sai de "/" e vai para a página Mesas, aberta pela aba "Mesas". Diverge do design, que junta tudo numa tela só.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 async function sit(page: Page, nickname: string) {
   await page.getByLabel('Como quer aparecer na mesa?').fill(nickname)
@@ -16,7 +16,7 @@ test('the typed amount is the one that is bet, with Enter and with the button', 
   await ana.goto('/')
   await openCreateTable(ana)
   await ana.getByLabel('Nome da mesa').fill('Mesa do valor')
-  await ana.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(ana)
   const invite = await ana.getByLabel('Link da mesa').inputValue()
   await ana.getByRole('link', { name: 'Ir para a mesa' }).click()
   await sit(ana, 'Ana')

@@ -10,7 +10,7 @@ import styles from './TopBar.module.css'
 
 interface Props {
   /** The tab of the current page. */
-  active?: 'home' | 'sitAndGo' | 'league' | 'none'
+  active?: 'tables' | 'sitAndGo' | 'league' | 'none'
 }
 
 /**
@@ -18,7 +18,7 @@ interface Props {
  * balance with an account, the way in without one, and neither with accounts
  * off. "Sit & Go" and "Liga" show only when they are on.
  */
-export function TopBar({ active = 'home' }: Props) {
+export function TopBar({ active = 'none' }: Props) {
   const config = useConfig().data
   return (
     <header className={styles.bar}>
@@ -27,9 +27,9 @@ export function TopBar({ active = 'home' }: Props) {
       </Link>
       <nav aria-label="Principal" className={styles.nav}>
         <Link
-          to="/"
-          className={[styles.tab, active === 'home' && styles.active].filter(Boolean).join(' ')}
-          aria-current={active === 'home' ? 'page' : undefined}
+          to="/tables"
+          className={[styles.tab, active === 'tables' && styles.active].filter(Boolean).join(' ')}
+          aria-current={active === 'tables' ? 'page' : undefined}
         >
           Mesas
         </Link>

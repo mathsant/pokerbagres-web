@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Guest, Me } from '../../generated/messages'
 import { ME } from '../../test/account'
@@ -30,6 +30,16 @@ describe('TopBar', () => {
     expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacy')
     expect(screen.queryByRole('link', { name: /Carteira/ })).not.toBeInTheDocument()
+  })
+
+  it('leads to the tables, and marks the tab only there', async () => {
+    setup(true, ME)
+    const tab = await screen.findByRole('link', { name: 'Mesas' })
+    expect(tab).toHaveAttribute('href', '/tables')
+    expect(tab).not.toHaveAttribute('aria-current')
+    cleanup()
+    renderPage(<TopBar active="tables" />)
+    expect(screen.getByRole('link', { name: 'Mesas' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('has the Sit & Go tab only when it is on', async () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 const ART = /\/assets\/[\w-]+\.svg$/
 
@@ -23,7 +23,7 @@ async function createTable(page: Page): Promise<string> {
   await page.goto('/')
   await openCreateTable(page)
   await page.getByLabel('Nome da mesa').fill('Mesa enfeitada')
-  await page.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(page)
   const invite = await page.getByLabel('Link da mesa').inputValue()
   await page.getByRole('link', { name: 'Ir para a mesa' }).click()
   await sit(page, 'Ana')

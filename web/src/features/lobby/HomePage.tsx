@@ -10,12 +10,8 @@ import { LoginNotice } from '../account/LoginNotice'
 import { HeroTable } from '../landing/HeroTable'
 import { LandingFooter, LandingSections } from '../landing/LandingSections'
 import styles from '../landing/landing.module.css'
-import { OpenTables } from './components/OpenTables'
 
-/**
- * Home: the landing page (design/screens/landing.md) and, when public tables
- * are on, the open ones (design/screens/home.md).
- */
+/** Home: the landing page (design/screens/landing.md). */
 export function HomePage() {
   const navigate = useNavigate()
   const config = useConfig().data
@@ -73,11 +69,6 @@ export function HomePage() {
               <HeroTable />
             </div>
           </section>
-          {config?.publicTables && (
-            <div className={[styles.wrap, styles.openTables].join(' ')}>
-              <OpenTables />
-            </div>
-          )}
           <LandingSections />
         </main>
         <LandingFooter />

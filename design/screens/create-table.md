@@ -90,6 +90,8 @@ specs/006-accounts-wallet: "Só contas", sem bots e com o aviso. Diverge do desi
 specs/007-email-password-login: ao escolher "Só contas" sem conta, a entrada oferece também e-mail e senha.
 specs/011-reveal-hands: opção "Revelar as mãos no fim", só com "Só com o link". Não está no design.
 
+specs/014-tables-page-create-modal: o mesmo conteúdo numa janela por cima da página Mesas. Diverge do design, que é uma página inteira.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

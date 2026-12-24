@@ -5,15 +5,13 @@ import { ME } from '../../test/account'
 import { mockFetch, renderPage } from '../../test/render'
 import { HomePage } from './HomePage'
 
-type Reply = { status?: number; body: unknown }
-
 /** "Criar mesa" shows more than once on the page: these tests want the main one. */
 function opening() {
   return within(screen.getByRole('region', { name: 'Poker com os amigos, sem valer dinheiro' }))
 }
 
-function renderHome(publicTables = false, list: Reply = { body: { tables: [] } }) {
-  const fetch = mockFetch((url) => (url === '/api/config' ? { body: { publicTables } } : list))
+function renderHome(publicTables = false) {
+  const fetch = mockFetch(() => ({ body: { publicTables } }))
   renderPage(<HomePage />)
   return fetch
 }
@@ -47,28 +45,14 @@ describe('HomePage', () => {
     expect(screen.getByText(/Para maiores de 18 anos/)).toBeInTheDocument()
   })
 
-  it('never asks for the list with public tables off', async () => {
-    const fetch = renderHome()
+  it('leaves the open tables to their own page', async () => {
+    const fetch = renderHome(true)
     await vi.waitFor(() => {
       expect(fetch).toHaveBeenCalledWith('/api/config', expect.anything())
     })
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByText('Mesas abertas')).not.toBeInTheDocument()
     expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows the open tables with public tables on', async () => {
-    renderHome(true)
-    expect(await screen.findByRole('heading', { name: 'Mesas abertas' })).toBeInTheDocument()
-  })
-
-  it('still takes an invite when the list fails', async () => {
-    renderHome(true, { status: 500, body: { error: 'internal_error' } })
-    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
-    expect(opening().getByRole('link', { name: 'Criar mesa' })).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Recebeu um convite?'), '7K2QM9XA')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(screen.getByText('table route')).toBeInTheDocument()
   })
 
   it('explains the game in the order of the design', () => {
@@ -87,13 +71,6 @@ describe('HomePage', () => {
     }
   })
 
-  it('puts the open tables right after the opening', async () => {
-    renderHome(true)
-    await screen.findByRole('heading', { name: 'Mesas abertas' })
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles.slice(0, 2)).toEqual(['Mesas abertas', 'Do link à mesa em três passos'])
-  })
-
   it('clears the error of the invite when the text changes', async () => {
     renderHome()
     const field = screen.getByLabelText('Recebeu um convite?')
@@ -106,8 +83,9 @@ describe('HomePage', () => {
 
   it('has a plain top with nothing else turned on', async () => {
     const fetch = renderHome(true)
-    await screen.findByRole('heading', { name: 'Mesas abertas' })
-    expect(fetch).toHaveBeenCalledWith('/api/config', expect.anything())
+    await vi.waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith('/api/config', expect.anything())
+    })
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(
       within(screen.getByRole('banner')).getByRole('link', { name: 'Criar mesa' }),

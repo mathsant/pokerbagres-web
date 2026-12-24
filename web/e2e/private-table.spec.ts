@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test'
-import { openCreateTable } from './home'
+import { confirmCreateTable, openCreateTable } from './home'
 
 const RESULT = / leva |venceu |O pote é seu/
 
@@ -7,7 +7,7 @@ async function createTable(page: Page, name: string): Promise<string> {
   await page.goto('/')
   await openCreateTable(page)
   await page.getByLabel('Nome da mesa').fill(name)
-  await page.getByRole('button', { name: 'Criar mesa' }).click()
+  await confirmCreateTable(page)
   await expect(page.getByText('Mesa pronta. Chame o pessoal')).toBeVisible()
   const link = await page.getByLabel('Link da mesa').inputValue()
   await page.getByRole('link', { name: 'Ir para a mesa' }).click()
