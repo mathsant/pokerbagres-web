@@ -1,4 +1,4 @@
-import { screen, waitFor, fireEvent } from '@testing-library/react'
+import { screen, waitFor, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Guest, Me } from '../../generated/messages'
@@ -143,6 +143,29 @@ describe('CreateTablePage', () => {
     await screen.findByText('Mesa pronta. Chame o pessoal')
     const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
     expect(JSON.parse(call?.[1]?.body as string)).toMatchObject({ visibility: 'public' })
+  })
+
+  it('reveals the hands only when asked, and only by the link', async () => {
+    const fetch = setup(undefined, true)
+    await userEvent.type(await screen.findByLabelText('Nome da mesa'), 'Mesa')
+    const group = screen.getByRole('group', { name: 'Revelar as mãos no fim' })
+    expect(within(group).getByRole('button', { name: 'Não' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(within(group).getByRole('button', { name: 'Sim' }))
+    expect(group).toHaveTextContent('inclusive de quem desistiu')
+
+    const sent = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
+      await screen.findByText('Mesa pronta. Chame o pessoal')
+      const calls = fetch.mock.calls.filter(([url]) => url === '/api/tables')
+      return JSON.parse(calls.at(-1)?.[1]?.body as string) as Record<string, unknown>
+    }
+    expect(await sent()).toMatchObject({ revealHands: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Qualquer pessoa' }))
+    expect(screen.queryByText('Revelar as mãos no fim')).not.toBeInTheDocument()
+    expect(await sent()).not.toHaveProperty('revealHands')
   })
 
   it.each([

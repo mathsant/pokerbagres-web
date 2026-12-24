@@ -183,6 +183,12 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                   Os lugares estão ocupados, mas você entra na próxima mão no lugar de um bot.
                 </p>
               )}
+              {summary.revealHands && (
+                <p className={layout.lead}>
+                  Nesta mesa, no fim de cada mão, as cartas de todos abrem, inclusive de quem
+                  desistiu.
+                </p>
+              )}
               {!buyIn && (
                 <TextInput
                   label="Como quer aparecer na mesa?"

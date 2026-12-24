@@ -286,8 +286,17 @@ export function planScene(prev: TableStateMessage, next: TableStateMessage): Fra
     push(TIMES.beforeResult)
   }
   shownResult = true
+  // Hands that only a table with revealHands opens, after the whole board (spec
+  // 011, RF-010). The own cards are already up, unless the player folded.
+  const late = (result.revealed ?? []).filter((r) =>
+    r.seat === mySeat ? r.folded : !revealed.includes(r.seat),
+  )
   push(result.shown.length > 0 ? TIMES.showdownResult : TIMES.foldResult, {
-    sounds: won.has(mySeat) ? [{ kind: 'win', at: 0 }] : [],
+    motions: late.map(({ seat }) => ({ kind: 'reveal', seat })),
+    sounds: [
+      ...(late.length > 0 ? [{ kind: 'card' as const, at: 0 }] : []),
+      ...(won.has(mySeat) ? [{ kind: 'win' as const, at: 0 }] : []),
+    ],
   })
   const payouts = [...won].map(([seat, amount]) => ({ seat, amount }))
   push(TIMES.pay, {

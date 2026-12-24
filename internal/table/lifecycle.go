@@ -116,9 +116,9 @@ func (t *Table) afterAction() {
 }
 
 // endPauseTime is how long the result stays on screen: longer the more there
-// is to show (spec 004, RF-012).
+// is to show (spec 004, RF-012; spec 011, RF-011).
 func (t *Table) endPauseTime() time.Duration {
-	if r, ok := t.hand.Result(); !ok || len(r.Shown) == 0 {
+	if r, ok := t.hand.Result(); !ok || len(r.Shown) == 0 && !t.revealHands {
 		return t.rules.FoldPause
 	}
 	missing := streetsDealt(t.boardCards()) - streetsDealt(t.boardSeen)

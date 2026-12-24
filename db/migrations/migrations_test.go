@@ -444,3 +444,22 @@ func TestLeaguesMigration(t *testing.T) {
 		t.Fatalf("up again: %v", err)
 	}
 }
+
+// Only a private table played with table chips reveals the hands.
+func TestMigrationRevealHandsCheck(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	insert := func(code, visibility, chips string, reveal bool) error {
+		_, err := pool.Exec(t.Context(), `INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status, visibility, chip_kind, reveal_hands)
+			VALUES ($1, 'x', 10, 20, 6, 'g', 'open', $2, $3, $4)`, code, visibility, chips, reveal)
+		return err
+	}
+	if err := insert("ABCDEFGH", "private", "table", true); err != nil {
+		t.Fatalf("private table: %v", err)
+	}
+	if err := insert("ABCDEFGJ", "public", "table", false); err != nil {
+		t.Fatalf("public table without it: %v", err)
+	}
+	if insert("ABCDEFGK", "public", "table", true) == nil || insert("ABCDEFGM", "private", "wallet", true) == nil {
+		t.Fatal("reveal_hands accepted at another kind of table")
+	}
+}

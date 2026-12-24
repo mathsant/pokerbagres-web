@@ -21,6 +21,7 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
       chipKind: 'table',
       closing: false,
       saving: false,
+      revealHands: false,
     },
     you: { seat: 0, status: 'active', isHost: true },
     seats: [null, null],

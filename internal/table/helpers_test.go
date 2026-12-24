@@ -103,6 +103,9 @@ func viewCards(v TableView) []card.Card {
 				out = append(out, sh.HoleCards...)
 				out = append(out, sh.Rank.Cards...)
 			}
+			for _, d := range h.Revealed {
+				out = append(out, d.HoleCards...)
+			}
 			for _, p := range r.Pots {
 				for _, w := range p.Winners {
 					if w.Rank != nil {

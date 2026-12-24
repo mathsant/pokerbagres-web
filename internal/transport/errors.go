@@ -37,6 +37,7 @@ var httpErrors = []struct {
 	{table.ErrBlockedNickname, http.StatusBadRequest, "blocked_nickname"},
 	{table.ErrGuestTableLimit, http.StatusConflict, "guest_table_limit"},
 	{table.ErrBotsNotAllowed, http.StatusBadRequest, "bots_not_allowed"},
+	{table.ErrRevealNotAllowed, http.StatusBadRequest, "reveal_not_allowed"},
 	{table.ErrInvalidBuyIn, http.StatusBadRequest, "invalid_buy_in"},
 	{table.ErrAccountRequired, http.StatusUnauthorized, "account_required"},
 	{table.ErrAccountsDisabled, http.StatusForbidden, "accounts_disabled"},

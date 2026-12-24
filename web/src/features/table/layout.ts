@@ -25,6 +25,8 @@ export interface Geometry {
   plates: readonly (readonly [number, number, number])[]
   cards: readonly Pt[]
   bets: readonly Pt[]
+  /** Name of a revealed hand of positions 1-5: middle, edge, width, side. */
+  revealed: readonly ({ x: number; y: number; width: number; below?: boolean } | null)[]
   /** Dealer button, from the center of the plane. */
   dealer: readonly Pt[]
   pot: Pt
@@ -84,6 +86,14 @@ export const DESK: Geometry = {
     [806, 284],
     [890, 330],
     [988, 562],
+  ],
+  revealed: [
+    null,
+    { x: 122, y: 430, width: 220 },
+    { x: 318, y: 192, width: 240 },
+    { x: 720, y: 156, width: 300 },
+    { x: 1122, y: 192, width: 240 },
+    { x: 1318, y: 430, width: 220 },
   ],
   dealer: [
     [-150, 235],
@@ -150,6 +160,14 @@ export const MOB: Geometry = {
     [204, 206],
     [306, 288],
     [306, 476],
+  ],
+  revealed: [
+    null,
+    { x: 56, y: 444, width: 106, below: true },
+    { x: 56, y: 150, width: 106 },
+    { x: 195, y: 72, width: 200 },
+    { x: 334, y: 150, width: 106 },
+    { x: 334, y: 444, width: 106, below: true },
   ],
   dealer: [
     [-62, 158],

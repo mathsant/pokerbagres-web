@@ -42,6 +42,7 @@ export function CreateTablePage() {
   const [seats, setSeats] = useState<number>()
   const [bots, setBots] = useState(0)
   const [botLevel, setBotLevel] = useState<BotLevel>('medium')
+  const [reveal, setReveal] = useState(false)
   const [copied, setCopied] = useState(false)
 
   if (config.isPending) return <LoadingPage />
@@ -90,6 +91,7 @@ export function CreateTablePage() {
       ...(isPublic ? { visibility: 'public' as const } : {}),
       ...(wallet ? { chipKind: 'wallet' as const } : {}),
       ...(botCount > 0 ? { bots: botCount, botLevel } : {}),
+      ...(access === 'link' && reveal ? { revealHands: true } : {}),
     })
   }
 
@@ -299,6 +301,34 @@ export function CreateTablePage() {
                     </button>
                   ))}
                 </div>
+              </fieldset>
+            )}
+            {access === 'link' && (
+              <fieldset className={styles.group}>
+                <legend className={styles.legend}>Revelar as mãos no fim</legend>
+                <div className={styles.segments}>
+                  {[false, true].map((r) => (
+                    <button
+                      key={String(r)}
+                      type="button"
+                      className={styles.segment}
+                      aria-pressed={r === reveal}
+                      onClick={() => {
+                        edit(() => {
+                          setReveal(r)
+                        })
+                      }}
+                    >
+                      {r ? 'Sim' : 'Não'}
+                    </button>
+                  ))}
+                </div>
+                {reveal && (
+                  <p className={layout.note}>
+                    Quando a mão acaba, abrem as cartas de todos, inclusive de quem desistiu. Bom
+                    para quem está aprendendo. Não dá para mudar depois.
+                  </p>
+                )}
               </fieldset>
             )}
           </div>

@@ -42,6 +42,9 @@ type NewTable struct {
 	Creator    account.GuestID
 	Public     bool
 	Wallet     bool // played with wallet chips, by accounts only
+	// RevealHands opens the cards of everyone when a hand ends. Never at a
+	// public, wallet or tournament table.
+	RevealHands bool
 	// CreatorAddress is kept only while a public table is open, for the limit
 	// of tables per address. It is never logged nor sent to anyone.
 	CreatorAddress string
@@ -71,10 +74,12 @@ type TableRecord struct {
 	Public     bool
 	Wallet     bool
 	Closing    bool // closes when the running hand ends
-	Status     TableStatus
-	DealerSeat int
-	HandSeq    int64
-	ClosedAt   *time.Time
+	// RevealHands never changes after the table is created.
+	RevealHands bool
+	Status      TableStatus
+	DealerSeat  int
+	HandSeq     int64
+	ClosedAt    *time.Time
 
 	CreatorAddress string
 }

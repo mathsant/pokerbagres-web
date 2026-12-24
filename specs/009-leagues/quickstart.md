@@ -30,6 +30,8 @@ Confira no celular em pé e no computador.
 
 ## Antes de ligar em produção
 
+> Ligado no `render.yaml` em 2026-12-24 sem cumprir esta lista, por decisão registrada em `docs/deploy.md`. Os itens abertos continuam valendo como pendência.
+
 - [ ] Contas ligadas, com a lista de `specs/006-accounts-wallet/quickstart.md` cumprida.
 - [ ] Uma partida de 4 ou mais pessoas jogada até o fim no ambiente de teste.
 - [ ] `LEAGUES=true` no serviço.

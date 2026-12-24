@@ -4,9 +4,8 @@ import { TopBar } from '../../shared/components/TopBar'
 import layout from '../lobby/lobby.module.css'
 import styles from './account.module.css'
 
-// Fill in before turning accounts on in production
-// (specs/006-accounts-wallet/quickstart.md, "Antes de ligar em produção").
-const CONTACT = '[contato do responsável: preencher antes de ligar as contas]'
+const CONTACT_URL = 'https://github.com/mathsant/pokerbagres-web/issues'
+// Fill in before turning EMAIL_CONFIRMATION on in production.
 const MAIL_SERVICE = '[serviço de e-mail: preencher antes de ligar a entrada com senha]'
 
 /** What an account keeps, why, for how long and how to delete it (RF-012). */
@@ -102,7 +101,11 @@ export function PrivacyPage() {
           </section>
           <section>
             <h2>Contato</h2>
-            <p>Dúvidas ou pedidos sobre seus dados: {CONTACT}</p>
+            <p>
+              Dúvidas ou pedidos sobre seus dados:{' '}
+              <a href={CONTACT_URL}>abra uma issue no GitHub</a>. O que você escreve lá é público:
+              não inclua seu e-mail nem sua senha.
+            </p>
           </section>
           <p>
             <Link to="/">Voltar ao Início</Link>

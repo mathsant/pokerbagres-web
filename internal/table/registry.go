@@ -22,6 +22,8 @@ var (
 	ErrInvalidBlinds = errors.New("table: invalid blinds")
 	ErrInvalidSeats  = errors.New("table: invalid seat count")
 	ErrInvalidBots   = errors.New("table: invalid bot count")
+	// ErrRevealNotAllowed refuses opening the hands at a public or wallet table.
+	ErrRevealNotAllowed = errors.New("table: hands are revealed only at private tables")
 )
 
 const (
@@ -39,7 +41,10 @@ type CreateConfig struct {
 	BotLevel   bot.Level // required when Bots > 0
 	Public     bool      // open to anyone, on the list of public tables
 	Wallet     bool      // played with wallet chips, by accounts only
-	Address    string    // of who creates a public table; "" is not limited
+	// RevealHands opens the cards of everyone when a hand ends; only at a
+	// private table with table chips.
+	RevealHands bool
+	Address     string // of who creates a public table; "" is not limited
 }
 
 // Summary is what an invite shows (contracts/http-api.md). For a closed table
@@ -54,6 +59,7 @@ type Summary struct {
 	StartingStack int64
 	Public        bool
 	Wallet        bool
+	RevealHands   bool        // the cards of everyone open when a hand ends
 	Tournament    bool        // no one sits here: people enter by the queue
 	League        bool        // Tournament of a league
 	BuyIn         BuyInLimits // of you, at a wallet table
@@ -192,6 +198,9 @@ func (r *Registry) Create(ctx context.Context, host account.GuestID, cfg CreateC
 			return "", err
 		}
 	}
+	if cfg.RevealHands && (cfg.Public || cfg.Wallet) {
+		return "", ErrRevealNotAllowed
+	}
 	if cfg.Wallet {
 		if !r.rules.Accounts {
 			return "", ErrAccountsDisabled
@@ -231,6 +240,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 			Code: r.newCode(), Name: name, SmallBlind: cfg.SmallBlind, BigBlind: cfg.BigBlind,
 			SeatCount: cfg.Seats, Host: host,
 			Creator: host, Public: cfg.Public, Wallet: cfg.Wallet, CreatorAddress: address,
+			RevealHands: cfg.RevealHands,
 		}
 		id, err := r.store.CreateTable(ctx, nt)
 		if errors.Is(err, ErrCodeTaken) {
@@ -243,6 +253,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: nt.SmallBlind, BigBlind: nt.BigBlind,
 			SeatCount: nt.SeatCount, Host: host, Status: TableOpen, DealerSeat: -1,
 			Creator: host, Public: nt.Public, Wallet: nt.Wallet, CreatorAddress: nt.CreatorAddress,
+			RevealHands: nt.RevealHands,
 		}})
 		if cfg.Bots > 0 {
 			// The bots sit through the table goroutine, before the code is
@@ -349,7 +360,8 @@ func (t *Table) summary(you account.GuestID) Summary {
 		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(t.bigBlind),
 		Public: t.public, Wallet: t.wallet, Tournament: t.tour != nil, League: t.tour != nil && t.tour.league(),
-		You: SummaryYou{IsHost: you == t.host},
+		RevealHands: t.revealHands,
+		You:         SummaryYou{IsHost: you == t.host},
 	}
 	for seat, p := range t.seats {
 		if p == nil {

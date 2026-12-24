@@ -38,18 +38,21 @@ type sixHanded struct {
 	last    []table.TableView
 	dealt   map[int][]card.Card // hole cards of hand 2, by seat
 	checked int
+	reveal  bool // the table opens every hand after its end
 }
 
-func newSixHanded(t *testing.T) *sixHanded {
+func newSixHanded(t *testing.T) *sixHanded { return newSixHandedWith(t, false) }
+
+func newSixHandedWith(t *testing.T, reveal bool) *sixHanded {
 	t.Helper()
 	reg := table.NewRegistry(tabletest.NewMemStore(), fastRules(), table.CryptoShuffle, discard)
 	t.Cleanup(func() { reg.Shutdown(context.Background()) })
-	code, err := reg.Create(t.Context(), "host", table.CreateConfig{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 6})
+	code, err := reg.Create(t.Context(), "host", table.CreateConfig{Name: "Mesa", SmallBlind: 25, BigBlind: 50, Seats: 6, RevealHands: reveal})
 	if err != nil {
 		t.Fatal(err)
 	}
 	tbl, _ := reg.Get(t.Context(), code)
-	s := &sixHanded{t: t, tbl: tbl, last: make([]table.TableView, 6)}
+	s := &sixHanded{t: t, tbl: tbl, reveal: reveal, last: make([]table.TableView, 6)}
 	for i := range 6 {
 		g := account.GuestID(fmt.Sprintf("g%d", i))
 		if _, err := tbl.Sit(t.Context(), g, fmt.Sprintf("P%d", i)); err != nil {
@@ -119,7 +122,8 @@ func (s *sixHanded) drain() {
 
 // checkLeak fails if the JSON sent to seat holds a card of another seat that
 // the seat may not see: before the end of the hand, none; at the end, only
-// the hands of players who did not fold, and only if two or more remain.
+// the hands of players who did not fold, and only if two or more remain. A
+// table that reveals the hands opens all of them then, and none before.
 func (s *sixHanded) checkLeak(seat int, v table.TableView, js string) {
 	s.t.Helper()
 	s.checked++
@@ -136,6 +140,16 @@ func (s *sixHanded) checkLeak(seat int, v table.TableView, js string) {
 		if !folded[other] {
 			inHand++
 		}
+	}
+	if s.reveal && v.Table.Phase == table.PhaseShowdownPause {
+		for other, cards := range s.dealt {
+			for _, c := range cards {
+				if !containsCard(js, c) {
+					s.t.Fatalf("message to seat %d does not reveal %s of seat %d:\n%s", seat, c, other, js)
+				}
+			}
+		}
+		return
 	}
 	showdown := v.Table.Phase == table.PhaseShowdownPause && inHand >= 2
 	for other, cards := range s.dealt {
@@ -176,9 +190,10 @@ func TestLeakTableState(t *testing.T) {
 			return poker.Action{Type: poker.Fold}
 		}},
 	}
-	for _, p := range policies {
-		t.Run(p.name, func(t *testing.T) {
-			s := newSixHanded(t)
+	for i := range 2 * len(policies) {
+		p, reveal := policies[i/2], i%2 == 1
+		t.Run(fmt.Sprintf("%s, reveal %v", p.name, reveal), func(t *testing.T) {
+			s := newSixHandedWith(t, reveal)
 			for step := 0; s.last[0].Table.Phase == table.PhasePlaying && s.last[0].Table.HandSeq == 2; step++ {
 				toAct := s.last[0].Hand.ToAct
 				l := s.last[toAct].You.Legal

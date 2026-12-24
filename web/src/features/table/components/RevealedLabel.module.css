@@ -1,0 +1,44 @@
+/* Over the felt, away from cards, plates and the board. */
+.label {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  line-height: 1.15;
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  text-shadow: var(--shadow-text-message);
+  pointer-events: none;
+}
+
+.above {
+  flex-direction: column;
+  transform: translate(-50%, -100%);
+}
+
+.below {
+  flex-direction: column;
+  transform: translateX(-50%);
+}
+
+.folded {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--color-text);
+  color: var(--color-ink-on-light);
+  font-weight: var(--weight-bold);
+  font-size: 14px;
+  text-shadow: none;
+}
+
+:global(.mob) .label {
+  font-size: 13px;
+  gap: 2px;
+}
+
+:global(.mob) .folded {
+  font-size: 12px;
+  padding: 1px 7px;
+}

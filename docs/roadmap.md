@@ -19,7 +19,8 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | 6.1 | `feat/email-password-login` | Entrada com e-mail e senha (`specs/007-email-password-login`) | 6 | M | em implementação |
 | 7 | `feat/sit-and-go` | Sit & Go | 2, 6 | M | em implementação |
 | 8 | `feat/leagues` | Ligas | 6, 7 | M | em implementação |
-| — | `feat/landing-page` | Landing page, marca e ícones (`specs/010-landing-page`) | 2 | M | em implementação |
+| — | `feat/landing-page` | Landing page, marca e ícones (`specs/010-landing-page`) | 2 | M | pronta |
+| — | `feat/reveal-hands` | Revelar as mãos no fim, em mesa privada (`specs/011-reveal-hands`) | 2, 4 | P | em implementação |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.
 
@@ -58,7 +59,7 @@ Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar,
 - o deploy sai da branch principal, à mão, depois do CI verde;
 - o provedor, o banco, os limites do plano gratuito e os passos estão em `docs/deploy.md`.
 
-Um site no ar é acessível por qualquer pessoa, mesmo que as mesas sejam só por link. A mesa privada vai ao ar sem consulta ao advogado, por decisão registrada em `docs/deploy.md`. A consulta continua valendo para as mesas públicas (entrega 5).
+Um site no ar é acessível por qualquer pessoa, mesmo que as mesas sejam só por link. A mesa privada vai ao ar sem consulta ao advogado, por decisão registrada em `docs/deploy.md`. As mesas públicas e as contas também, por decisão registrada no mesmo arquivo.
 
 ## Valores iniciais
 
@@ -377,6 +378,8 @@ Deixar qualquer pessoa achar uma mesa aberta e sentar, sem convite e sem conta.
 O jogador passa a poder criar uma mesa "Qualquer pessoa", ver a lista de mesas abertas no Início e sentar numa delas com um apelido.
 
 > **Não abrir ao público antes de confirmar com um advogado as regras de idade do ECA Digital.** A entrega é feita e fica fechada ao público, atrás de uma configuração, até essa resposta. Se o advogado exigir conta ou verificação de idade, a ordem com a entrega 6 é revista nesse momento.
+>
+> **2026-12-24**: ligadas em produção sem a resposta, por decisão de Matheus registrada em `docs/deploy.md`.
 
 ### Escopo
 

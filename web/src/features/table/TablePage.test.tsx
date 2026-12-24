@@ -44,6 +44,7 @@ function preflop(): TableStateMessage {
       chipKind: 'table',
       closing: false,
       saving: false,
+      revealHands: false,
     },
     you: {
       seat: 1,

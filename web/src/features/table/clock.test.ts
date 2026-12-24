@@ -71,6 +71,7 @@ describe('nextTotals', () => {
         chipKind: 'table',
         closing: false,
         saving: false,
+        revealHands: false,
       },
       you: { seat: 0, status: 'active', isHost: false },
       seats: [],

@@ -103,6 +103,7 @@ type Table struct {
 	CreatorAddress pgtype.Text
 	ChipKind       string
 	Closing        bool
+	RevealHands    bool
 }
 
 type TableLedgerEntry struct {

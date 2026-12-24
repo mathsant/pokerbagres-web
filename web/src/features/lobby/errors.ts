@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   private_table_limit: 'Foram criadas mesas demais na sua rede na última hora. Tente mais tarde.',
   invalid_chip_kind: 'Escolha quem pode entrar na mesa.',
   bots_not_allowed: 'Mesa só para contas não aceita bots.',
+  reveal_not_allowed: 'Só mesas com o link revelam as mãos no fim.',
   account_required: 'Entre na sua conta para jogar com as fichas da carteira.',
   accounts_disabled: 'As contas estão desligadas. Crie uma mesa só com o link.',
   invalid_buy_in: 'Esse valor não vale nesta mesa.',

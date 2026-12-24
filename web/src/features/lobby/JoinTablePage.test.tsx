@@ -23,6 +23,7 @@ const SUMMARY: TableSummary = {
   ],
   canSit: true,
   replacesBot: false,
+  revealHands: false,
   you: { isHost: false, seated: false, waiting: false, removed: false, lostSeat: false },
 }
 
@@ -50,6 +51,7 @@ describe('JoinTablePage', () => {
       screen.getByRole('img', { name: 'Mesa com 2 de 6 lugares ocupados' }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Google/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/cartas de todos/)).not.toBeInTheDocument()
   })
 
   it('says "Você foi chamado" when the host has not sat yet', async () => {
@@ -116,6 +118,13 @@ describe('JoinTablePage', () => {
     await userEvent.type(screen.getByLabelText('Como quer aparecer na mesa?'), 'Duda')
     await userEvent.click(screen.getByRole('button', { name: 'Sentar na próxima mão' }))
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true)
+  })
+
+  it('tells that the hands are revealed, before sitting', async () => {
+    setup({ body: { ...SUMMARY, revealHands: true } })
+    expect(
+      await screen.findByText(/no fim de cada mão, as cartas de todos abrem/i),
+    ).toBeInTheDocument()
   })
 
   it('shows an invalid invite with the way back home', async () => {

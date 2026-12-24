@@ -37,7 +37,7 @@ func (s *PgStore) CreateTable(ctx context.Context, t NewTable) (int64, error) {
 		SeatCount: int16(t.SeatCount), HostGuestID: string(t.Host),
 		Visibility: visibility(t.Public), CreatorGuestID: string(t.Creator),
 		CreatorAddress: pgtype.Text{String: t.CreatorAddress, Valid: t.CreatorAddress != ""},
-		ChipKind:       chipKind(t.Wallet),
+		ChipKind:       chipKind(t.Wallet), RevealHands: t.RevealHands,
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
@@ -190,6 +190,7 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 		DealerSeat: int(r.DealerSeat), HandSeq: r.HandSeq,
 		Creator: account.GuestID(r.CreatorGuestID), Public: r.Visibility == visibility(true),
 		CreatorAddress: r.CreatorAddress.String, Wallet: r.ChipKind == chipKind(true), Closing: r.Closing,
+		RevealHands: r.RevealHands,
 	}}
 	if r.ClosedAt.Valid {
 		at := r.ClosedAt.Time.UTC()
