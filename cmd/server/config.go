@@ -174,13 +174,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 	}
 	for key, dst := range map[string]*bool{
-		"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts, "PASSWORD_LOGIN": &cfg.PasswordLogin,
+		"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts, "PASSWORD_LOGIN": &cfg.PasswordLogin, "EMAIL_CONFIRMATION": &cfg.Passwords.Confirm,
 		"SIT_AND_GO": &cfg.Tournament.Enabled, "LEAGUES": &cfg.League.Enabled,
 	} {
 		switch v := getenv(key); v {
-		case "", "false":
-		case "true":
-			*dst = true
+		case "":
+		case "true", "false":
+			*dst = v == "true"
 		default:
 			return config{}, fmt.Errorf("config: %s=%q must be true or false", key, v)
 		}
@@ -220,9 +220,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 	cfg.League.Enabled = cfg.League.Enabled && r.Accounts
 	cfg.Tournament.Enabled = cfg.Tournament.Enabled && r.Accounts
 	cfg.PasswordLogin = cfg.PasswordLogin && r.Accounts
-	if cfg.PasswordLogin {
+	if cfg.PasswordLogin && cfg.Passwords.Confirm {
 		if _, err := mail.NewSMTP(cfg.Mail); err != nil {
-			return config{}, fmt.Errorf("config: PASSWORD_LOGIN=true needs a mail service: %w", err)
+			return config{}, fmt.Errorf("config: PASSWORD_LOGIN=true needs a mail service, or EMAIL_CONFIRMATION=false: %w", err)
 		}
 	}
 	if cfg.SessionDuration <= 0 {

@@ -33,7 +33,7 @@ export function PasswordSettings({ account }: { account: AccountInfo }) {
           }}
         />
       ) : (
-        <Create />
+        config.data.emailConfirmation && <Create />
       )}
     </>
   )

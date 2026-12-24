@@ -178,6 +178,7 @@ func TestLoadConfigPasswordLogin(t *testing.T) {
 	})
 	cfg, err = loadConfig(env(m))
 	want := account.PasswordConfig{
+		Confirm: true,
 		CodeTTL: time.Minute, CodeInterval: 2 * time.Second, SignupTTL: 3 * time.Minute, LoginLock: 4 * time.Minute,
 		CodeAttempts: 5, CodesPerEmail: 6, CodesPerAddress: 7, SignupsPerAddress: 8, LoginAttempts: 9,
 	}
@@ -199,6 +200,16 @@ func TestLoadConfigAccountsWithoutGoogle(t *testing.T) {
 	cfg, err := loadConfig(env(m))
 	if err != nil || !cfg.Rules.Accounts || !cfg.PasswordLogin || googleOn(cfg.Google) {
 		t.Fatalf("only email: %+v, %v", cfg, err)
+	}
+	for _, k := range []string{"SMTP_ADDR", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"} {
+		delete(m, k)
+	}
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "EMAIL_CONFIRMATION") {
+		t.Fatalf("no mail service: %v", err)
+	}
+	m["EMAIL_CONFIRMATION"] = "false"
+	if cfg, err := loadConfig(env(m)); err != nil || !cfg.PasswordLogin || cfg.Passwords.Confirm {
+		t.Fatalf("no confirmation: %+v, %v", cfg, err)
 	}
 	m["GOOGLE_CLIENT_ID"] = "id" // half a credential is a mistake
 	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "GOOGLE_CLIENT_SECRET") {

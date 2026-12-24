@@ -28,7 +28,9 @@ function setup(page: ReactNode, replies: Record<string, Reply> = {}, step = NONE
     const reply = replies[`${init?.method ?? 'GET'} ${url}`]
     if (reply) return reply
     if (url === '/api/config')
-      return { body: { accounts: true, googleLogin: true, passwordLogin: true } }
+      return {
+        body: { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true },
+      }
     if (url === '/api/auth/email') return { body: step }
     return { body: { account: null } }
   })
@@ -181,7 +183,9 @@ describe('RegisterPage', () => {
     let gone = false
     mockFetch((url, init) => {
       if (url === '/api/config')
-        return { body: { accounts: true, googleLogin: true, passwordLogin: true } }
+        return {
+          body: { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true },
+        }
       if (url === '/api/auth/email/confirm') {
         gone = true
         return { status: 401, body: { error: 'email_flow_expired' } }
@@ -234,9 +238,57 @@ describe('with Google turned off', () => {
     ['PrivacyPage', <PrivacyPage key="p" />, 'Entrada com e-mail e senha'],
   ])('%s does not mention it', async (_, page, heading) => {
     setup(page, {
-      'GET /api/config': { body: { accounts: true, googleLogin: false, passwordLogin: true } },
+      'GET /api/config': {
+        body: { accounts: true, googleLogin: false, passwordLogin: true, emailConfirmation: true },
+      },
     })
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
     expect(screen.queryByText(/Google/)).not.toBeInTheDocument()
+  })
+})
+
+describe('with the confirmation by email turned off', () => {
+  const OFF = {
+    'GET /api/config': {
+      body: { accounts: true, googleLogin: false, passwordLogin: true, emailConfirmation: false },
+    },
+  }
+
+  it('goes from the sign-up straight to the nickname', async () => {
+    setup(<RegisterPage />, {
+      ...OFF,
+      'POST /api/auth/email/signup': { body: { ...SENT, confirmed: true, resendInMs: 0 } },
+    })
+    await type('E-mail', 'ana@example.com')
+    await type('Senha', 'quatro bagres')
+    expect(screen.queryByText(/código/)).not.toBeInTheDocument()
+    expect(screen.getByText(/não dá para recuperar a senha/)).toBeInTheDocument()
+    await press('Continuar')
+    expect(await screen.findByText('other route')).toBeInTheDocument()
+  })
+
+  it('says that the email already has an account', async () => {
+    setup(<RegisterPage />, {
+      ...OFF,
+      'POST /api/auth/email/signup': { status: 409, body: { error: 'email_in_use' } },
+    })
+    await type('E-mail', 'ana@example.com')
+    await type('Senha', 'quatro bagres')
+    await press('Continuar')
+    expect(await screen.findByText(/Já existe uma conta com esse e-mail/)).toBeInTheDocument()
+  })
+
+  it('does not offer a new password', async () => {
+    setup(<LoginPage />, OFF)
+    expect(await screen.findByRole('link', { name: 'Criar conta' })).toBeInTheDocument()
+    expect(screen.queryByText('Esqueci minha senha')).not.toBeInTheDocument()
+    setup(<ForgotPasswordPage />, OFF)
+    expect(await screen.findByText('other route')).toBeInTheDocument()
+  })
+
+  it('has no mail service in the privacy notice', async () => {
+    setup(<PrivacyPage />, OFF)
+    expect(await screen.findByText(/não enviamos e-mail/)).toBeInTheDocument()
+    expect(screen.queryByText(/serviço de e-mail/)).not.toBeInTheDocument()
   })
 })

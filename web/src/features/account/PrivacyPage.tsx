@@ -13,6 +13,7 @@ const MAIL_SERVICE = '[serviço de e-mail: preencher antes de ligar a entrada co
 export function PrivacyPage() {
   const config = useConfig().data
   const byEmail = config?.passwordLogin
+  const byCode = config?.emailConfirmation
   const byGoogle = config?.googleLogin
   return (
     <div className="page-root">
@@ -63,10 +64,14 @@ export function PrivacyPage() {
             <section>
               <h2>Entrada com e-mail e senha</h2>
               <ul>
-                <li>
-                  Enviamos e-mail só com o código para confirmar o cadastro ou para criar ou trocar
-                  a senha. A entrega é feita por {MAIL_SERVICE}, que recebe seu endereço para isso.
-                </li>
+                {byCode && (
+                  <li>
+                    Enviamos e-mail só com o código para confirmar o cadastro ou para criar ou
+                    trocar a senha. A entrega é feita por {MAIL_SERVICE}, que recebe seu endereço
+                    para isso.
+                  </li>
+                )}
+                {!byCode && <li>Por enquanto não enviamos e-mail, nem para confirmar o seu.</li>}
                 <li>
                   Um cadastro que você não termina, com o e-mail e a senha embaralhada, é apagado em
                   menos de 24 horas.

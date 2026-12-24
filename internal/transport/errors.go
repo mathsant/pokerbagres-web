@@ -60,6 +60,7 @@ var httpErrors = []struct {
 	{account.ErrCodeExpired, http.StatusBadRequest, "code_expired"},
 	{account.ErrCodeLimit, http.StatusTooManyRequests, "code_limit"},
 	{account.ErrSignupLimit, http.StatusTooManyRequests, "signup_limit"},
+	{account.ErrConfirmationOff, http.StatusForbidden, "email_confirmation_disabled"},
 	{account.ErrFlowExpired, http.StatusUnauthorized, "email_flow_expired"},
 	{account.ErrMailDown, http.StatusServiceUnavailable, "email_unavailable"},
 	{account.ErrPasswordExists, http.StatusConflict, "password_exists"},

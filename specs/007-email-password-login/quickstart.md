@@ -38,6 +38,12 @@ O Google simulado usa `<pessoa>@example.com`.
 
 Suba sem `GOOGLE_CLIENT_ID` e sem `GOOGLE_CLIENT_SECRET`: nenhuma tela mostra o Google, e `GET /api/auth/google` responde 403. Com só um dos dois, o servidor não sobe. Para voltar com o Google, preencha os três valores: quem já tem conta com o mesmo e-mail entra nela.
 
+## Sem confirmação por e-mail
+
+Suba com `EMAIL_CONFIRMATION=false`: não precisa de `SMTP_ADDR` nem de `MAIL_FROM`. O cadastro vai direto da senha para o apelido, um e-mail que já tem conta é recusado (o que revela que ela existe) e não há "Esqueci minha senha".
+
+A conta nasce com `accounts.email_verified = false`, porque ninguém provou ser dono do e-mail. Para voltar com a confirmação, configure o serviço de e-mail e tire a variável. As contas continuam entrando com a senha; "Esqueci minha senha" prova o e-mail e encerra as outras sessões. O Google só entra numa conta depois dessa prova.
+
 ## Roteiro 4: desligar
 
 Suba sem `PASSWORD_LOGIN`: só o Google aparece, e quem estava com a conta aberta continua.

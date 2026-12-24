@@ -6,7 +6,7 @@ const TEXTS: Record<string, string> = {
   unverified:
     'O Google ainda não verificou o e-mail dessa conta. Entre com e-mail e senha ou verifique o e-mail no Google.',
   email_in_use:
-    'O e-mail dessa conta do Google já é de uma conta daqui com outro Google. Entre com a senha ou com o outro.',
+    'O e-mail dessa conta do Google já é de uma conta daqui que não está ligada a ele. Entre com a senha ou com outro Google.',
   failed: 'Não deu para entrar com o Google. Tente de novo.',
 }
 

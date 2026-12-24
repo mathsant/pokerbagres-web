@@ -97,9 +97,11 @@ func run(log *slog.Logger) error {
 		deps.Wallets = wallet.NewService(pool, cfg.Wallet, time.Now)
 	}
 	if cfg.PasswordLogin {
-		mailer, err := mail.NewSMTP(cfg.Mail)
-		if err != nil {
-			return err
+		var mailer account.Mailer
+		if cfg.Passwords.Confirm {
+			if mailer, err = mail.NewSMTP(cfg.Mail); err != nil {
+				return err
+			}
 		}
 		deps.Passwords = account.NewPasswords(deps.Accounts, mailer, cfg.Passwords, cfg.CookieSecret, log)
 		defer deps.Passwords.Wait()

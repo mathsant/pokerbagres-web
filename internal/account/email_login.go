@@ -35,6 +35,8 @@ var (
 	ErrMailDown       = errors.New("account: email could not be sent")
 	ErrPasswordExists = errors.New("account: already has a password")
 	ErrNoPassword     = errors.New("account: has no password")
+	// ErrConfirmationOff refuses what depends on a code while none is sent.
+	ErrConfirmationOff = errors.New("account: email confirmation is off")
 )
 
 // LockedError refuses a password for a while, after too many wrong ones.
@@ -58,6 +60,9 @@ const (
 
 // PasswordConfig has the limits of signing in by email.
 type PasswordConfig struct {
+	// Confirm sends a code to prove who owns an email. Without it a sign-up goes
+	// straight to the nickname, and a forgotten password cannot be replaced.
+	Confirm           bool
 	CodeTTL           time.Duration
 	CodeInterval      time.Duration // least time between two codes to an email
 	CodeAttempts      int           // wrong tries that end a code
@@ -72,6 +77,7 @@ type PasswordConfig struct {
 // DefaultPasswordConfig returns the values of spec 007.
 func DefaultPasswordConfig() PasswordConfig {
 	return PasswordConfig{
+		Confirm: true,
 		CodeTTL: 15 * time.Minute, CodeInterval: time.Minute, CodeAttempts: 5, CodesPerEmail: 5, CodesPerAddress: 20,
 		SignupTTL: 30 * time.Minute, SignupsPerAddress: 5, LoginAttempts: 5, LoginLock: 15 * time.Minute,
 	}
@@ -102,7 +108,8 @@ type Mailer interface {
 }
 
 // Passwords signs people in with email and password. Before the right code,
-// nothing it answers says whether an email has an account.
+// nothing it answers says whether an email has an account. With Confirm off
+// there is no code, and a sign-up does say it.
 type Passwords struct {
 	accounts *Service
 	q        *db.Queries
@@ -119,7 +126,7 @@ type Passwords struct {
 }
 
 // NewPasswords returns the way in by email of the accounts of s. secret signs
-// the stored codes.
+// the stored codes. mailer is not used, and may be nil, when cfg.Confirm is off.
 func NewPasswords(s *Service, mailer Mailer, cfg PasswordConfig, secret []byte, log *slog.Logger) *Passwords {
 	return &Passwords{
 		accounts: s, q: s.q, mailer: mailer, cfg: cfg, secret: secret, log: log, now: s.now,
@@ -129,6 +136,9 @@ func NewPasswords(s *Service, mailer Mailer, cfg PasswordConfig, secret []byte, 
 		logins:         newThrottle(cfg.LoginAttempts, cfg.LoginLock, s.now),
 	}
 }
+
+// Confirms tells whether emails are confirmed with a code.
+func (p *Passwords) Confirms() bool { return p.cfg.Confirm }
 
 // Wait returns when the emails that go out in the background are done.
 func (p *Passwords) Wait() { p.sending.Wait() }
@@ -210,8 +220,54 @@ func (p *Passwords) BeginSignup(ctx context.Context, address, email, password st
 	if p.signups.full(address) {
 		return "", Step{}, ErrSignupLimit
 	}
+	if !p.cfg.Confirm {
+		return p.beginUnconfirmed(ctx, address, email, key, password)
+	}
 	return p.begin(ctx, address, db.CreateEmailFlowParams{Purpose: string(Signup), Email: email, EmailKey: key}, password)
 }
+
+// beginUnconfirmed goes straight to the nickname. An email that has an account
+// is refused: nothing proves that it is the same person.
+func (p *Passwords) beginUnconfirmed(ctx context.Context, address, email, key, password string) (string, Step, error) {
+	// Counted and never given back, so that nobody can try many emails.
+	if _, ok := p.codesByAddress.take(address); !ok {
+		return "", Step{}, ErrSignupLimit
+	}
+	a, err := p.byEmail(ctx, key)
+	if err != nil {
+		return "", Step{}, err
+	}
+	if a.ID != 0 {
+		return "", Step{}, ErrEmailInUse
+	}
+	hash, err := hashPassword(ctx, password)
+	if err != nil {
+		return "", Step{}, err
+	}
+	token, now := rand.Text()+rand.Text(), p.now()
+	id, expires := tokenHash(token), timestamptz(now.Add(p.cfg.SignupTTL))
+	err = pgx.BeginFunc(ctx, p.accounts.pool, func(tx pgx.Tx) error {
+		q := p.q.WithTx(tx)
+		if err := q.CreateEmailFlow(ctx, db.CreateEmailFlowParams{
+			TokenHash: id, Purpose: string(Signup), Email: email, EmailKey: key, PasswordHash: text(hash),
+			CodeHash: noCode, CodeSentAt: timestamptz(now), CodeExpiresAt: timestamptz(now), ExpiresAt: expires,
+		}); err != nil {
+			return err
+		}
+		return q.ConfirmEmailFlow(ctx, db.ConfirmEmailFlowParams{TokenHash: id, ConfirmedAt: timestamptz(now), ExpiresAt: expires})
+	})
+	if err != nil {
+		return "", Step{}, fmt.Errorf("create email flow: %w", redact(err))
+	}
+	return token, Step{Purpose: Signup, Email: email, Confirmed: true}, nil
+}
+
+// noCode is the code hash of a sign-up that skipped the code. It is not nil,
+// which the database would take as NULL.
+var noCode = []byte{}
+
+// proved tells whether a code showed that the email is of this person.
+func proved(f db.EmailFlow) bool { return len(f.CodeHash) > 0 }
 
 // BeginReset sends a code to who forgot the password, if there is an account.
 // The answer is the same when there is none.
@@ -235,6 +291,9 @@ func (p *Passwords) BeginCreate(ctx context.Context, address string, a Account) 
 }
 
 func (p *Passwords) begin(ctx context.Context, address string, f db.CreateEmailFlowParams, password string) (string, Step, error) {
+	if !p.cfg.Confirm {
+		return "", Step{}, ErrConfirmationOff
+	}
 	if err := p.takeCode(address, f.EmailKey); err != nil {
 		return "", Step{}, err
 	}
@@ -298,6 +357,9 @@ func (p *Passwords) step(f db.EmailFlow) Step {
 
 // Resend replaces the code by a new one.
 func (p *Passwords) Resend(ctx context.Context, address, token string) (Step, error) {
+	if !p.cfg.Confirm {
+		return Step{}, ErrConfirmationOff
+	}
 	id := tokenHash(token)
 	f, err := p.q.GetEmailFlow(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && (f.ConfirmedAt.Valid || !p.now().Before(f.ExpiresAt.Time)) {
@@ -440,14 +502,18 @@ func (p *Passwords) Confirm(ctx context.Context, token, code, password string, s
 	return done, nil
 }
 
-// attach gives an account a password and opens a session. With replace, the
-// other sessions end: someone else may be in them.
+// attach gives an account a password and opens a session, for who proved to
+// own its email. With replace, the other sessions end: someone else may be in
+// them.
 func (p *Passwords) attach(ctx context.Context, q *db.Queries, a db.Account, hash string, replace bool) (Confirmed, error) {
 	id := wallet.AccountID(a.ID)
 	if _, err := wallet.Lock(ctx, q, id); err != nil {
 		return Confirmed{}, err
 	}
 	if err := q.SetPassword(ctx, db.SetPasswordParams{ID: a.ID, PasswordHash: text(hash)}); err != nil {
+		return Confirmed{}, err
+	}
+	if err := q.VerifyEmail(ctx, a.ID); err != nil {
 		return Confirmed{}, err
 	}
 	var done Confirmed
@@ -493,7 +559,7 @@ func (p *Passwords) Create(ctx context.Context, address, token, nickname string)
 		})
 	}
 	err = confirmed(func(q *db.Queries, f db.EmailFlow) error {
-		done.Session, err = p.accounts.insert(ctx, q, db.CreateAccountParams{PasswordHash: f.PasswordHash, Email: text(f.Email)}, nickname)
+		done.Session, err = p.accounts.insert(ctx, q, db.CreateAccountParams{PasswordHash: f.PasswordHash, Email: text(f.Email), EmailVerified: proved(f)}, nickname)
 		return err
 	})
 	if !isUnique(err) {
@@ -507,6 +573,9 @@ func (p *Passwords) Create(ctx context.Context, address, token, nickname string)
 		}
 		if err != nil {
 			return fmt.Errorf("get account by email: %w", redact(err))
+		}
+		if !proved(f) {
+			return ErrEmailInUse
 		}
 		done, err = p.attach(ctx, q, a, f.PasswordHash.String, a.PasswordHash.Valid)
 		return err

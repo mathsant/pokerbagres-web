@@ -389,6 +389,10 @@ export interface ConfigResponse {
    */
   googleLogin: boolean;
   passwordLogin: boolean;
+  /**
+   * EmailConfirmation: a code proves the email, and can replace a password.
+   */
+  emailConfirmation: boolean;
   sitAndGo: boolean;
   leagues: boolean;
 }

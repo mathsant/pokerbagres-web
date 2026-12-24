@@ -13,7 +13,7 @@
 # GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URL, with the secret only in the
 # dashboard; without them Google stays off), and every item of "Antes de ligar em produção"
 # in specs/006-accounts-wallet/quickstart.md, the lawyer's answer included.
-# PASSWORD_LOGIN is left out as well: it needs SMTP_ADDR, SMTP_USER,
+# PASSWORD_LOGIN is left out as well: it needs EMAIL_CONFIRMATION=false, or SMTP_ADDR, SMTP_USER,
 # SMTP_PASSWORD (only in the dashboard) and MAIL_FROM, a port the plan lets out
 # (the free one blocks 25, 465 and 587; many services also answer at 2525 or
 # 2587), and the same list in specs/007-email-password-login/quickstart.md.

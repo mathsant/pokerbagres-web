@@ -21,7 +21,7 @@ import { useWayIn } from './useWayIn'
  * account, the right code opens it instead (spec 007, RF-018).
  */
 export function RegisterPage() {
-  const { returnTo, leaveTo, loading, googleLogin, step, receivedAt } = useWayIn()
+  const { returnTo, leaveTo, loading, googleLogin, byCode, step, receivedAt } = useWayIn()
   const signup = useEmailSignup()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -44,7 +44,7 @@ export function RegisterPage() {
 
   const code = signup.error instanceof ApiError ? signup.error.code : ''
   const text = signup.isError ? errorText(signup.error) : undefined
-  const onEmail = code === 'invalid_email'
+  const onEmail = code === 'invalid_email' || code === 'email_in_use'
   const onPassword = code === 'invalid_password' || code === 'common_password'
 
   function submit(e: SubmitEvent<HTMLFormElement>) {
@@ -79,7 +79,10 @@ export function RegisterPage() {
             signup.reset()
           }}
         />
-        <p className={layout.note}>Pelo menos 8 caracteres. Uma frase curta funciona bem.</p>
+        <p className={layout.note}>
+          Pelo menos 8 caracteres. Uma frase curta funciona bem.
+          {!byCode && ' Guarde bem: por enquanto, não dá para recuperar a senha.'}
+        </p>
         {signup.isError && !onEmail && !onPassword && (
           <p role="alert" className={styles.problem}>
             {text}
@@ -91,7 +94,7 @@ export function RegisterPage() {
           fullWidth
           disabled={signup.isPending || email.trim() === '' || password === ''}
         >
-          Receber o código
+          {byCode ? 'Receber o código' : 'Continuar'}
         </Button>
       </form>
       <p>
@@ -103,7 +106,7 @@ export function RegisterPage() {
         </GoogleButton>
       )}
       <p className={layout.note}>
-        A conta só é criada depois do código e do apelido. Veja{' '}
+        A conta só é criada depois {byCode && 'do código e '}do apelido. Veja{' '}
         <Link to="/privacy">o que fica guardado</Link>.
       </p>
     </AccountPage>

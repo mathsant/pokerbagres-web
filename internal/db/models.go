@@ -18,6 +18,7 @@ type Account struct {
 	DeletedAt     pgtype.Timestamptz
 	EmailKey      pgtype.Text
 	PasswordHash  pgtype.Text
+	EmailVerified bool
 }
 
 type EmailFlow struct {

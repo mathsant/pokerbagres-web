@@ -9,7 +9,9 @@ afterEach(() => {
 
 describe('SignInButtons', () => {
   it('offers both ways in, and each comes back to this page', async () => {
-    mockFetch(() => ({ body: { accounts: true, googleLogin: true, passwordLogin: true } }))
+    mockFetch(() => ({
+      body: { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true },
+    }))
     renderPage(<SignInButtons />, '/x/:code', '/x/7K2QM9XA')
     expect(await screen.findByRole('link', { name: 'Entrar com e-mail e senha' })).toHaveAttribute(
       'href',
@@ -34,7 +36,9 @@ describe('SignInButtons', () => {
   })
 
   it('offers only email with Google turned off', async () => {
-    mockFetch(() => ({ body: { accounts: true, googleLogin: false, passwordLogin: true } }))
+    mockFetch(() => ({
+      body: { accounts: true, googleLogin: false, passwordLogin: true, emailConfirmation: true },
+    }))
     renderPage(<SignInButtons variant="primary" />)
     expect(await screen.findByRole('link', { name: 'Entrar com e-mail e senha' })).toHaveClass(
       'primary',

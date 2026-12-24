@@ -15,7 +15,7 @@ import { useWayIn } from './useWayIn'
 
 /** Signing in, with email and password or with Google (spec 007). */
 export function LoginPage() {
-  const { returnTo, leaveTo, loading, googleLogin } = useWayIn()
+  const { returnTo, leaveTo, loading, googleLogin, byCode } = useWayIn()
   const login = usePasswordLogin()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -66,9 +66,11 @@ export function LoginPage() {
           Entrar
         </Button>
       </form>
-      <p>
-        <Link to={withReturnTo('/forgot-password', returnTo)}>Esqueci minha senha</Link>
-      </p>
+      {byCode && (
+        <p>
+          <Link to={withReturnTo('/forgot-password', returnTo)}>Esqueci minha senha</Link>
+        </p>
+      )}
       <p>
         Ainda não tem conta? <Link to={withReturnTo('/register', returnTo)}>Criar conta</Link>
       </p>

@@ -59,7 +59,7 @@ describe('TopBar', () => {
     mockFetch((url) => ({
       body:
         url === '/api/config'
-          ? { accounts: true, googleLogin: true, passwordLogin: true }
+          ? { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true }
           : { account: null },
     }))
     renderPage(<TopBar />, '/register', '/register?returnTo=%2Fm%2F7K2QM9XA')
@@ -73,7 +73,7 @@ describe('TopBar', () => {
     mockFetch((url) => ({
       body:
         url === '/api/config'
-          ? { accounts: true, googleLogin: true, passwordLogin: true }
+          ? { accounts: true, googleLogin: true, passwordLogin: true, emailConfirmation: true }
           : { account: null },
     }))
     renderPage(<TopBar />, '/new', '/new')

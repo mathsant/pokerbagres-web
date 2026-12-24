@@ -20,6 +20,7 @@ export function useWayIn() {
     leaveTo,
     loading: config.isPending || (leaveTo === null && (me.isPending || step.isPending)),
     googleLogin: config.data?.googleLogin,
+    byCode: config.data?.emailConfirmation,
     step: step.data,
     receivedAt: step.dataUpdatedAt,
   }
