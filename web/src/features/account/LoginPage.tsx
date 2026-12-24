@@ -29,7 +29,7 @@ export function LoginPage() {
   }
 
   return (
-    <AccountPage title="Entrar na sua conta">
+    <AccountPage title="Entrar na sua conta" withIcon>
       <form className={layout.stack} onSubmit={submit} noValidate>
         <TextInput
           label="E-mail"

@@ -8,6 +8,20 @@
   max-width: 560px;
 }
 
+.icon {
+  justify-self: center;
+  width: min(100%, 400px);
+  height: auto;
+  border-radius: 22%;
+}
+
+/* On the phone the form comes first and fills the screen. */
+@container (max-width: 860px) {
+  .icon {
+    display: none;
+  }
+}
+
 .text {
   max-width: 68ch;
 }
