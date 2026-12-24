@@ -5,24 +5,15 @@
 # paid plan with a disk stops the old one first.
 # Table and bot rules (TURN_TIME, BOT_THINK_MIN/MAX, BOT_STACK_BB, BOT_NAMES…)
 # use the code defaults; add them to envVars only to change a value.
-# PUBLIC_TABLES is left out on purpose, so public tables stay off: turn them on
-# only after the lawyer's answer about the ECA Digital is recorded in docs/ and
-# True-Client-IP was checked here (specs/005-public-tables/quickstart.md).
-# ACCOUNTS is left out on purpose too: accounts keep personal data. Turning them
-# on needs a way to sign in, PASSWORD_LOGIN or Google (GOOGLE_CLIENT_ID,
-# GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URL, with the secret only in the
-# dashboard; without them Google stays off), and every item of "Antes de ligar em produção"
-# in specs/006-accounts-wallet/quickstart.md, the lawyer's answer included.
-# PASSWORD_LOGIN is left out as well: it needs EMAIL_CONFIRMATION=false, or SMTP_ADDR, SMTP_USER,
-# SMTP_PASSWORD (only in the dashboard) and MAIL_FROM, a port the plan lets out
-# (the free one blocks 25, 465 and 587; many services also answer at 2525 or
-# 2587), and the same list in specs/007-email-password-login/quickstart.md.
-# SIT_AND_GO is left out too: it needs ACCOUNTS and the list in
-# specs/008-sit-and-go/quickstart.md. Starting without it gives back the buy-ins
-# of every queue and match still open.
-# LEAGUES is left out too: it needs ACCOUNTS and the list in
-# specs/009-leagues/quickstart.md. Starting without it cancels the matches of
-# leagues being played.
+# Public tables, accounts, Sit & Go and leagues are on by the owner's decision,
+# recorded in docs/deploy.md with what is still open. Turning SIT_AND_GO off gives
+# back the buy-ins of every queue and match still open, and turning LEAGUES off
+# cancels the matches being played.
+# Sign-in is by email and password with no code by email, so no mail service is
+# needed. For the code: EMAIL_CONFIRMATION=true, SMTP_ADDR, SMTP_USER,
+# SMTP_PASSWORD (only in the dashboard) and MAIL_FROM, with port 2525 or 2587, as
+# the free plan blocks 25, 465 and 587. For Google: GOOGLE_CLIENT_ID,
+# GOOGLE_CLIENT_SECRET (only in the dashboard) and GOOGLE_REDIRECT_URL.
 services:
   - type: web
     name: pokerbagres
@@ -50,3 +41,15 @@ services:
       # Empty is fine: a shared link then shows no image.
       - key: PUBLIC_URL
         sync: false
+      - key: PUBLIC_TABLES
+        value: "true"
+      - key: ACCOUNTS
+        value: "true"
+      - key: PASSWORD_LOGIN
+        value: "true"
+      - key: EMAIL_CONFIRMATION
+        value: "false"
+      - key: SIT_AND_GO
+        value: "true"
+      - key: LEAGUES
+        value: "true"

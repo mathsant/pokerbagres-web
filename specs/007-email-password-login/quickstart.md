@@ -57,6 +57,8 @@ pnpm --dir web test && pnpm --dir web e2e
 
 ## Antes de ligar em produção
 
+> Ligado no `render.yaml` em 2026-12-24 sem cumprir esta lista, por decisão registrada em `docs/deploy.md`. Os itens abertos continuam valendo como pendência.
+
 - [ ] Tudo de `specs/006-accounts-wallet/quickstart.md`, com a senha e o serviço de e-mail na consulta ao advogado.
 - [ ] Serviço de e-mail escolhido, com o domínio verificado (SPF e DKIM), e as credenciais só nas variáveis do Render. No plano gratuito do Render, use a porta 2525 ou 2587 do serviço: as 25, 465 e 587 são bloqueadas.
 - [ ] Um código recebido numa caixa de entrada real, fora do spam.

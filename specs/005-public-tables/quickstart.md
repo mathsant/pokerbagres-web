@@ -40,5 +40,7 @@ pnpm --dir web test && pnpm --dir web e2e
 
 ## Antes de ligar em produção
 
+> Ligado no `render.yaml` em 2026-12-24 sem cumprir esta lista, por decisão registrada em `docs/deploy.md`. Os itens abertos continuam valendo como pendência.
+
 - [ ] Resposta do advogado sobre o ECA Digital registrada em `docs/`.
 - [ ] No Render, um pedido com `True-Client-IP` forjado não muda o endereço visto pelo servidor. Conferir criando mesas até o limite, com valores forjados diferentes: a sexta deve ser recusada. Isso exige ligar as mesas públicas no ambiente de teste por um momento, ou com o acesso restrito.

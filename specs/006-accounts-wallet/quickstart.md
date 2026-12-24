@@ -64,6 +64,8 @@ pnpm --dir web test && pnpm --dir web e2e
 
 ## Antes de ligar em produção
 
+> Ligado no `render.yaml` em 2026-12-24 sem cumprir esta lista, por decisão registrada em `docs/deploy.md`. Os itens abertos continuam valendo como pendência.
+
 - [ ] Resposta do advogado sobre idade (ECA Digital) e dados pessoais (LGPD) registrada em `docs/`.
 - [ ] Texto de `/privacy` conferido, com o contato do responsável preenchido.
 - [ ] Com o Google ligado (opcional se a entrada com e-mail e senha estiver ligada): entrada com uma conta Google real testada, incluindo cancelar.
