@@ -1,0 +1,26 @@
+name: Versions
+
+# Apart from ci.yml to run again, alone, when a label changes.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version, changelog and docs follow the code
+        env:
+          DOCS_UNCHANGED: ${{ contains(github.event.pull_request.labels.*.name, 'docs-unchanged') }}
+        # HEAD is the merge commit, and its first parent is the base.
+        run: bash scripts/check-versions.sh HEAD^1
