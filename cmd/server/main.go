@@ -86,7 +86,7 @@ func run(log *slog.Logger) error {
 	deps := transport.Deps{
 		Registry: reg, Rules: cfg.Rules, CookieSecret: cfg.CookieSecret, SecureCookie: cfg.SecureCookie,
 		ClientIPHeader: cfg.ClientIPHeader, Lobby: sitAndGo, Leagues: leagues, Presence: presence,
-		Log: log, Ping: pool.Ping, Static: static,
+		Log: log, Ping: pool.Ping, Static: static, PublicURL: cfg.PublicURL,
 	}
 	if cfg.Rules.Accounts {
 		deps.Sessions = account.NewSessions(pool, cfg.SessionDuration, time.Now)

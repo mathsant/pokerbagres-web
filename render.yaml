@@ -46,3 +46,7 @@ services:
       # The address of the Neon database, typed in the dashboard: it has the password.
       - key: DATABASE_URL
         sync: false
+      # The address of the site, like https://example.com, typed in the dashboard.
+      # Empty is fine: a shared link then shows no image.
+      - key: PUBLIC_URL
+        sync: false

@@ -11,15 +11,13 @@
   line-height: 1.3;
 }
 
-.brand,
-.brand:hover {
-  font-family: var(--font-display);
-  font-weight: var(--weight-black);
-  font-size: var(--display-lg);
-  line-height: 44px;
-  letter-spacing: -0.01em;
-  color: var(--color-text);
-  text-decoration: none;
+.brand {
+  border-radius: var(--radius-sm);
+}
+
+.logo {
+  display: block;
+  height: 44px;
 }
 
 .nav {
@@ -97,5 +95,18 @@
 
   .privacy {
     order: 4;
+  }
+}
+
+/* Keeps the way in beside the brand on the narrowest phones. */
+@container (max-width: 360px) {
+  .logo {
+    height: 32px;
+  }
+
+  .brand {
+    min-height: var(--touch-min);
+    display: flex;
+    align-items: center;
   }
 }

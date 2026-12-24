@@ -76,7 +76,7 @@ Os artboards mostram 5 jogadores e 1 lugar vazio (o 5). As coordenadas de todos 
 
 Mesa deitada, 1440×900.
 
-1. **Topo** (64px): marca "PokerBagres", nome da mesa (h1, 600 16px), "Blinds 25/50" em `#AEB8C4`; à direita "Copiar convite" (vira "Link copiado") e "Sair da mesa" (botão transparente).
+1. **Topo** (64px): [Brand](../components.md#brand) de 40px, nome da mesa (h1, 600 16px), "Blinds 25/50" em `#AEB8C4`; à direita "Copiar convite" (vira "Link copiado") e "Sair da mesa" (botão transparente).
 2. **Cadeiras** atrás da mesa e a **mesa** em perspectiva (ver [Perspectiva](#perspectiva)): rail vinho, feltro verde com linha interna, cinco lugares de carta comunitária marcados no feltro, botão do dealer.
 3. **Jogadores** nos lugares 1 a 5 ([PlayerSeat](../components.md#playerseat) `desktop`, pílula 196×68 com avatar de 52px), com as duas cartas viradas perto de cada um, achatadas (`scaleY(.64)`).
 4. **Pote** no centro, acima das cartas comunitárias ([PotDisplay](../components.md#potdisplay) `desktop`).

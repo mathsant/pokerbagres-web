@@ -1,1 +1,338 @@
-{"v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-22T16:20:00Z"}, "title": "PokerBagres: mesa e fichas", "launch": {"view": "canvas", "page": "web"}, "pages": [{"id": "telas", "name": "Mesa"}, {"id": "web", "name": "Telas no computador"}, {"id": "cel", "name": "Telas no celular"}, {"id": "pecas", "name": "Peças"}], "boards": {"Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 900, "title": "Mesa no computador", "page": "telas", "is_interactive": true}, "TableMobile.dc.html": {"x": 1520, "y": 0, "w": 390, "h": 844, "title": "Mesa no celular", "page": "telas"}, "ChipSet.dc.html": {"x": 0, "y": 1020, "w": 1440, "h": 780, "title": "Fichas e cartas", "page": "telas"}, "Chip.dc.html": {"x": 0, "y": 0, "w": 160, "h": 160, "title": "Ficha", "page": "pecas"}, "ChipStack.dc.html": {"x": 240, "y": 0, "w": 120, "h": 160, "title": "Pilha", "page": "pecas"}, "PlayingCard.dc.html": {"x": 440, "y": 0, "w": 140, "h": 196, "title": "Carta", "page": "pecas"}, "Home.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 970, "title": "Início", "page": "web", "expand": "fill", "is_interactive": true}, "HomeMobile.dc.html": {"x": 0, "y": 0, "w": 390, "h": 1370, "title": "Início no celular", "page": "cel", "is_interactive": true}, "CreateTable.dc.html": {"x": 1360, "y": 0, "w": 1280, "h": 860, "title": "Criar mesa", "page": "web", "expand": "fill", "is_interactive": true}, "CreateTableMobile.dc.html": {"x": 470, "y": 0, "w": 390, "h": 1330, "title": "Criar mesa no celular", "page": "cel", "is_interactive": true}, "JoinTable.dc.html": {"x": 2720, "y": 0, "w": 1280, "h": 620, "title": "Entrar na mesa", "page": "web", "expand": "fill", "is_interactive": true}, "JoinTableMobile.dc.html": {"x": 940, "y": 0, "w": 390, "h": 960, "title": "Entrar na mesa no celular", "page": "cel", "is_interactive": true}, "SitAndGo.dc.html": {"x": 0, "y": 1090, "w": 1280, "h": 880, "title": "Sit & Go", "page": "web", "expand": "fill", "is_interactive": true}, "SitAndGoMobile.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 1830, "title": "Sit & Go no celular", "page": "cel", "is_interactive": true}, "SitAndGoResult.dc.html": {"x": 1360, "y": 1090, "w": 1280, "h": 720, "title": "Resultado do Sit & Go", "page": "web", "expand": "fill", "is_interactive": true}, "SitAndGoResultMobile.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 1170, "title": "Resultado do Sit & Go no celular", "page": "cel", "is_interactive": true}, "League.dc.html": {"x": 2720, "y": 1090, "w": 1280, "h": 740, "title": "Liga", "page": "web", "expand": "fill", "is_interactive": true}, "LeagueMobile.dc.html": {"x": 2350, "y": 0, "w": 390, "h": 1440, "title": "Liga no celular", "page": "cel", "is_interactive": true}, "Wallet.dc.html": {"x": 0, "y": 2090, "w": 1280, "h": 680, "title": "Carteira", "page": "web", "expand": "fill", "is_interactive": true}, "WalletMobile.dc.html": {"x": 2820, "y": 0, "w": 390, "h": 1480, "title": "Carteira no celular", "page": "cel", "is_interactive": true}, "TopBar.dc.html": {"x": 0, "y": 320, "w": 1280, "h": 72, "title": "Barra do topo", "page": "pecas"}, "MiniTable.dc.html": {"x": 660, "y": -160, "w": 560, "h": 372, "title": "Mesa em miniatura", "page": "pecas"}}, "order": ["Main.dc.html", "TableMobile.dc.html", "ChipSet.dc.html", "Chip.dc.html", "ChipStack.dc.html", "PlayingCard.dc.html", "Home.dc.html", "HomeMobile.dc.html", "CreateTable.dc.html", "CreateTableMobile.dc.html", "JoinTable.dc.html", "JoinTableMobile.dc.html", "SitAndGo.dc.html", "SitAndGoMobile.dc.html", "SitAndGoResult.dc.html", "SitAndGoResultMobile.dc.html", "League.dc.html", "LeagueMobile.dc.html", "Wallet.dc.html", "WalletMobile.dc.html", "TopBar.dc.html", "MiniTable.dc.html"], "notes": {}, "designSystems": []}
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Mesa no computador",
+      "page": "telas",
+      "is_interactive": true
+    },
+    {
+      "file": "TableMobile.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Mesa no celular",
+      "page": "telas"
+    },
+    {
+      "file": "ChipSet.dc.html",
+      "x": 0,
+      "y": 1020,
+      "w": 1440,
+      "h": 780,
+      "title": "Fichas e cartas",
+      "page": "telas"
+    },
+    {
+      "file": "Chip.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 160,
+      "title": "Ficha",
+      "page": "pecas"
+    },
+    {
+      "file": "ChipStack.dc.html",
+      "x": 240,
+      "y": 0,
+      "w": 120,
+      "h": 160,
+      "title": "Pilha",
+      "page": "pecas"
+    },
+    {
+      "file": "PlayingCard.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 140,
+      "h": 196,
+      "title": "Carta",
+      "page": "pecas"
+    },
+    {
+      "file": "Home.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 970,
+      "title": "Início",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "HomeMobile.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1370,
+      "title": "Início no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "CreateTable.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 860,
+      "title": "Criar mesa",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "CreateTableMobile.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 1330,
+      "title": "Criar mesa no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "JoinTable.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 620,
+      "title": "Entrar na mesa",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "JoinTableMobile.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 960,
+      "title": "Entrar na mesa no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "SitAndGo.dc.html",
+      "x": 0,
+      "y": 1090,
+      "w": 1280,
+      "h": 880,
+      "title": "Sit & Go",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "SitAndGoMobile.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 1830,
+      "title": "Sit & Go no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "SitAndGoResult.dc.html",
+      "x": 1360,
+      "y": 1090,
+      "w": 1280,
+      "h": 720,
+      "title": "Resultado do Sit & Go",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "SitAndGoResultMobile.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 1170,
+      "title": "Resultado do Sit & Go no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "League.dc.html",
+      "x": 2720,
+      "y": 1090,
+      "w": 1280,
+      "h": 816,
+      "title": "Liga",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "LeagueMobile.dc.html",
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 1440,
+      "title": "Liga no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "Wallet.dc.html",
+      "x": 0,
+      "y": 2090,
+      "w": 1280,
+      "h": 680,
+      "title": "Carteira",
+      "expand": "fill",
+      "page": "web",
+      "is_interactive": true
+    },
+    {
+      "file": "WalletMobile.dc.html",
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 1480,
+      "title": "Carteira no celular",
+      "page": "cel",
+      "is_interactive": true
+    },
+    {
+      "file": "TopBar.dc.html",
+      "x": 0,
+      "y": 320,
+      "w": 1280,
+      "h": 72,
+      "title": "Barra do topo",
+      "page": "pecas"
+    },
+    {
+      "file": "MiniTable.dc.html",
+      "x": 660,
+      "y": -160,
+      "w": 560,
+      "h": 372,
+      "title": "Mesa em miniatura",
+      "page": "pecas"
+    },
+    {
+      "file": "IconDirections.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1760,
+      "h": 1764,
+      "title": "Três direções",
+      "page": "icone"
+    },
+    {
+      "file": "AppIcon.dc.html",
+      "x": 0,
+      "y": 1890,
+      "w": 1024,
+      "h": 1024,
+      "title": "Ícone do app",
+      "page": "icone"
+    },
+    {
+      "file": "AppIconMaskable.dc.html",
+      "x": 1104,
+      "y": 1890,
+      "w": 1024,
+      "h": 1024,
+      "title": "Versão maskable",
+      "page": "icone"
+    },
+    {
+      "file": "IconKit.dc.html",
+      "x": 1840,
+      "y": 0,
+      "w": 1440,
+      "h": 1356,
+      "title": "Prévias, favicon, uma cor e marca",
+      "page": "icone"
+    },
+    {
+      "file": "Landing.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 4815,
+      "title": "Landing no computador",
+      "expand": "fill",
+      "page": "landing",
+      "is_interactive": true
+    },
+    {
+      "file": "LandingMobile.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 390,
+      "h": 5430,
+      "title": "Landing no celular",
+      "page": "landing",
+      "is_interactive": true
+    },
+    {
+      "file": "ShareImage.dc.html",
+      "x": 1830,
+      "y": 0,
+      "w": 1200,
+      "h": 630,
+      "title": "Imagem de compartilhamento",
+      "page": "landing"
+    },
+    {
+      "file": "Brand.dc.html",
+      "x": 0,
+      "y": 480,
+      "w": 202,
+      "h": 44,
+      "title": "Marca horizontal",
+      "page": "pecas"
+    },
+    {
+      "file": "HeroTable.dc.html",
+      "x": 0,
+      "y": 640,
+      "w": 960,
+      "h": 462,
+      "title": "Mesa ilustrada",
+      "page": "pecas"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "icone"
+  },
+  "pages": [
+    {
+      "id": "icone",
+      "name": "Ícone"
+    },
+    {
+      "id": "landing",
+      "name": "Landing page"
+    },
+    {
+      "id": "telas",
+      "name": "Mesa"
+    },
+    {
+      "id": "web",
+      "name": "Telas no computador"
+    },
+    {
+      "id": "cel",
+      "name": "Telas no celular"
+    },
+    {
+      "id": "pecas",
+      "name": "Peças"
+    }
+  ]
+}

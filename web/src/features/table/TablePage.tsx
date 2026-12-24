@@ -5,6 +5,7 @@ import type { RejectReason, Seat, TableStateMessage, Tournament } from '../../ge
 import { ME, tableQueryKey, useConfig } from '../../shared/api/queries'
 import type { SocketStatus } from '../../shared/api/socket'
 import { copyText } from '../../shared/clipboard'
+import { Brand } from '../../shared/components/Brand'
 import { Button } from '../../shared/components/Button'
 import { ChipStack } from '../../shared/components/ChipStack'
 import { formatChips, inviteUrl } from '../../shared/format'
@@ -319,7 +320,7 @@ export function TableScreen(props: ScreenProps) {
         {mode === 'desk' ? (
           <>
             <Link to="/" className={styles.brand}>
-              PokerBagres
+              <Brand className={styles.logo} />
             </Link>
             <h1 className={styles.name}>{table.name}</h1>
             <span className={styles.blinds}>{blinds}</span>

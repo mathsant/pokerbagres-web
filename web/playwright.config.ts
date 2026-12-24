@@ -47,6 +47,8 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         ADDR: `127.0.0.1:${PORT}`,
+        // Only for the preview of a shared link.
+        PUBLIC_URL: 'https://pokerbagres.example',
         DATABASE_URL: database,
         GUEST_COOKIE_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e',
         TURN_TIME: '5s',

@@ -1,32 +1,24 @@
 import { useState, type SubmitEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useConfig } from '../../shared/api/queries'
+import { Brand } from '../../shared/components/Brand'
 import { Button } from '../../shared/components/Button'
-import { MiniTable, type MiniSeat } from '../../shared/components/MiniTable'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
-import { avatarColor } from '../../shared/components/avatar'
 import { codeFromInvite } from '../../shared/format'
 import { LoginNotice } from '../account/LoginNotice'
-import { AdultNotice } from './components/AdultNotice'
+import { HeroTable } from '../landing/HeroTable'
+import { LandingFooter, LandingSections } from '../landing/LandingSections'
+import styles from '../landing/landing.module.css'
 import { OpenTables } from './components/OpenTables'
-import layout from './lobby.module.css'
-import styles from './HomePage.module.css'
 
-// Decorative table of the opening, as in the design.
-const SAMPLE: (MiniSeat | null)[] = [
-  { initial: 'M', color: 'var(--color-avatar-me)' },
-  { initial: 'R', color: avatarColor(0) },
-  { initial: 'B', color: avatarColor(1) },
-  null,
-  { initial: 'D', color: avatarColor(3) },
-  { initial: 'L', color: avatarColor(4) },
-]
-
-/** Home: the opening and, when public tables are on, the open ones (design/screens/home.md). */
+/**
+ * Home: the landing page (design/screens/landing.md) and, when public tables
+ * are on, the open ones (design/screens/home.md).
+ */
 export function HomePage() {
   const navigate = useNavigate()
-  const config = useConfig()
+  const config = useConfig().data
   const [invite, setInvite] = useState('')
   const [error, setError] = useState<string>()
 
@@ -42,42 +34,68 @@ export function HomePage() {
 
   return (
     <div className="page-root">
-      <TopBar />
-      <main className={layout.main}>
-        <LoginNotice />
-        <div className={layout.columns}>
-          <div className={layout.stack}>
-            <h1 className={layout.h1}>Poker com os amigos, sem valer dinheiro</h1>
-            <p className={layout.lead}>
-              Crie a mesa, mande o link no grupo e cada um entra só com um apelido.
-            </p>
-            <div>
-              <Button to="/new" size="xl">
+      <div className={styles.page}>
+        {config?.accounts || config?.sitAndGo || config?.leagues ? <TopBar /> : <PlainTop />}
+        <main>
+          <div className={styles.wrap}>
+            <LoginNotice />
+          </div>
+          <section aria-labelledby="opening" className={[styles.wrap, styles.opening].join(' ')}>
+            <div className={styles.pitch}>
+              <h1 id="opening" className={styles.h1}>
+                Poker com os amigos, sem valer dinheiro
+              </h1>
+              <p className={styles.lead}>
+                Crie a mesa, mande o link no grupo e cada um entra só com um apelido.
+              </p>
+              <Button to="/new" size="xl" fullWidth>
                 Criar mesa
               </Button>
+              <form className={styles.invite} onSubmit={join} noValidate>
+                <TextInput
+                  label="Recebeu um convite?"
+                  placeholder="Cole o link ou o código"
+                  autoComplete="off"
+                  value={invite}
+                  error={error}
+                  onChange={(e) => {
+                    setInvite(e.target.value)
+                    setError(undefined)
+                  }}
+                  className={styles.inviteField}
+                />
+                <Button type="submit" variant="light" size="md" className={styles.inviteButton}>
+                  Entrar
+                </Button>
+              </form>
             </div>
-            <form className={styles.invite} onSubmit={join} noValidate>
-              <TextInput
-                label="Recebeu um convite?"
-                placeholder="Cole o link ou o código"
-                value={invite}
-                error={error}
-                onChange={(e) => {
-                  setInvite(e.target.value)
-                  setError(undefined)
-                }}
-                className={styles.inviteField}
-              />
-              <Button type="submit" variant="light" size="md" className={styles.inviteButton}>
-                Entrar
-              </Button>
-            </form>
-            <AdultNotice />
-          </div>
-          <MiniTable seats={SAMPLE} piles={[675, 3375]} />
-        </div>
-        {config.data?.publicTables && <OpenTables />}
-      </main>
+            <div className={styles.heroTable}>
+              <HeroTable />
+            </div>
+          </section>
+          {config?.publicTables && (
+            <div className={[styles.wrap, styles.openTables].join(' ')}>
+              <OpenTables />
+            </div>
+          )}
+          <LandingSections />
+        </main>
+        <LandingFooter />
+      </div>
     </div>
+  )
+}
+
+/** The top while there are no tabs and no account to show. */
+function PlainTop() {
+  return (
+    <header className={[styles.wrap, styles.top].join(' ')}>
+      <Link to="/" className={styles.brand}>
+        <Brand className={styles.logo} />
+      </Link>
+      <Button to="/new" size="sm" variant="secondary">
+        Criar mesa
+      </Button>
+    </header>
   )
 }

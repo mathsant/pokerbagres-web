@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openCreateTable } from './home'
 
 const RESULT = / leva |venceu /
 
@@ -26,7 +27,7 @@ test('a stranger finds an open table, plays, inherits the bots and loses the sea
   // Ana (computer) opens a table to anyone, with a bot.
   await ana.goto('/')
   await expect(ana.getByRole('heading', { name: 'Mesas abertas' })).toBeVisible()
-  await ana.getByRole('link', { name: 'Criar mesa' }).click()
+  await openCreateTable(ana)
   await ana.getByLabel('Nome da mesa').fill(name)
   await expect(ana.getByRole('button', { name: 'Só com o link' })).toHaveAttribute(
     'aria-pressed',

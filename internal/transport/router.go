@@ -1,7 +1,10 @@
 package transport
 
 import (
+	"bytes"
 	"context"
+	"fmt"
+	"html"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -47,6 +50,9 @@ type Deps struct {
 	Ping func(ctx context.Context) error
 	// Static is the built front (web/dist). Nil serves no front.
 	Static fs.FS
+	// PublicURL is the origin of the site, for the image in the preview of a
+	// shared link; "" leaves it out.
+	PublicURL string
 }
 
 type server struct {
@@ -116,7 +122,7 @@ func Router(d Deps) http.Handler {
 	r.Get("/ws/tables/{code}", s.tableSocket)
 	r.Get("/ws/me", s.meSocket)
 	if d.Static != nil {
-		r.NotFound(spa(d.Static))
+		r.NotFound(spa(d.Static, d.PublicURL))
 	}
 	return r
 }
@@ -150,8 +156,9 @@ func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 
 // spa serves the files of the built front, and index.html for any other
 // path, so the client router handles /new and /m/:code (R14).
-func spa(static fs.FS) http.HandlerFunc {
+func spa(static fs.FS, publicURL string) http.HandlerFunc {
 	files := http.FileServerFS(static)
+	page := pageWithPreview(static, publicURL)
 	return func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 		if name != "" {
@@ -162,12 +169,33 @@ func spa(static fs.FS) http.HandlerFunc {
 					if strings.HasPrefix(name, "assets/") {
 						w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 					}
+					if path.Ext(name) == ".webmanifest" {
+						// Go does not know the type, and nosniff keeps browsers from guessing.
+						w.Header().Set("Content-Type", "application/manifest+json")
+					}
 					files.ServeHTTP(w, r)
 					return
 				}
 			}
 		}
 		w.Header().Set("Cache-Control", "no-cache")
-		http.ServeFileFS(w, r, static, "index.html")
+		http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(page))
 	}
+}
+
+// pageWithPreview returns index.html with the image that messaging apps show
+// for a shared link. It is built once, from the configuration alone: the same
+// bytes answer every path, so the preview of an invite says nothing about its
+// table.
+func pageWithPreview(static fs.FS, publicURL string) []byte {
+	page, err := fs.ReadFile(static, "index.html")
+	if err != nil || publicURL == "" {
+		return page
+	}
+	tags := fmt.Sprintf(`<meta property="og:image" content="%s/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mesa de poker do PokerBagres" />
+  </head>`, html.EscapeString(publicURL))
+	return bytes.Replace(page, []byte("</head>"), []byte(tags), 1)
 }

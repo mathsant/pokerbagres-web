@@ -10,6 +10,7 @@ O site começa com custo zero: um serviço gratuito no Render e o Postgres gratu
 2. **Serviço**: no [Render](https://dashboard.render.com), "New" → "Blueprint", escolha este repositório e a branch `main`. Cole o endereço do banco em `DATABASE_URL` e confirme. O servidor cria as tabelas ao subir.
 3. **Conferir**: `https://<endereço do serviço>/healthz` responde `ok`, e o log mostra `listening`.
 4. **Jogar**: o roteiro de `specs/002-private-table/quickstart.md`, com duas ou mais pessoas, em aparelhos diferentes, e uma mesa cheia de bots no nível difícil, porque o plano gratuito tem só 0,1 CPU.
+5. **Prévia do link**: em "Environment", preencha `PUBLIC_URL` com o endereço do site (`https://…`, sem caminho). É o que faz a imagem aparecer quando o link é mandado no WhatsApp; vazia, a prévia sai só com título e descrição. O Render só pergunta esse valor ao criar o serviço: num serviço que já existe, adicione a variável à mão. Se o endereço mudar, mude aqui também.
 
 ## Deploy de uma versão nova
 

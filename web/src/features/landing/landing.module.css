@@ -1,0 +1,680 @@
+/* Landing page (design/screens/landing.md). The columns wrap by themselves;
+   760px is where the pieces take the sizes of the phone. */
+.page {
+  overflow-x: clip;
+  /* The light behind the opening, over the color of the page. */
+  background: var(--bg-landing) no-repeat 0 0 / 100% 700px var(--color-bg);
+}
+
+.wrap {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding-inline: clamp(18px, 4cqw, 48px);
+}
+
+/* ---------- Top and opening ---------- */
+.top {
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  flex: none;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.logo {
+  display: block;
+  height: 48px;
+}
+
+.opening {
+  padding-block: clamp(22px, 4cqw, 52px) clamp(28px, 4cqw, 56px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 14px;
+}
+
+.pitch {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 330px;
+  min-width: 0;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.8cqw, 22px);
+}
+
+.h1 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--display-landing-h1);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 38ch;
+  color: var(--color-text-muted);
+  font-size: clamp(18px, 1.6cqw, 20px);
+}
+
+.invite {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inviteField {
+  flex: 1;
+}
+
+.inviteButton {
+  /* Lines the button up with the field, under the label. */
+  margin-top: calc(var(--text-lg) * var(--leading-body) + var(--space-3));
+}
+
+/* Runs out of the page on the right, as in the design. */
+.heroTable {
+  flex: 1.7 1 340px;
+  min-width: 0;
+  margin: 0 -190px 0 -14px;
+}
+
+.openTables {
+  padding-bottom: 8px;
+}
+
+/* ---------- Text ---------- */
+.h2,
+.h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+}
+
+.h2 {
+  font-size: var(--display-landing-h2);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+.h3 {
+  font-size: var(--display-landing-h3);
+  line-height: var(--leading-tight);
+}
+
+.text {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.text p,
+.fakeText p {
+  max-width: 44ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-xl);
+}
+
+/* ---------- Steps ---------- */
+.steps {
+  padding-block: clamp(56px, 7cqw, 96px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px 72px;
+}
+
+.stepsTitle {
+  flex: 1 1 260px;
+}
+
+.stepsTitle .h2 {
+  max-width: 9ch;
+}
+
+.stepList {
+  flex: 2.6 1 330px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  padding: clamp(24px, 3cqw, 36px) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 48px;
+}
+
+.step + .step {
+  border-top: 1px solid var(--color-divider);
+}
+
+.stepText {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  gap: 22px;
+}
+
+.stepText .text {
+  flex: 1;
+  gap: 6px;
+}
+
+.number {
+  flex: none;
+  width: 40px;
+  color: var(--card-back-pattern);
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 64px;
+  line-height: 0.85;
+}
+
+.stepSample {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.blinds {
+  display: flex;
+  gap: 6px;
+}
+
+.blinds span {
+  flex: 1 1 0;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  font-weight: var(--weight-semibold);
+}
+
+.blinds .chosen {
+  background: var(--color-text);
+  color: var(--color-ink-on-light);
+}
+
+.message {
+  width: fit-content;
+  max-width: 340px;
+  margin-left: auto;
+  padding: 16px 18px;
+  border-radius: 20px 20px 4px 20px;
+  background: var(--color-felt);
+  color: var(--color-white);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.link {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+}
+
+.nickname {
+  display: flex;
+  gap: 8px;
+}
+
+.field,
+.sit {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  padding: 0 18px;
+  border: 1.5px solid var(--color-border);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.sit {
+  padding: 0 22px;
+  background: var(--color-text);
+  color: var(--color-ink-on-light);
+  font-weight: var(--weight-bold);
+}
+
+/* ---------- What the table has ---------- */
+.features {
+  background: var(--color-surface);
+}
+
+.featuresTop {
+  padding-block: clamp(56px, 7cqw, 96px) clamp(48px, 6cqw, 80px);
+}
+
+.feature {
+  margin-top: clamp(28px, 4cqw, 48px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 72px;
+}
+
+/* On a phone the picture stays above the text. */
+.reversed {
+  margin-top: clamp(40px, 5cqw, 64px);
+  flex-wrap: wrap-reverse;
+}
+
+.wide {
+  flex: 1.5 1 330px;
+  min-width: 0;
+}
+
+.bots {
+  --stagger: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bot {
+  width: 270px;
+  height: 76px;
+  padding: 0 18px 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 38px;
+  box-shadow: inset 0 0 0 1.5px var(--color-surface-strong);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+/* A step to the right each, or less where there is no room. */
+.bot:nth-child(2) {
+  margin-left: min(var(--stagger), (100% - 270px) / 2);
+}
+
+.bot:nth-child(3) {
+  margin-left: min(2 * var(--stagger), 100% - 270px);
+}
+
+.avatar {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-ink-on-avatar);
+  font-size: 24px;
+  font-weight: var(--weight-bold);
+}
+
+.level {
+  margin-left: auto;
+  color: var(--card-back-line);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.band {
+  border-top: 14px solid var(--color-rail-2);
+  border-bottom: 14px solid var(--color-rail-3);
+  background: var(--bg-felt-band);
+}
+
+.bandInner {
+  padding-block: clamp(40px, 5cqw, 64px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36px 48px;
+}
+
+.band .text p {
+  color: var(--color-white);
+}
+
+.fan {
+  padding: 0 14px;
+  display: flex;
+}
+
+.fan > * + * {
+  margin-left: -34px;
+}
+
+.fan > :nth-child(1) {
+  transform: rotate(-14deg) translateY(14px);
+}
+
+.fan > :nth-child(2) {
+  transform: rotate(-5deg) translateY(2px);
+}
+
+.fan > :nth-child(3) {
+  transform: rotate(5deg) translateY(2px);
+}
+
+.fan > :nth-child(4) {
+  transform: rotate(14deg) translateY(14px);
+}
+
+.bandSamples {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reaction {
+  padding: 8px 16px 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 30px;
+  background: var(--color-surface);
+  font-weight: var(--weight-semibold);
+}
+
+.reaction .avatar {
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-lg);
+}
+
+.emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.featuresEnd {
+  padding-block: clamp(48px, 6cqw, 80px) clamp(56px, 7cqw, 96px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 32px 64px;
+}
+
+.screens {
+  position: relative;
+  flex: 1.9 1 340px;
+  min-width: 0;
+  padding: 0 110px 116px 0;
+}
+
+.computer {
+  padding: 16px 0;
+  overflow: hidden;
+  border: 10px solid var(--color-surface-raised);
+  border-radius: var(--radius-2xl);
+  background: var(--bg-table-desktop);
+}
+
+.phone {
+  --inside: 190;
+  --scale: calc(var(--inside) / 390);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  box-sizing: content-box;
+  width: calc(var(--inside) * 1px);
+  height: calc(844px * var(--scale));
+  overflow: hidden;
+  border: 8px solid var(--color-dot-empty);
+  border-radius: 30px;
+  background: var(--color-bg);
+}
+
+/* ---------- Chips are fake ---------- */
+.fake {
+  overflow: hidden;
+  background: var(--color-rail-2);
+}
+
+.fakeInner {
+  padding-block: clamp(56px, 7cqw, 96px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 36px 72px;
+}
+
+.fakeText {
+  flex: 1.2 1 330px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.fakeText .h2 {
+  max-width: 12ch;
+}
+
+.fakeText p {
+  color: var(--card-back-line);
+}
+
+.fading {
+  flex: 1 1 330px;
+  min-width: 0;
+  display: flex;
+}
+
+.fading > * + * {
+  margin-left: -26px;
+}
+
+.fading > :nth-child(2) {
+  opacity: 0.62;
+}
+
+.fading > :nth-child(3) {
+  opacity: 0.34;
+}
+
+.fading > :nth-child(4) {
+  opacity: 0.16;
+}
+
+.fading > :nth-child(5) {
+  opacity: 0.06;
+}
+
+/* ---------- Questions ---------- */
+.questions {
+  padding-block: clamp(56px, 7cqw, 96px) clamp(40px, 5cqw, 72px);
+}
+
+.questions dl {
+  margin: 22px 0 0;
+}
+
+.question {
+  padding: 22px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 40px;
+}
+
+.question + .question {
+  border-top: 1px solid var(--color-divider);
+}
+
+.question dt {
+  flex: 1 1 280px;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+}
+
+.question dd {
+  flex: 1.4 1 280px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xl);
+}
+
+.question strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 38px;
+  line-height: var(--leading-tight);
+}
+
+/* ---------- Closing and footer ---------- */
+.closing {
+  overflow: hidden;
+  background: var(--card-back);
+}
+
+.closingInner {
+  padding-block: clamp(48px, 5cqw, 72px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px 64px;
+}
+
+.mark {
+  flex: none;
+  width: 330px;
+}
+
+.closingText {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.closingText .h2 {
+  max-width: 15ch;
+}
+
+.closingButton {
+  max-width: 320px;
+}
+
+.footer {
+  padding-block: 26px 34px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 32px;
+  color: var(--color-text-muted);
+}
+
+.footerBrand {
+  height: 34px;
+}
+
+.privacy,
+.privacy:hover {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--color-text);
+}
+
+/* ---------- Tablet and phone ---------- */
+@container (max-width: 1000px) {
+  .screens {
+    padding: 0 64px 120px 0;
+  }
+
+  .phone {
+    --inside: 116;
+  }
+}
+
+@container (max-width: 760px) {
+  .logo {
+    height: 38px;
+  }
+
+  .heroTable {
+    margin: 0 -58px;
+  }
+
+  .bots {
+    --stagger: 24px;
+  }
+
+  .fan {
+    zoom: 0.846;
+  }
+
+  .chips {
+    zoom: 0.946;
+  }
+
+  .fading {
+    zoom: 0.676;
+  }
+
+  .mark {
+    width: 210px;
+  }
+}
+
+/* The narrowest phones. */
+@container (max-width: 360px) {
+  .logo {
+    height: 30px;
+  }
+
+  .fan {
+    zoom: 0.74;
+  }
+
+  .chips,
+  .fading {
+    zoom: 0.6;
+  }
+
+  .blinds span {
+    font-size: var(--text-md);
+  }
+}
