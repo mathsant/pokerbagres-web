@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allInRunout, dealt, foldedOut } from '../../test/tableStates'
+import { allInRunout, dealt, foldedOut, revealedFold } from '../../test/tableStates'
 import { summarizeHand } from './handSummary'
 
 const names = { 0: 'Ana', 1: 'Bia', 2: 'Caio' }
@@ -25,6 +25,19 @@ describe('summarizeHand', () => {
     expect(s?.shown).toEqual([])
     expect(s).toMatchObject({ net: 75, text: 'Você venceu 125' })
     expect(JSON.stringify(s).match(/[2-9TJQKA][shdc]\b/g)).toEqual(['As', 'Ad'])
+  })
+
+  it('revealed hands: who folded or left too, and says so', () => {
+    const { next } = revealedFold()
+    // The seat of who left has someone else now.
+    const s = summarizeHand(next, { ...names, 1: 'Nova' })
+    expect(s?.shown).toEqual([
+      { nickname: 'Bia', cards: ['Kc', 'Kh'], hand: 'um par de reis', folded: true },
+      { nickname: 'Caio', cards: ['Jc', 'Jh'], hand: 'um par de valetes', folded: true },
+    ])
+    expect(s?.text).toBe('Você venceu 125')
+    for (const r of next.hand?.result?.revealed ?? []) r.rank = null
+    expect(summarizeHand(next, names)?.shown.map((x) => x.hand)).toEqual(['', ''])
   })
 
   it('out of the hand: no cards and no net, even in the seat of who won', () => {

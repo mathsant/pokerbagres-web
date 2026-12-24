@@ -56,6 +56,11 @@
   white-space: nowrap;
 }
 
+.reminder {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 .reconnecting {
   padding: 4px 10px;
   border-radius: 10px;
@@ -116,6 +121,11 @@
 
 .page:global(.mob) .blinds {
   font-size: 14px;
+}
+
+.page:global(.mob) .reminder {
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .menu {

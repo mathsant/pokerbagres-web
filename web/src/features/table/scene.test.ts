@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { after, allInRunout, dealt, entry, foldedOut, seatOf } from '../../test/tableStates'
+import {
+  after,
+  allInRunout,
+  dealt,
+  entry,
+  foldedOut,
+  revealedFold,
+  seatOf,
+} from '../../test/tableStates'
 import { planScene, sameMoment, sceneLength, type Frame } from './scene'
 
 // Defaults of the server (internal/table/rules.go).
@@ -95,6 +103,42 @@ describe('planScene', () => {
     expect(frames[1]?.view.seats[0]?.streetBet).toBe(50)
     expect(frames[3]?.payouts).toEqual([{ seat: 0, amount: 125 }])
     expect(soundKinds(frames)).toContain('win')
+  })
+
+  it('revealed hands: turn only with the result', () => {
+    const { prev, next } = revealedFold()
+    const frames = planScene(prev, next)
+    const at = frames.findIndex((f) => f.view.hand?.result)
+    expect(frames.map((f) => f.motions.filter((m) => m.kind === 'reveal'))).toEqual(
+      frames.map((_, i) =>
+        i === at
+          ? [
+              { kind: 'reveal', seat: 1 },
+              { kind: 'reveal', seat: 2 },
+            ]
+          : [],
+      ),
+    )
+    for (const f of frames.slice(0, at)) expect(JSON.stringify(f.view)).not.toMatch(/Kc|Jc/)
+    expect(sceneLength(frames)).toBe(sceneLength(planScene(foldedOut().prev, foldedOut().next)))
+  })
+
+  it('revealed all-in: who folded opens after the last card of the board', () => {
+    const { prev, next } = allInRunout(3)
+    if (next.hand?.result) {
+      next.hand.result.revealed = [
+        ...next.hand.result.shown.map((s) => ({ ...s, nickname: 'x', folded: false })),
+        { seat: 5, nickname: 'Fê', holeCards: ['4c', '4h'], folded: true, rank: null },
+      ]
+    }
+    const frames = planScene(prev, next)
+    const reveals = frames.flatMap((f, i) =>
+      f.motions.flatMap((m) => (m.kind === 'reveal' ? [{ seat: m.seat, i }] : [])),
+    )
+    expect(reveals.map((r) => r.seat)).toEqual([1, 2, 5])
+    const last = reveals[2]?.i ?? 0
+    expect(frames[last]?.view.hand?.result).toBeTruthy()
+    for (const f of frames.slice(0, last)) expect(JSON.stringify(f.view)).not.toContain('4c')
   })
 
   it('all-in: hands first, then street by street, giving nothing away', () => {

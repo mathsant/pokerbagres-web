@@ -24,6 +24,8 @@ interface Props {
   turn?: TurnInfo | undefined
   /** Whether the seat acted in the current street. */
   actedThisStreet?: boolean
+  /** The name of the revealed hand takes the place of the last action. */
+  hideTag?: boolean
   /** At a Sit & Go: "Eliminado" and "Ausente". */
   tournament?: boolean
   /** Opens the dialog of this seat. */
@@ -46,6 +48,7 @@ export function PlayerSeat({
   mode,
   turn,
   actedThisStreet = true,
+  hideTag = false,
   tournament = false,
   onSelect,
   selectLabel,
@@ -54,7 +57,7 @@ export function PlayerSeat({
   const g = geometry(mode)
   const [x, y, k] = g.plates[position] ?? [0, 0, 1]
   const half = mode === 'desk' ? [98, 34] : [49, 24]
-  const tag = lastActionTag(seat, actedThisStreet)
+  const tag = hideTag ? null : lastActionTag(seat, actedThisStreet)
   const badge = seatBadge(seat, tournament)
   const out = !seat.inHand
   const away = !seat.connected && !seat.bot
@@ -121,15 +124,18 @@ interface MyBarProps {
   turn?: TurnInfo | undefined
   /** Name of the best hand, in pt-BR. */
   handText?: string | undefined
+  /** The hand revealed at this place, with whose it is: "Desistiu: um par de ases". */
+  revealed?: string | undefined
   badge?: string | null | undefined
   /** Drawn over the bar: the reaction. */
   children?: ReactNode
 }
 
 /** The player's own bar: "Sua vez" or "Você", the stack, the ring and the clock. */
-export function MyBar({ seat, mode, turn, handText, badge, children }: MyBarProps) {
+export function MyBar({ seat, mode, turn, handText, revealed, badge, children }: MyBarProps) {
   let title = turn ? 'Sua vez' : 'Você'
   if (mode === 'mob' && turn && handText) title = `Sua vez: ${handText}`
+  else if (mode === 'mob' && revealed) title = revealed
   return (
     <div className={styles.meBox}>
       <div
@@ -148,7 +154,9 @@ export function MyBar({ seat, mode, turn, handText, badge, children }: MyBarProp
         {turn && <TurnClock clock={turn.clock} totals={turn.totals} receivedAt={turn.receivedAt} />}
       </div>
       {children}
-      {mode === 'desk' && handText && <p className={styles.myHand}>{handText}</p>}
+      {mode === 'desk' && (revealed ?? handText) && (
+        <p className={styles.myHand}>{revealed ?? handText}</p>
+      )}
     </div>
   )
 }

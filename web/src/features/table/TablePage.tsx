@@ -1,7 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import type { RejectReason, Seat, TableStateMessage, Tournament } from '../../generated/messages'
+import type {
+  RejectReason,
+  Revealed,
+  Seat,
+  TableStateMessage,
+  Tournament,
+} from '../../generated/messages'
 import { ME, tableQueryKey, useConfig } from '../../shared/api/queries'
 import type { SocketStatus } from '../../shared/api/socket'
 import { copyText } from '../../shared/clipboard'
@@ -26,6 +32,7 @@ import { PotDisplay } from './components/PotDisplay'
 import { ReactionAnnouncer } from './components/ReactionAnnouncer'
 import { ReactionBubble } from './components/ReactionBubble'
 import { ReactionPicker } from './components/ReactionPicker'
+import { RevealedLabel } from './components/RevealedLabel'
 import { RebuyPanel, WalletRebuyPanel } from './components/RebuyPanel'
 import { ScoreboardPanel } from './components/ScoreboardPanel'
 import { SitOutBanner } from './components/SitOutBanner'
@@ -56,6 +63,12 @@ function useViewport() {
     }
   }, [])
   return size
+}
+
+/** "Bia desistiu: um par de reis"; without a name, the player's own hand. */
+function revealedText(r: Revealed, name: string | null, gaveUp = ' desistiu'): string | undefined {
+  const who = name === null ? (r.folded ? 'Desistiu' : 'Você') : name + (r.folded ? gaveUp : '')
+  return r.rank ? `${who}: ${handName(r.rank)}` : who
 }
 
 /** Where the result of a tournament is. */
@@ -284,15 +297,29 @@ export function TableScreen(props: ScreenProps) {
   const bestHand = shown.you.bestHand
   const handText = bestHand && deal === 'up' ? handName(bestHand) : undefined
   const myCards = shown.you.holeCards ?? []
+  // Every dealt hand, once it ended, at a table that reveals them (spec 011).
+  const revealed = new Map(hand?.result?.revealed?.map((r) => [r.seat, r]))
+  // The player may have just sat where someone left.
+  const atMyPlace = revealed.get(mySeat)
+  const notMine = myCards.length === 0 ? atMyPlace : undefined
   const showMyCards =
-    myCards.length > 0 && deal !== 'none' && (me?.inHand || folding.includes(mySeat))
+    myCards.length > 0 &&
+    deal !== 'none' &&
+    (me?.inHand || folding.includes(mySeat) || atMyPlace !== undefined)
+
+  // Nothing to say of a hand the player won before the flop.
+  const mineRevealed =
+    atMyPlace && (notMine || atMyPlace.folded || atMyPlace.rank)
+      ? revealedText(atMyPlace, notMine ? atMyPlace.nickname : null)
+      : undefined
 
   const myBar = me && (
     <MyBar
       seat={me}
       mode={mode}
       turn={turnOf(mySeat)}
-      handText={handText}
+      handText={atMyPlace ? undefined : handText}
+      revealed={mineRevealed}
       badge={
         tour
           ? seatBadge(me, true)
@@ -308,6 +335,9 @@ export function TableScreen(props: ScreenProps) {
   )
 
   const blinds = `Blinds ${formatChips(table.smallBlind)}/${formatChips(table.bigBlind)}`
+  const reminder = table.revealHands && (
+    <span className={styles.reminder}>Mãos reveladas no fim</span>
+  )
   const reconnecting = status !== 'open' && (
     <span className={styles.reconnecting} role="status">
       Reconectando…
@@ -324,6 +354,7 @@ export function TableScreen(props: ScreenProps) {
             </Link>
             <h1 className={styles.name}>{table.name}</h1>
             <span className={styles.blinds}>{blinds}</span>
+            {reminder}
             {reconnecting}
             <nav className={styles.nav} aria-label="Mesa">
               {!tour && (
@@ -360,6 +391,7 @@ export function TableScreen(props: ScreenProps) {
             <div className={styles.titles}>
               <h1 className={styles.name}>{table.name}</h1>
               <span className={styles.blinds}>{blinds}</span>
+              {reminder}
             </div>
             {reconnecting}
             <nav className={styles.nav} aria-label="Mesa">
@@ -448,6 +480,7 @@ export function TableScreen(props: ScreenProps) {
                 mode={mode}
                 turn={turnOf(i)}
                 actedThisStreet={actedThisStreet.has(i)}
+                hideTag={revealed.has(i)}
                 tournament={tour !== null}
                 onSelect={choose}
                 selectLabel={
@@ -464,8 +497,8 @@ export function TableScreen(props: ScreenProps) {
           })}
 
           {shown.seats.map((seat, i) => {
-            if (!seat || i === mySeat || deal === 'none') return null
-            if (!seat.inHand && !folding.includes(i)) return null
+            if (i === mySeat || deal === 'none' || revealed.has(i)) return null
+            if (!seat || (!seat.inHand && !folding.includes(i))) return null
             return (
               <HandCards
                 key={`c${i}`}
@@ -477,6 +510,32 @@ export function TableScreen(props: ScreenProps) {
                 turning={turningSeats.has(i)}
                 winning={winning}
               />
+            )
+          })}
+
+          {[...revealed.values()].map((r) => {
+            if (r.seat === mySeat && !notMine) return null
+            const position = screenPosition(r.seat, mySeat, table.seatCount)
+            return (
+              <Fragment key={`c${r.seat}`}>
+                <HandCards
+                  seat={r.seat}
+                  label={`Cartas de ${revealedText(r, r.nickname, ', desistiu')}`}
+                  position={position}
+                  mode={mode}
+                  mine={r.seat === mySeat}
+                  faces={r.holeCards}
+                  turning={turningSeats.has(r.seat)}
+                  winning={winning}
+                  folded={r.folded}
+                />
+                <RevealedLabel
+                  hand={r}
+                  position={position}
+                  mode={mode}
+                  samePlate={shown.seats[r.seat]?.nickname === r.nickname}
+                />
+              </Fragment>
             )
           })}
 
@@ -515,7 +574,7 @@ export function TableScreen(props: ScreenProps) {
                 mode === 'desk' &&
                 shown.seats.some(
                   (s, i) =>
-                    s?.holeCards &&
+                    (s?.holeCards || revealed.has(i)) &&
                     i !== mySeat &&
                     screenPosition(i, mySeat, table.seatCount) === 3,
                 )
@@ -541,6 +600,7 @@ export function TableScreen(props: ScreenProps) {
               faces={deal === 'up' ? myCards : null}
               turning={turningSeats.has(mySeat)}
               winning={winning}
+              folded={atMyPlace?.folded}
             />
           )}
 

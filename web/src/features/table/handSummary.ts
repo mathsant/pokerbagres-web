@@ -13,7 +13,8 @@ export interface HandSummary {
   net: number | null
   holeCards: string[]
   board: string[]
-  shown: { nickname: string; cards: string[]; hand: string }[]
+  /** Cards of the others. `hand` is empty when it ended before the flop. */
+  shown: { nickname: string; cards: string[]; hand: string; folded: boolean }[]
 }
 
 /** The summary of a state with a result; null while the hand runs. */
@@ -34,14 +35,23 @@ export function summarizeHand(
     const amount = formatChips(hand.result.pots.reduce((sum, p) => sum + p.amount, 0))
     text = winner.seat === me ? `Você venceu ${amount}` : `${nameOf(winner.seat)} leva ${amount}`
   }
+  // A table that reveals the hands sends all of them, with whose they were.
+  const open =
+    hand.result.revealed ??
+    hand.result.shown.map((s) => ({ ...s, nickname: nameOf(s.seat), folded: false }))
   return {
     handSeq: table.handSeq,
     text,
     net: you.handNet ?? null,
     holeCards: played ? (you.holeCards ?? []) : [],
     board: hand.board,
-    shown: hand.result.shown
+    shown: open
       .filter((s) => s.seat !== me)
-      .map((s) => ({ nickname: nameOf(s.seat), cards: s.holeCards, hand: handName(s.rank) })),
+      .map((s) => ({
+        nickname: s.nickname,
+        cards: s.holeCards,
+        hand: s.rank ? handName(s.rank) : '',
+        folded: s.folded,
+      })),
   }
 }

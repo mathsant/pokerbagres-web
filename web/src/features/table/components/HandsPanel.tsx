@@ -38,7 +38,7 @@ export function HandsPanel({ hands, myTurn, onClose }: Props) {
               <Cards label="Suas cartas" cards={h.holeCards} />
               <Cards label="Mesa" cards={h.board} />
               {h.shown.map((s, i) => (
-                <Cards key={i} label={`${s.nickname}: ${s.hand}`} cards={s.cards} />
+                <Cards key={i} label={openLabel(s)} cards={s.cards} />
               ))}
             </li>
           ))}
@@ -49,6 +49,11 @@ export function HandsPanel({ hands, myTurn, onClose }: Props) {
       </Button>
     </Dialog>
   )
+}
+
+/** "Bia desistiu: um par de reis". */
+function openLabel({ nickname, folded, hand }: HandSummary['shown'][number]): string {
+  return `${nickname}${folded ? ' desistiu' : ''}${hand && `: ${hand}`}`
 }
 
 function Cards({ label, cards }: { label: string; cards: string[] }) {

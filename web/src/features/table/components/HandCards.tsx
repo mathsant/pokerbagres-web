@@ -15,10 +15,22 @@ interface Props {
   faces: string[] | null
   turning: boolean
   winning: ReadonlySet<string>
+  /** Revealed after the player gave up the hand: darker. */
+  folded?: boolean
 }
 
 /** The two cards of a player, over the felt. */
-export function HandCards({ seat, label, position, mode, mine, faces, turning, winning }: Props) {
+export function HandCards({
+  seat,
+  label,
+  position,
+  mode,
+  mine,
+  faces,
+  turning,
+  winning,
+  folded = false,
+}: Props) {
   const g = geometry(mode)
   const [x, y] = g.cards[position] ?? [0, 0]
   const width = mine ? g.myCard : g.otherCard
@@ -52,7 +64,7 @@ export function HandCards({ seat, label, position, mode, mine, faces, turning, w
                     width={width}
                     turning={turning}
                     glow={card !== undefined && winning.has(card)}
-                    dim={winning.size > 0 && card !== undefined && !winning.has(card)}
+                    dim={folded || (winning.size > 0 && card !== undefined && !winning.has(card))}
                   />
                 </div>
               </div>

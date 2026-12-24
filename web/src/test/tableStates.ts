@@ -56,6 +56,7 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       chipKind: 'table',
       closing: false,
       saving: false,
+      revealHands: false,
     },
     you: {
       seat: 0,
@@ -207,5 +208,28 @@ export function foldedOut(): { prev: TableStateMessage; next: TableStateMessage 
       },
     },
   })
+  return { prev, next }
+}
+
+/**
+ * foldedOut() at a table that reveals the hands, with the flop open. Bia left
+ * the table after folding, and her seat is empty.
+ */
+export function revealedFold(): { prev: TableStateMessage; next: TableStateMessage } {
+  const { prev, next } = foldedOut()
+  const board = ['2c', '7d', 'Qs']
+  for (const s of [prev, next]) {
+    s.table.revealHands = true
+    if (s.hand) s.hand.board = board
+  }
+  next.seats[1] = null
+  if (next.hand?.result) {
+    const pair = (r: string) => ({ category: 'one_pair', ranks: [r], cards: [] })
+    next.hand.result.revealed = [
+      { seat: 0, nickname: 'Ana', holeCards: ['As', 'Ad'], folded: false, rank: pair('A') },
+      { seat: 1, nickname: 'Bia', holeCards: ['Kc', 'Kh'], folded: true, rank: pair('K') },
+      { seat: 2, nickname: 'Caio', holeCards: ['Jc', 'Jh'], folded: true, rank: pair('J') },
+    ]
+  }
   return { prev, next }
 }

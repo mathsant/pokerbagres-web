@@ -127,6 +127,10 @@ export interface TableInfo {
    * Saving: no hand starts until the database answers.
    */
   saving: boolean;
+  /**
+   * RevealHands: the cards of everyone open when a hand ends.
+   */
+  revealHands: boolean;
 }
 export interface You {
   seat: number /* int */;
@@ -200,6 +204,11 @@ export interface HandResult {
   refund?: Refund | null;
   shown: Shown[];
   finalStacks: number /* int64 */[];
+  /**
+   * Revealed has everyone who was dealt in, folded or not. It comes only at
+   * a table with revealHands.
+   */
+  revealed?: Revealed[];
 }
 export interface PotResult {
   amount: number /* int64 */;
@@ -218,6 +227,20 @@ export interface Shown {
   seat: number /* int */;
   holeCards: string[];
   rank: HandRank;
+}
+/**
+ * Revealed is one dealt hand. The nickname comes along because the seat may
+ * already be empty, or someone else's.
+ */
+export interface Revealed {
+  seat: number /* int */;
+  nickname: string;
+  holeCards: string[];
+  folded: boolean;
+  /**
+   * Rank is null when the hand ended before the flop.
+   */
+  rank?: HandRank | null;
 }
 export interface Clock {
   seat: number /* int */;
@@ -315,6 +338,10 @@ export interface TableSummary {
   hostNickname?: string | null;
   canSit: boolean;
   replacesBot: boolean;
+  /**
+   * RevealHands: the cards of everyone open when a hand ends.
+   */
+  revealHands: boolean;
   players: SummarySeat[];
   you: SummaryYou;
 }
@@ -411,6 +438,10 @@ export interface CreateTableRequest {
    * ChipKind is table when missing.
    */
   chipKind?: ChipKind;
+  /**
+   * RevealHands is only for a private table with table chips.
+   */
+  revealHands?: boolean;
 }
 export interface CreateTableResponse {
   code: string;
