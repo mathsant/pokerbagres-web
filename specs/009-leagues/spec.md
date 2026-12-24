@@ -179,7 +179,7 @@ Entrega:
 
 - [x] Teste de ponta a ponta com duas contas: criar, convidar, marcar, confirmar, jogar e ver o ranking.
 - [x] Sem regressão: os testes das entregas 1 a 7 continuam passando.
-- [ ] CI verde.
+- [x] CI verde.
 
 **Condições para ligar em produção** (não impedem o merge):
 
