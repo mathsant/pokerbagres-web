@@ -40,6 +40,8 @@ func (t *Table) react(g account.GuestID, k ReactionKind) error {
 	switch {
 	case p == nil || p.Seat < 0:
 		return ErrNotSeated
+	case t.tour != nil && p.Status == StatusBusted:
+		return ErrNotAllowedNow // who is out only watches
 	case !slices.Contains(reactionKinds, k):
 		return ErrInvalidReaction
 	case !p.lastReaction.IsZero() && time.Since(p.lastReaction) < t.rules.ReactionInterval:

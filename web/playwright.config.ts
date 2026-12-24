@@ -72,6 +72,11 @@ export default defineConfig({
         SMTP_ADDR: `127.0.0.1:${SMTP_PORT}`,
         MAIL_FROM: 'PokerBagres <no-reply@localhost>',
         EMAIL_CODE_INTERVAL: '1s',
+        SIT_AND_GO: 'true',
+        // One queue, for two people.
+        SIT_AND_GO_MENU: '1000x2',
+        SIT_AND_GO_START_DELAY: '3s',
+        SIT_AND_GO_QUEUE_GRACE: '3s',
         // Every run comes from this computer.
         SIGNUPS_PER_ADDRESS: '1000',
         EMAIL_CODES_PER_ADDRESS: '1000',

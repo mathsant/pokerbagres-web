@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import type { RejectReason, Seat, TableStateMessage } from '../../generated/messages'
 import { ME, tableQueryKey, useConfig } from '../../shared/api/queries'
 import type { SocketStatus } from '../../shared/api/socket'
@@ -28,10 +28,12 @@ import { ReactionPicker } from './components/ReactionPicker'
 import { RebuyPanel, WalletRebuyPanel } from './components/RebuyPanel'
 import { ScoreboardPanel } from './components/ScoreboardPanel'
 import { SitOutBanner } from './components/SitOutBanner'
+import { LeaveTournamentDialog, StandingsPanel } from './components/StandingsPanel'
 import { SoundButton } from './components/SoundButton'
 import { TableTop } from './components/TableTop'
+import { TournamentBar, TournamentWait } from './components/TournamentBar'
 import { handName, resultText } from './handName'
-import { historyLine, rejectText } from './labels'
+import { historyLine, rejectText, seatBadge } from './labels'
 import { fit, geometry, screenPosition } from './layout'
 import type { Frame } from './scene'
 import { playSound, unlockSoundOnTouch } from './sound'
@@ -67,6 +69,8 @@ export function TablePage({ code }: { code: string }) {
   const send = useTableStore((s) => s.send)
   const frame = useTableStore((s) => s.scene?.frames[s.scene.index] ?? null)
   const setReactionInterval = useTableStore((s) => s.setReactionInterval)
+  const inScene = useTableStore((s) => s.scene !== null)
+  const [params] = useSearchParams()
   const config = useConfig()
   const queryClient = useQueryClient()
 
@@ -104,6 +108,13 @@ export function TablePage({ code }: { code: string }) {
     if (turnKey !== null) playSound('turn')
   }, [turnKey])
 
+  // The result comes after the end of the hand was seen (spec 008, RF-027).
+  if (view?.tournament) {
+    const out = view.you.status === 'busted' && view.table.phase !== 'showdown_pause' && !inScene
+    if (ending?.kind === 'closed' || (out && !params.has('watch'))) {
+      return <Navigate to={`/sit-and-go/${code}`} replace />
+    }
+  }
   if (ending) {
     const me = view?.seats.find((s) => s?.seat === view.you.seat)?.nickname
     return ending.kind === 'closed' ? (
@@ -164,10 +175,18 @@ export function TableScreen(props: ScreenProps) {
   const { mode, scale, top } = fit(viewport.w, viewport.h)
   const g = geometry(mode)
   const [copied, setCopied] = useState(false)
-  const [dialog, setDialog] = useState<'score' | 'menu' | 'close' | 'hands' | null>(null)
+  const [dialog, setDialog] = useState<'score' | 'menu' | 'close' | 'hands' | 'leave' | null>(null)
   const [person, setPerson] = useState<Seat | null>(null)
   const [botSeatAt, setBotSeatAt] = useState<number | null>(null)
   const [addingAt, setAddingAt] = useState<number | null>(null)
+
+  // Leaving a tournament: the page goes once the server says they are away.
+  const [leaving, setLeaving] = useState(false)
+  const navigate = useNavigate()
+  const away = view.you.status === 'sitting_out'
+  useEffect(() => {
+    if (leaving && away) void navigate('/sit-and-go')
+  }, [leaving, away, navigate])
 
   const root = useRef<HTMLDivElement>(null)
   useScenePlayer(root, mode)
@@ -192,7 +211,13 @@ export function TableScreen(props: ScreenProps) {
   // At a public table the host takes care of the bots only (spec 005, RF-021).
   const rulesTable = you.isHost && view.table.visibility !== 'public'
   const wallet = view.table.chipKind === 'wallet'
+  const tour = view.tournament
   const canAddBots = you.isHost && !wallet
+  const leave = () => {
+    setDialog(tour ? 'leave' : null)
+    if (!tour) send({ type: 'leave' })
+  }
+  const scoreName = tour ? 'Classificação' : 'Placar'
   const canClose = rulesTable && !view.table.closing
   const shown = frame?.view ?? view
   const { table, hand } = shown
@@ -212,6 +237,8 @@ export function TableScreen(props: ScreenProps) {
   const botSeat = botSeatAt === null ? null : (view.seats[botSeatAt] ?? null)
   const mySeat = you.seat
   const me = shown.seats.find((s) => s?.seat === mySeat) ?? null
+  // Who is out of a tournament only watches.
+  const canReact = me !== null && !(tour && you.status === 'busted')
   const nameOf = (seat: number) =>
     handNames[seat] ?? shown.seats[seat]?.nickname ?? `Lugar ${seat + 1}`
   const copyInvite = () => {
@@ -230,8 +257,12 @@ export function TableScreen(props: ScreenProps) {
 
   // Players with chips who are not sitting out; the server decides when a hand starts.
   const able = view.seats.filter((s) => s?.status === 'active' && s.stack > 0).length
-  let message: string | null = null
-  if (table.phase === 'waiting') {
+  let message: ReactNode = null
+  if (table.phase === 'waiting' && tour) {
+    message = (
+      <TournamentWait tournament={tour} receivedAt={receivedAt} started={table.handSeq > 0} />
+    )
+  } else if (table.phase === 'waiting') {
     message =
       canAddBots && able < 2
         ? 'Adicione um bot para jogar'
@@ -255,7 +286,15 @@ export function TableScreen(props: ScreenProps) {
       mode={mode}
       turn={turnOf(mySeat)}
       handText={handText}
-      badge={me.leavingAfterHand ? 'Sai após a mão' : me.connected ? null : 'Desconectado'}
+      badge={
+        tour
+          ? seatBadge(me, true)
+          : me.leavingAfterHand
+            ? 'Sai após a mão'
+            : me.connected
+              ? null
+              : 'Desconectado'
+      }
     >
       <ReactionBubble seat={mySeat} />
     </MyBar>
@@ -280,9 +319,11 @@ export function TableScreen(props: ScreenProps) {
             <span className={styles.blinds}>{blinds}</span>
             {reconnecting}
             <nav className={styles.nav} aria-label="Mesa">
-              <button type="button" onClick={copyInvite}>
-                {copied ? 'Link copiado' : 'Copiar convite'}
-              </button>
+              {!tour && (
+                <button type="button" onClick={copyInvite}>
+                  {copied ? 'Link copiado' : 'Copiar convite'}
+                </button>
+              )}
               <SoundButton />
               <button
                 type="button"
@@ -290,7 +331,7 @@ export function TableScreen(props: ScreenProps) {
                   setDialog('score')
                 }}
               >
-                Placar
+                {scoreName}
               </button>
               {canClose && (
                 <button
@@ -302,13 +343,7 @@ export function TableScreen(props: ScreenProps) {
                   Fechar mesa
                 </button>
               )}
-              <button
-                type="button"
-                className={styles.ghost}
-                onClick={() => {
-                  send({ type: 'leave' })
-                }}
-              >
+              <button type="button" className={styles.ghost} onClick={leave}>
                 Sair da mesa
               </button>
             </nav>
@@ -322,9 +357,11 @@ export function TableScreen(props: ScreenProps) {
             {reconnecting}
             <nav className={styles.nav} aria-label="Mesa">
               <SoundButton />
-              <button type="button" onClick={copyInvite}>
-                {copied ? 'Copiado' : 'Convidar'}
-              </button>
+              {!tour && (
+                <button type="button" onClick={copyInvite}>
+                  {copied ? 'Copiado' : 'Convidar'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -338,6 +375,8 @@ export function TableScreen(props: ScreenProps) {
           </>
         )}
       </header>
+
+      {tour && <TournamentBar tournament={tour} receivedAt={receivedAt} />}
 
       <main className={styles.stage} aria-label="Mesa de poker">
         <div
@@ -402,6 +441,7 @@ export function TableScreen(props: ScreenProps) {
                 mode={mode}
                 turn={turnOf(i)}
                 actedThisStreet={actedThisStreet.has(i)}
+                tournament={tour !== null}
                 onSelect={choose}
                 selectLabel={
                   seat.bot
@@ -497,7 +537,7 @@ export function TableScreen(props: ScreenProps) {
             />
           )}
 
-          {mode === 'mob' && me && (
+          {mode === 'mob' && canReact && (
             <div className={styles.reactMobile}>
               <ReactionPicker />
             </div>
@@ -517,7 +557,7 @@ export function TableScreen(props: ScreenProps) {
           >
             Últimas mãos
           </button>
-          {me && <ReactionPicker />}
+          {canReact && <ReactionPicker />}
         </div>
       )}
       <ReactionAnnouncer />
@@ -574,7 +614,15 @@ export function TableScreen(props: ScreenProps) {
             }}
           />
         )}
-        {shown.you.status === 'busted' && !wallet && (
+        {tour && shown.you.status === 'busted' && shown.table.phase !== 'showdown_pause' && (
+          <div className={styles.hostNotice}>
+            <span>Você foi eliminado e está assistindo</span>
+            <Button size="sm" variant="secondary" to={`/sit-and-go/${code}`}>
+              Ver resultado
+            </Button>
+          </div>
+        )}
+        {shown.you.status === 'busted' && !wallet && !tour && (
           <RebuyPanel
             amount={startingStack}
             onRebuy={() => {
@@ -589,6 +637,7 @@ export function TableScreen(props: ScreenProps) {
         )}
         {you.status === 'sitting_out' && (
           <SitOutBanner
+            tournament={tour !== null}
             onSitBack={() => {
               send({ type: 'sit_back' })
             }}
@@ -596,7 +645,32 @@ export function TableScreen(props: ScreenProps) {
         )}
       </section>
 
-      {dialog === 'score' && (
+      {dialog === 'score' && tour && (
+        <StandingsPanel
+          tournament={tour}
+          onClose={() => {
+            setDialog(null)
+          }}
+        />
+      )}
+      {dialog === 'leave' && (
+        <LeaveTournamentDialog
+          out={you.status === 'busted'}
+          onLeave={() => {
+            setDialog(null)
+            if (you.status === 'active') {
+              send({ type: 'leave' })
+              setLeaving(true)
+            } else {
+              void navigate('/sit-and-go')
+            }
+          }}
+          onClose={() => {
+            setDialog(null)
+          }}
+        />
+      )}
+      {dialog === 'score' && !tour && (
         <ScoreboardPanel
           rows={shown.scoreboard}
           me={me?.nickname}
@@ -639,7 +713,7 @@ export function TableScreen(props: ScreenProps) {
                 setDialog('score')
               }}
             >
-              Placar
+              {scoreName}
             </button>
             <button
               type="button"
@@ -659,13 +733,7 @@ export function TableScreen(props: ScreenProps) {
                 Fechar mesa
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                send({ type: 'leave' })
-                setDialog(null)
-              }}
-            >
+            <button type="button" onClick={leave}>
               Sair da mesa
             </button>
           </div>

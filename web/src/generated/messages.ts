@@ -4,8 +4,16 @@
 export type PlayerStatus = 'active' | 'sitting_out' | 'busted' | 'left' | 'removed' | 'waiting'
 export type BotLevel = 'easy' | 'medium' | 'hard'
 export type Visibility = 'private' | 'public'
-export type ChipKind = 'table' | 'wallet'
-export type WalletEntryKind = 'welcome' | 'refill' | 'table_buy_in' | 'table_cash_out' | 'account_closed'
+export type ChipKind = 'table' | 'wallet' | 'tournament'
+export type WalletEntryKind =
+  | 'welcome'
+  | 'refill'
+  | 'table_buy_in'
+  | 'table_cash_out'
+  | 'account_closed'
+  | 'tournament_buy_in'
+  | 'tournament_refund'
+  | 'tournament_prize'
 export type EmailPurpose = '' | 'signup' | 'reset_password' | 'create_password'
 export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
 export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
@@ -50,6 +58,51 @@ export interface TableStateMessage {
    * WaitingCount is how many people wait for a bot's seat.
    */
   waitingCount: number /* int */;
+  /**
+   * Tournament is null except at the table of a Sit & Go.
+   */
+  tournament?: Tournament | null;
+}
+/**
+ * Tournament is what the table shows of its Sit & Go.
+ */
+export interface Tournament {
+  /**
+   * Level is the one of the running hand, from 1.
+   */
+  level: number /* int */;
+  nextSmallBlind: number /* int64 */;
+  nextBigBlind: number /* int64 */;
+  /**
+   * NextLevelInMs is 0 when the next hand already has the next blinds.
+   */
+  nextLevelInMs: number /* int64 */;
+  clockRunning: boolean;
+  /**
+   * StartsInMs above zero: the next hand waits for it.
+   */
+  startsInMs: number /* int64 */;
+  /**
+   * Paused: everyone left is away.
+   */
+  paused: boolean;
+  prizes: number /* int64 */[];
+  standings: Standing[];
+}
+/**
+ * Standing is one player. Position is 0 while they play.
+ */
+export interface Standing {
+  nickname: string;
+  /**
+   * IsDeleted: the account was deleted, and nickname is empty.
+   */
+  isDeleted: boolean;
+  stack: number /* int64 */;
+  away: boolean;
+  position: number /* int */;
+  prize: number /* int64 */;
+  isYou: boolean;
 }
 export interface TableInfo {
   code: string;
@@ -331,6 +384,7 @@ export interface ConfigResponse {
    * PasswordLogin: people can also sign in with email and password.
    */
   passwordLogin: boolean;
+  sitAndGo: boolean;
 }
 export interface CreateTableRequest {
   name: string;
@@ -384,6 +438,80 @@ export interface Me {
   balance: number /* int64 */;
   refill: RefillInfo;
   inPlay?: InPlay | null;
+  /**
+   * SitAndGo is the one they wait for or play.
+   */
+  sitAndGo?: MySitAndGo | null;
+}
+/**
+ * MySitAndGo is the tournament of the reader. Code is of the table, and empty
+ * while waiting in the queue.
+ */
+export interface MySitAndGo {
+  id: number /* int64 */;
+  buyIn: number /* int64 */;
+  seats: number /* int */;
+  occupied: number /* int */;
+  code: string;
+}
+/**
+ * MySitAndGoMessage is the only message of /ws/me: sent on connecting and at
+ * every change.
+ */
+export interface MySitAndGoMessage {
+  type: "my_sit_and_go";
+  sitAndGo?: MySitAndGo | null;
+}
+/**
+ * SitAndGoList is the answer of GET /api/sit-and-go.
+ */
+export interface SitAndGoList {
+  tournaments: OpenTournament[];
+  startingStack: number /* int64 */;
+  levels: BlindOption[];
+  levelTimeMs: number /* int64 */;
+}
+/**
+ * OpenTournament has free seats.
+ */
+export interface OpenTournament {
+  id: number /* int64 */;
+  buyIn: number /* int64 */;
+  seats: number /* int */;
+  occupied: number /* int */;
+  firstPrize: number /* int64 */;
+}
+/**
+ * SitAndGoResult is the answer of GET /api/sit-and-go/results/{code}, only for
+ * who played.
+ */
+export interface SitAndGoResult {
+  code: string;
+  buyIn: number /* int64 */;
+  seats: number /* int */;
+  status: "playing" | "finished" | "cancelled";
+  prizes: number /* int64 */[];
+  winningHand?: WinningHand | null;
+  players: ResultPlayer[];
+}
+/**
+ * WinningHand comes only when the last hand was shown.
+ */
+export interface WinningHand {
+  category: string;
+  ranks: string[];
+}
+/**
+ * ResultPlayer has position 0 while playing, or when it was cancelled; refund
+ * is the share of a cancelled one.
+ */
+export interface ResultPlayer {
+  nickname: string;
+  isDeleted: boolean;
+  position: number /* int */;
+  prize: number /* int64 */;
+  refund: number /* int64 */;
+  isYou: boolean;
 }
 /**
  * Guest is the answer of GET /api/me for who is not signed in.
@@ -479,6 +607,10 @@ export interface WalletEntry {
   amount: number /* int64 */;
   balanceAfter: number /* int64 */;
   tableName?: string;
+  /**
+   * ResultCode opens the result of a Sit & Go they played.
+   */
+  resultCode?: string;
   createdAt: string;
 }
 /**

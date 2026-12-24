@@ -1,0 +1,10 @@
+.chip {
+  display: block;
+  flex: none;
+  filter: var(--shadow-chip);
+}
+
+.value {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+}

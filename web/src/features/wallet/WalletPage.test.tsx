@@ -49,6 +49,16 @@ describe('WalletPage', () => {
     expect(screen.getByText(/Não podem ser compradas, vendidas/)).toBeInTheDocument()
   })
 
+  it('shows the entry of a Sit & Go apart, with the way to it', async () => {
+    const sitAndGo = { id: 2, buyIn: 1000, seats: 6, occupied: 6, code: '7K2QM9XA' }
+    setup({ body: { ...ME, sitAndGo } })
+    expect(await screen.findByText(/Sua entrada de 1.000 fichas está em jogo/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir para o Sit & Go' })).toHaveAttribute(
+      'href',
+      '/m/7K2QM9XA',
+    )
+  })
+
   it('shows the error, never a zero, and tries again', async () => {
     const server = setup({ status: 500, body: { error: 'internal_error' } })
     expect(await screen.findByRole('alert')).toBeInTheDocument()

@@ -85,12 +85,12 @@ export function rejectText(reason: RejectReason): string {
 }
 
 /** Tag of a seat status that is not plain "active". */
-export function statusTag(status: PlayerStatus): string | null {
+export function statusTag(status: PlayerStatus, tournament = false): string | null {
   switch (status) {
     case 'sitting_out':
-      return 'De fora'
+      return tournament ? 'Ausente' : 'De fora'
     case 'busted':
-      return 'Sem fichas'
+      return tournament ? 'Eliminado' : 'Sem fichas'
     default:
       return null
   }
@@ -107,10 +107,10 @@ export function levelText(level: BotLevel): string {
  * Badge under a plate, or null: leaving, joining, a status, or disconnected.
  * A bot has no connection, so it is never "Desconectado".
  */
-export function seatBadge(seat: Seat): string | null {
+export function seatBadge(seat: Seat, tournament = false): string | null {
   if (seat.leavingAfterHand) return 'Sai após a mão'
   if (seat.joiningNextHand) return 'Entra na próxima'
-  const status = statusTag(seat.status)
+  const status = statusTag(seat.status, tournament)
   if (status) return status
   return seat.connected || seat.bot ? null : 'Desconectado'
 }

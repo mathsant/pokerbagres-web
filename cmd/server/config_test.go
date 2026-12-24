@@ -2,12 +2,14 @@ package main
 
 import (
 	"maps"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/tournament"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
@@ -182,6 +184,36 @@ func TestLoadConfigPasswordLogin(t *testing.T) {
 	}
 }
 
+func TestLoadConfigSitAndGo(t *testing.T) {
+	cfg, err := loadConfig(env(base()))
+	if err != nil || !reflect.DeepEqual(cfg.Tournament, tournament.DefaultConfig()) || cfg.Tournament.Enabled {
+		t.Fatalf("defaults = %+v, %v", cfg.Tournament, err)
+	}
+	m := base()
+	m["SIT_AND_GO"] = "true"
+	if cfg, err = loadConfig(env(m)); err != nil || cfg.Tournament.Enabled {
+		t.Fatalf("on without accounts: %v, %v", cfg.Tournament.Enabled, err)
+	}
+	maps.Copy(m, map[string]string{
+		"ACCOUNTS": "true", "GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret",
+		"GOOGLE_REDIRECT_URL": "https://site.example/api/auth/google/callback",
+		"SIT_AND_GO_MENU":     "200x3, 300x4", "SIT_AND_GO_STACK": "99", "SIT_AND_GO_BLINDS": "1/2,2/4", "SIT_AND_GO_LEVEL_TIME": "1s",
+		"SIT_AND_GO_PRIZES": "3:100,4:70/30", "SIT_AND_GO_START_DELAY": "2s", "SIT_AND_GO_RESUME_DELAY": "3s",
+		"SIT_AND_GO_AWAY_TIME": "4s", "SIT_AND_GO_QUEUE_GRACE": "5s",
+	})
+	want := tournament.Config{
+		Enabled: true, Menu: []tournament.Offer{{BuyIn: 200, Seats: 3}, {BuyIn: 300, Seats: 4}},
+		Structure: tournament.Structure{
+			StartingStack: 99, Levels: []tournament.BlindLevel{{Small: 1, Big: 2}, {Small: 2, Big: 4}}, LevelTime: time.Second,
+			Prizes: map[int][]int64{3: {100}, 4: {70, 30}}, StartDelay: 2 * time.Second, ResumeDelay: 3 * time.Second,
+			AwayTime: 4 * time.Second, QueueGrace: 5 * time.Second,
+		},
+	}
+	if cfg, err = loadConfig(env(m)); err != nil || !reflect.DeepEqual(cfg.Tournament, want) {
+		t.Fatalf("got %+v, %v", cfg.Tournament, err)
+	}
+}
+
 func TestLoadConfigErrors(t *testing.T) {
 	tests := []struct {
 		key, value, want string
@@ -213,6 +245,14 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"REFILL_INTERVAL", "4", "REFILL_INTERVAL"},
 		{"SESSION_DURATION", "0s", "SESSION_DURATION"},
 		{"PASSWORD_LOGIN", "yes", "PASSWORD_LOGIN"},
+		{"SIT_AND_GO", "yes", "SIT_AND_GO"},
+		{"SIT_AND_GO_MENU", "500", "SIT_AND_GO_MENU"},
+		{"SIT_AND_GO_MENU", "500x7", "7 seats"},
+		{"SIT_AND_GO_BLINDS", "10", "SIT_AND_GO_BLINDS"},
+		{"SIT_AND_GO_PRIZES", "2=100", "SIT_AND_GO_PRIZES"},
+		{"SIT_AND_GO_PRIZES", "2:100", "no prizes for 4 players"},
+		{"SIT_AND_GO_STACK", "0", "starting stack"},
+		{"SIT_AND_GO_LEVEL_TIME", "0s", "times must be positive"},
 		{"EMAIL_CODE_TTL", "2h", "email code ttl"},
 		{"SIGNUPS_PER_ADDRESS", "0", "signups per address"},
 	}

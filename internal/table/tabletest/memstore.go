@@ -38,7 +38,7 @@ func (m *MemStore) SaveBetweenHands(_ context.Context, s table.Snapshot) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cur := m.tables[s.Table.Code]
-	cur.Table = s.Table
+	cur.Table, cur.Tournament = s.Table, s.Tournament
 	cur.Players = slices.Clone(s.Players)
 	for _, e := range s.Ledger {
 		if !slices.ContainsFunc(cur.Ledger, func(x table.LedgerEntry) bool { return x.Seq == e.Seq }) {

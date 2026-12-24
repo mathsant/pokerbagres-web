@@ -2,7 +2,9 @@ package table
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/db"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
+	"github.com/mathsant/pokerbagres-web/internal/tournament"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 )
 
@@ -308,5 +311,79 @@ func TestPgStoreOrdinaryTableBooksNothing(t *testing.T) {
 	var n int
 	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM wallet_entries").Scan(&n); err != nil || n != 0 {
 		t.Fatalf("%d wallet entries, %v", n, err)
+	}
+}
+
+// The prize is paid with the elimination: all of it, or nothing, and once.
+func TestPgStoreTournament(t *testing.T) {
+	pool := dbtest.Schema(t, true)
+	store := NewPgStore(pool)
+	ctx := t.Context()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	ana, bia := newTestAccount(t, pool, "Ana", 1000), newTestAccount(t, pool, "Bia", 1000)
+	exec(`INSERT INTO tables (code, name, small_blind, big_blind, seat_count, host_guest_id, status, chip_kind)
+		VALUES ('ABCDEFGH', 'Sit & Go 1.000', 10, 20, 2, '', 'open', 'tournament')`)
+	structure, err := json.Marshal(tournament.DefaultConfig().Structure)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO tournaments (buy_in, seat_count, status, structure, table_id, created_at)
+		SELECT 1000, 2, 'starting', $1, id, now() FROM tables`, structure)
+	exec(`INSERT INTO tournament_players (tournament_id, account_id, seat, joined_at) SELECT id, $1, 0, now() FROM tournaments`, int64(ana))
+	exec(`INSERT INTO tournament_players (tournament_id, account_id, seat, joined_at) SELECT id, $1, 1, now() FROM tournaments`, int64(bia))
+	s, err := store.LoadTable(ctx, "ABCDEFGH")
+	if err != nil || s.Tournament == nil || len(s.Tournament.Entries) != 2 || !reflect.DeepEqual(s.Tournament.Structure, tournament.DefaultConfig().Structure) {
+		t.Fatalf("loaded = %+v, %v", s.Tournament, err)
+	}
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	s.Players = []PlayerRecord{
+		{Guest: AccountPlayer(ana), Nickname: "Ana", NicknameKey: "ana", Seat: 0, Stack: 3000, Status: StatusSittingOut},
+		{Guest: AccountPlayer(bia), Nickname: "Bia", NicknameKey: "bia", Seat: 1, Status: StatusBusted},
+	}
+	s.Tournament.Status, s.Tournament.Elapsed, s.Tournament.FinishedAt = tournament.Finished, 7*time.Minute, now
+	s.Tournament.WinningHand = &tournament.WinningHand{Category: "pair", Ranks: []string{"A"}}
+	for i, prize := range []int64{2000, 0} {
+		e := &s.Tournament.Entries[i]
+		e.Position, e.Prize, e.EndedAt, e.Unpaid = i+1, prize, now, true
+	}
+
+	exec(`CREATE FUNCTION fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'down'; END $$`)
+	exec(`CREATE TRIGGER down BEFORE UPDATE ON tournaments FOR EACH ROW EXECUTE FUNCTION fail()`)
+	if store.SaveBetweenHands(ctx, s) == nil {
+		t.Fatal("saved with the database failing")
+	}
+	exec(`DROP TRIGGER down ON tournaments`)
+	if b, _ := balanceOf(t, pool, ana); b != 1000 {
+		t.Fatalf("paid %d without the result", b-1000)
+	}
+	if got, _ := store.LoadTable(ctx, "ABCDEFGH"); got.Tournament.Entries[0].Position != 0 || len(got.Players) != 0 {
+		t.Fatalf("half a result: %+v", got)
+	}
+
+	for range 2 { // the answer of the first one was lost
+		if err := store.SaveBetweenHands(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+		if b, n := balanceOf(t, pool, ana); b != 3000 || n != 2 {
+			t.Fatalf("balance %d in %d entries", b, n)
+		}
+	}
+	got, err := store.LoadTable(ctx, "ABCDEFGH")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range s.Tournament.Entries {
+		s.Tournament.Entries[i].Unpaid = false
+	}
+	if !reflect.DeepEqual(got.Tournament, s.Tournament) {
+		t.Fatalf("loaded %+v, want %+v", got.Tournament, s.Tournament)
+	}
+	if n := 0; pool.QueryRow(ctx, "SELECT count(account_id) FROM table_players").Scan(&n) != nil || n != 0 {
+		t.Error("a tournament seat counts as a wallet table")
 	}
 }

@@ -69,7 +69,7 @@ func (m *memStore) SaveBetweenHands(_ context.Context, s Snapshot) error {
 	if !ok {
 		return errors.New("memstore: unknown table")
 	}
-	cur.Table = s.Table
+	cur.Table, cur.Tournament = s.Table, s.Tournament
 	cur.Players = slices.Clone(s.Players)
 	for _, e := range s.Ledger {
 		if !slices.ContainsFunc(cur.Ledger, func(x LedgerEntry) bool { return x.Seq == e.Seq }) {

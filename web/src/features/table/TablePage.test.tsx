@@ -84,6 +84,7 @@ function preflop(): TableStateMessage {
       usingReserve: false,
     },
     waitingCount: 0,
+    tournament: null,
     scoreboard: [
       {
         nickname: 'Bia',

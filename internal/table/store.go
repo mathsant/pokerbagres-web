@@ -20,6 +20,7 @@ type Store interface {
 	// At a wallet table the same transaction moves the chips of the entries
 	// between the seats and the wallets; a new buy-in may then be refused with
 	// one of the errors of isRefusal, and nothing is written.
+	// At a tournament it also pays the prizes of who just ended.
 	SaveBetweenHands(ctx context.Context, s Snapshot) error
 	LoadOpenTables(ctx context.Context) ([]Snapshot, error)
 	// LoadTable loads one table, closed ones too (final scoreboard). It
@@ -52,6 +53,9 @@ type Snapshot struct {
 	Table   TableRecord
 	Players []PlayerRecord
 	Ledger  []LedgerEntry
+	// Tournament is nil except at the table of a tournament, which has no
+	// ledger: its chips never leave it.
+	Tournament *TournamentRecord
 }
 
 // TableRecord is the stored row of a table.

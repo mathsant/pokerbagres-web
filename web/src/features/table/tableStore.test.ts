@@ -28,6 +28,7 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
     clock: null,
     scoreboard: [],
     waitingCount: 0,
+    tournament: null,
     ...patch,
   }
 }

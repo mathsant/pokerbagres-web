@@ -1,6 +1,8 @@
 /** Only pages of the app: an address from a link must not lead anywhere else. */
 export function safeReturnTo(path: string | null): string {
-  return path && /^\/(new|wallet|m\/[0-9A-Za-z-]+)?$/.test(path) ? path : '/'
+  return path && /^\/(new|wallet|sit-and-go(\/[0-9A-Za-z-]+)?|m\/[0-9A-Za-z-]+)?$/.test(path)
+    ? path
+    : '/'
 }
 
 /** A page of the way in, which knows where to come back to. */

@@ -138,7 +138,7 @@ func (g *Google) Finish(ctx context.Context, a Attempt, back url.Values) (Identi
 
 func equal(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
 
-var returnPaths = regexp.MustCompile(`^/(new|wallet|m/[0-9A-Za-z]+)?$`)
+var returnPaths = regexp.MustCompile(`^/(new|wallet|sit-and-go(/[0-9A-Za-z]+)?|m/[0-9A-Za-z]+)?$`)
 
 // SafeReturnTo accepts only pages of this site, and gives "/" for the rest.
 func SafeReturnTo(path string) string {

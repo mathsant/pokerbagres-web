@@ -19,6 +19,7 @@ import (
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/mail"
 	"github.com/mathsant/pokerbagres-web/internal/table"
+	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
 	"github.com/mathsant/pokerbagres-web/internal/transport"
 	"github.com/mathsant/pokerbagres-web/internal/wallet"
 	"github.com/mathsant/pokerbagres-web/web"
@@ -50,8 +51,20 @@ func run(log *slog.Logger) error {
 	}
 
 	reg := table.NewRegistry(table.NewPgStore(pool), cfg.Rules, table.CryptoShuffle, log)
+	var sitAndGo *lobby.Lobby
+	if cfg.Tournament.Enabled {
+		sitAndGo = lobby.New(pool, cfg.Tournament, reg, log)
+		defer sitAndGo.Close()
+	} else if err := lobby.CancelAll(ctx, pool, log); err != nil {
+		return err
+	}
 	if err := reg.Load(ctx); err != nil {
 		return err
+	}
+	if sitAndGo != nil {
+		if err := sitAndGo.Open(ctx); err != nil {
+			return err
+		}
 	}
 	static := web.Dist()
 	if static == nil {
@@ -59,8 +72,8 @@ func run(log *slog.Logger) error {
 	}
 	deps := transport.Deps{
 		Registry: reg, Rules: cfg.Rules, CookieSecret: cfg.CookieSecret, SecureCookie: cfg.SecureCookie,
-		ClientIPHeader: cfg.ClientIPHeader,
-		Log:            log, Ping: pool.Ping, Static: static,
+		ClientIPHeader: cfg.ClientIPHeader, Lobby: sitAndGo,
+		Log: log, Ping: pool.Ping, Static: static,
 	}
 	if cfg.Rules.Accounts {
 		deps.Sessions = account.NewSessions(pool, cfg.SessionDuration, time.Now)

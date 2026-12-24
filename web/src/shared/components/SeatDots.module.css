@@ -20,3 +20,7 @@
 .dot[data-dot='taken'] {
   background: var(--color-accent);
 }
+
+.dot[data-dot='mine'] {
+  background: var(--color-white);
+}

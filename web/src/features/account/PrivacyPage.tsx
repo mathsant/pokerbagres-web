@@ -11,7 +11,8 @@ const MAIL_SERVICE = '[serviço de e-mail: preencher antes de ligar a entrada co
 
 /** What an account keeps, why, for how long and how to delete it (RF-012). */
 export function PrivacyPage() {
-  const byEmail = useConfig().data?.passwordLogin
+  const config = useConfig().data
+  const byEmail = config?.passwordLogin
   return (
     <div className="page-root">
       <TopBar active="none" />
@@ -36,6 +37,12 @@ export function PrivacyPage() {
               )}
               <li>O apelido que você escolheu, que os outros jogadores veem.</li>
               <li>Suas fichas fictícias: saldo, recargas, e entradas e saídas das mesas.</li>
+              {config?.sitAndGo && (
+                <li>
+                  Os Sit & Go que você jogou: posição e prêmio. Só quem jogou a mesma partida vê o
+                  resultado, com seu apelido.
+                </li>
+              )}
             </ul>
             <p>
               Seu nome, sua foto e sua senha do Google não são guardados. Nada é vendido nem usado
@@ -75,7 +82,7 @@ export function PrivacyPage() {
             <p>
               Os dados ficam enquanto a conta existir. Em <Link to="/wallet">Carteira</Link>,
               “Apagar conta” remove na hora o identificador, o e-mail, a senha e o apelido. Os
-              movimentos de fichas continuam no registro, sem ligação com você.
+              movimentos de fichas e os resultados continuam no registro, sem ligação com você.
             </p>
           </section>
           <section>

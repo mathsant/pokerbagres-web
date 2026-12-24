@@ -65,13 +65,13 @@ func (s *server) tableSocket(w http.ResponseWriter, r *http.Request) {
 	guest, _ := account.FromRequest(r, s.CookieSecret)
 	g := tbl.WhoIs(table.Visitor{Guest: guest, Account: a.ID})
 	switch {
-	case g == "" && tbl.Wallet():
+	case g == "" && tbl.ForAccounts():
 		_ = c.Close(closeSignedOut, "signed_out")
 		return
 	case g == "":
 		_ = c.Close(closeNotSeated, "not_seated")
 		return
-	case tbl.Wallet() && !sock.open(c):
+	case tbl.ForAccounts() && !sock.open(c):
 		_ = c.Close(closeSignedOut, "signed_out")
 		return
 	}

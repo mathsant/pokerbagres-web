@@ -69,7 +69,7 @@ Entrega `feat/sit-and-go` (item 7 do roadmap). O prêmio do 1º lugar no design 
 
 ## Feature relacionada
 
-—
+specs/008-sit-and-go
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

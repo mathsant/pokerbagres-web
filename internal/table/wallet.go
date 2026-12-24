@@ -232,6 +232,7 @@ func (t *Table) saveWallet() error {
 		t.index.freeSeat(g, t.code)
 	}
 	t.freeOnSave = nil
+	t.tournamentSaved()
 	return nil
 }
 

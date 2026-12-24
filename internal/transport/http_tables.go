@@ -17,7 +17,7 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 	resp := ConfigResponse{
 		MinSeats: s.Rules.MinSeats, MaxSeats: s.Rules.MaxSeats, StartingStackBB: s.Rules.StartingStackBB,
 		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
-		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts, PasswordLogin: s.Passwords != nil,
+		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts, PasswordLogin: s.Passwords != nil, SitAndGo: s.Lobby != nil,
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))
@@ -39,7 +39,7 @@ func (s *server) listTables(w http.ResponseWriter, _ *http.Request) {
 	for _, l := range list {
 		resp.Tables = append(resp.Tables, OpenTable{
 			Code: l.Code, Name: l.Name, SmallBlind: l.SmallBlind, BigBlind: l.BigBlind,
-			SeatCount: l.SeatCount, People: l.People, Bots: l.Bots, CanSit: l.CanSit, ChipKind: chipKind(l.Wallet),
+			SeatCount: l.SeatCount, People: l.People, Bots: l.Bots, CanSit: l.CanSit, ChipKind: chipKind(l.Wallet, false),
 		})
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -107,6 +107,10 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, err)
 		return
 	}
+	if sum.Closed && sum.Tournament {
+		writeJSON(w, http.StatusGone, ErrorResponse{Error: "tournament_over"})
+		return
+	}
 	if sum.Closed {
 		writeJSON(w, http.StatusGone, ErrorResponse{Error: "table_closed", Scoreboard: scoreRows(sum.Scoreboard)})
 		return
@@ -116,7 +120,7 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		SeatCount: sum.SeatCount, Occupied: sum.Occupied, StartingStack: sum.StartingStack,
 		HostNickname: sum.HostNickname, CanSit: sum.CanSit, ReplacesBot: sum.ReplacesBot, Players: []SummarySeat{},
 		You:        SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed, LostSeat: sum.You.LostSeat},
-		Visibility: visibility(sum.Public), ChipKind: chipKind(sum.Wallet),
+		Visibility: visibility(sum.Public), ChipKind: chipKind(sum.Wallet, sum.Tournament),
 	}
 	if sum.Wallet {
 		resp.BuyIn = &BuyIn{Min: sum.BuyIn.Min, Max: sum.BuyIn.Max, ReturnForMs: msCeil(sum.BuyIn.ReturnFor)}

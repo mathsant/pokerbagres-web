@@ -21,6 +21,7 @@ describe('TopBar', () => {
     const link = await screen.findByRole('link', { name: 'Carteira: 18.200 fichas' })
     expect(link).toHaveAttribute('href', '/wallet')
     expect(link).toHaveTextContent('18.200')
+    expect(screen.queryByRole('link', { name: 'Sit & Go' })).not.toBeInTheDocument()
     expect(screen.queryByText('Entrar com Google')).not.toBeInTheDocument()
   })
 
@@ -29,6 +30,17 @@ describe('TopBar', () => {
     expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacy')
     expect(screen.queryByRole('link', { name: /Carteira/ })).not.toBeInTheDocument()
+  })
+
+  it('has the Sit & Go tab only when it is on', async () => {
+    mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true, sitAndGo: true } : ME,
+    }))
+    renderPage(<TopBar active="sitAndGo" />)
+    expect(await screen.findByRole('link', { name: 'Sit & Go' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('does not lose the invite on the pages of the way in', async () => {

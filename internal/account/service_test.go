@@ -193,6 +193,26 @@ func TestRenameAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The same while in a tournament, queued or playing (spec 008, RF-032).
+	if _, err := f.pool.Exec(ctx, `WITH t AS (INSERT INTO tournaments (buy_in, seat_count, status, structure, table_id, created_at)
+		SELECT 500, 2, 'running', '{}', id, now() FROM tables RETURNING id)
+		INSERT INTO tournament_players (tournament_id, account_id, joined_at) SELECT id, $1, now() FROM t`, int64(ana.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.accounts.Rename(ctx, ana.ID, "Outra"); !errors.Is(err, ErrInTournament) {
+		t.Fatalf("rename in a tournament: %v", err)
+	}
+	if _, err := f.accounts.Delete(ctx, ana.ID); !errors.Is(err, ErrInTournament) {
+		t.Fatalf("delete in a tournament: %v", err)
+	}
+	// Once out, its seat there loses the nickname too, with no account_id.
+	if _, err := f.pool.Exec(ctx, "UPDATE tournament_players SET ended_at = now(), seat = 0"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, "UPDATE table_players SET account_id = NULL, seat = 0, status = 'busted'"); err != nil {
+		t.Fatal(err)
+	}
+
 	ended, err := f.accounts.Delete(ctx, ana.ID)
 	if err != nil || len(ended) != 1 {
 		t.Fatalf("delete: %d sessions, %v", len(ended), err)

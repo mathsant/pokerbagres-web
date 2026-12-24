@@ -93,6 +93,9 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	if t.status == TableClosed {
 		return 0, ErrClosed
 	}
+	if t.tour != nil {
+		return 0, ErrTournamentTable
+	}
 	if t.wallet {
 		return 0, ErrAccountRequired
 	}
@@ -218,6 +221,13 @@ func (t *Table) do(g account.GuestID, c Command) error {
 		return ErrClosed
 	}
 	p := t.player(g)
+	if t.tour != nil {
+		switch c.(type) {
+		case PlayerAction, SitBack, Leave:
+		default:
+			return ErrNotAllowedNow // no host, no bots and no more chips
+		}
+	}
 	if t.wallet {
 		switch c.(type) {
 		case AddBot, SetBotLevel, RemoveBot, KeepBot:
@@ -259,6 +269,9 @@ func (t *Table) do(g account.GuestID, c Command) error {
 		}
 		return t.doRebuy(p)
 	case Leave:
+		if t.tour != nil {
+			return t.goAway(p)
+		}
 		return t.doLeave(p)
 	case RemovePlayer:
 		return t.doRemove(c.Seat)

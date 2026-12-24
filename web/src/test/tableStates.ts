@@ -85,6 +85,7 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       isDeleted: false,
     })),
     waitingCount: 0,
+    tournament: null,
   }
 }
 

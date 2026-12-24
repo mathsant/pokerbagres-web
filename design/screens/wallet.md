@@ -74,6 +74,8 @@ specs/006-accounts-wallet: saldo, recarga, movimentos e "Sair da conta". Além d
 
 specs/007-email-password-login: na seção Conta, criar ou trocar a senha e os modos de entrar. Não há design para isso, nem para as telas de entrar, criar conta, código e senha esquecida.
 
+specs/008-sit-and-go: movimentos de entrada, devolução e prêmio, os das partidas que começaram com o caminho para o resultado, e a entrada como fichas em jogo.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

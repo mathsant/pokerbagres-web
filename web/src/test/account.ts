@@ -6,4 +6,5 @@ export const ME: Me = {
   balance: 15000,
   refill: { amount: 15000, availableInMs: 4 * 3600_000, intervalMs: 4 * 3600_000 },
   inPlay: null,
+  sitAndGo: null,
 }

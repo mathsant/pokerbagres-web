@@ -24,6 +24,8 @@ interface Props {
   turn?: TurnInfo | undefined
   /** Whether the seat acted in the current street. */
   actedThisStreet?: boolean
+  /** At a Sit & Go: "Eliminado" and "Ausente". */
+  tournament?: boolean
   /** Opens the dialog of this seat. */
   onSelect?: (() => void) | undefined
   /** What the dialog offers, for screen readers. */
@@ -44,6 +46,7 @@ export function PlayerSeat({
   mode,
   turn,
   actedThisStreet = true,
+  tournament = false,
   onSelect,
   selectLabel,
   children,
@@ -52,7 +55,7 @@ export function PlayerSeat({
   const [x, y, k] = g.plates[position] ?? [0, 0, 1]
   const half = mode === 'desk' ? [98, 34] : [49, 24]
   const tag = lastActionTag(seat, actedThisStreet)
-  const badge = seatBadge(seat)
+  const badge = seatBadge(seat, tournament)
   const out = !seat.inHand
   const away = !seat.connected && !seat.bot
   const cls = [styles.plate, out && styles.out, away && styles.away, turn && styles.turn]
