@@ -186,6 +186,26 @@ func TestLoadConfigPasswordLogin(t *testing.T) {
 	}
 }
 
+func TestLoadConfigAccountsWithoutGoogle(t *testing.T) {
+	m := base()
+	m["ACCOUNTS"] = "true"
+	m["GOOGLE_REDIRECT_URL"] = "http://localhost:5173/api/auth/google/callback" // left as in .env.example
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "PASSWORD_LOGIN") {
+		t.Fatalf("no way to sign in: %v", err)
+	}
+	maps.Copy(m, map[string]string{
+		"PASSWORD_LOGIN": "true", "SMTP_ADDR": "smtp.example.com:2587", "SMTP_USER": "u", "SMTP_PASSWORD": "p", "MAIL_FROM": "no-reply@example.com",
+	})
+	cfg, err := loadConfig(env(m))
+	if err != nil || !cfg.Rules.Accounts || !cfg.PasswordLogin || googleOn(cfg.Google) {
+		t.Fatalf("only email: %+v, %v", cfg, err)
+	}
+	m["GOOGLE_CLIENT_ID"] = "id" // half a credential is a mistake
+	if _, err := loadConfig(env(m)); err == nil || !strings.Contains(err.Error(), "GOOGLE_CLIENT_SECRET") {
+		t.Fatalf("no secret: %v", err)
+	}
+}
+
 func TestLoadConfigSitAndGo(t *testing.T) {
 	cfg, err := loadConfig(env(base()))
 	if err != nil || !reflect.DeepEqual(cfg.Tournament, tournament.DefaultConfig()) || cfg.Tournament.Enabled {

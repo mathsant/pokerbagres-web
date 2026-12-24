@@ -7,7 +7,9 @@ import { ME } from '../../test/account'
 import { mockFetch, renderPage } from '../../test/render'
 import { ForgotPasswordPage } from './ForgotPasswordPage'
 import { LoginPage } from './LoginPage'
+import { PrivacyPage } from './PrivacyPage'
 import { RegisterPage } from './RegisterPage'
+import { SignupPage } from './SignupPage'
 
 type Reply = { status?: number; body: unknown }
 
@@ -25,7 +27,8 @@ function setup(page: ReactNode, replies: Record<string, Reply> = {}, step = NONE
   const fetch = mockFetch((url, init) => {
     const reply = replies[`${init?.method ?? 'GET'} ${url}`]
     if (reply) return reply
-    if (url === '/api/config') return { body: { accounts: true, passwordLogin: true } }
+    if (url === '/api/config')
+      return { body: { accounts: true, googleLogin: true, passwordLogin: true } }
     if (url === '/api/auth/email') return { body: step }
     return { body: { account: null } }
   })
@@ -91,7 +94,7 @@ describe('LoginPage', () => {
 
   it('is not there with email turned off, nor for who is signed in', async () => {
     setup(<LoginPage />, {
-      'GET /api/config': { body: { accounts: true, passwordLogin: false } },
+      'GET /api/config': { body: { accounts: true, googleLogin: true, passwordLogin: false } },
     })
     expect(await screen.findByText('other route')).toBeInTheDocument()
     setup(<LoginPage />, { 'GET /api/me': { body: ME } })
@@ -177,7 +180,8 @@ describe('RegisterPage', () => {
   it('goes back to the start when the request expired', async () => {
     let gone = false
     mockFetch((url, init) => {
-      if (url === '/api/config') return { body: { accounts: true, passwordLogin: true } }
+      if (url === '/api/config')
+        return { body: { accounts: true, googleLogin: true, passwordLogin: true } }
       if (url === '/api/auth/email/confirm') {
         gone = true
         return { status: 401, body: { error: 'email_flow_expired' } }
@@ -219,5 +223,20 @@ describe('ForgotPasswordPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('fácil de adivinhar')
     expect(screen.getByLabelText('Nova senha')).toBeInvalid()
     expect(screen.getByLabelText('Código')).toBeValid()
+  })
+})
+
+describe('with Google turned off', () => {
+  it.each([
+    ['LoginPage', <LoginPage key="l" />, 'Entrar na sua conta'],
+    ['RegisterPage', <RegisterPage key="r" />, 'Criar conta'],
+    ['SignupPage', <SignupPage key="s" />, 'Escolha seu apelido'],
+    ['PrivacyPage', <PrivacyPage key="p" />, 'Entrada com e-mail e senha'],
+  ])('%s does not mention it', async (_, page, heading) => {
+    setup(page, {
+      'GET /api/config': { body: { accounts: true, googleLogin: false, passwordLogin: true } },
+    })
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.queryByText(/Google/)).not.toBeInTheDocument()
   })
 })

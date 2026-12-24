@@ -21,7 +21,7 @@ import { useWayIn } from './useWayIn'
  * account, the right code opens it instead (spec 007, RF-018).
  */
 export function RegisterPage() {
-  const { returnTo, leaveTo, loading, step, receivedAt } = useWayIn()
+  const { returnTo, leaveTo, loading, googleLogin, step, receivedAt } = useWayIn()
   const signup = useEmailSignup()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -97,9 +97,11 @@ export function RegisterPage() {
       <p>
         Já tem conta? <Link to={withReturnTo('/login', returnTo)}>Entrar</Link>
       </p>
-      <GoogleButton size="md" fullWidth returnTo={returnTo}>
-        Entrar com Google
-      </GoogleButton>
+      {googleLogin && (
+        <GoogleButton size="md" fullWidth returnTo={returnTo}>
+          Entrar com Google
+        </GoogleButton>
+      )}
       <p className={layout.note}>
         A conta só é criada depois do código e do apelido. Veja{' '}
         <Link to="/privacy">o que fica guardado</Link>.

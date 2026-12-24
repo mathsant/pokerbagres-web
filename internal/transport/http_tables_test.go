@@ -567,3 +567,19 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 	}
 }
+
+func TestGoogleLoginOff(t *testing.T) {
+	rules := fastRules()
+	rules.Accounts = true
+	s := newTestServerWith(t, rules)
+	var cfg ConfigResponse
+	if st := call(t, http.DefaultClient, "GET", s.URL+"/api/config", nil, &cfg); st != 200 || !cfg.Accounts || cfg.GoogleLogin {
+		t.Fatalf("config: %d %+v", st, cfg)
+	}
+	for _, path := range []string{"/api/auth/google", "/api/auth/google/callback"} {
+		var e ErrorResponse
+		if st := call(t, http.DefaultClient, "GET", s.URL+path, nil, &e); st != 403 || e.Error != "google_login_disabled" {
+			t.Errorf("%s: %d %+v", path, st, e)
+		}
+	}
+}

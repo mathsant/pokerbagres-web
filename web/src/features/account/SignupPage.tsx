@@ -43,8 +43,8 @@ export function SignupPage() {
         <form className={[layout.stack, styles.form].join(' ')} onSubmit={submit} noValidate>
           <h1 className={layout.h1}>Escolha seu apelido</h1>
           <p className={layout.lead}>
-            É assim que os outros veem você. Seu e-mail não aparece, e o nome e a foto do Google nem
-            ficam guardados.
+            É assim que os outros veem você. Seu e-mail não aparece
+            {config.data?.googleLogin && ', e o nome e a foto do Google nem ficam guardados'}.
           </p>
           <TextInput
             label="Apelido da conta"

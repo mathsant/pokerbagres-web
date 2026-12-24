@@ -162,7 +162,8 @@ describe('CreateTablePage', () => {
   describe('Só contas', () => {
     function draw(publicTables: boolean, me: Me | Guest) {
       const fetch = mockFetch((url) => {
-        if (url === '/api/config') return { body: { ...CONFIG, publicTables, accounts: true } }
+        if (url === '/api/config')
+          return { body: { ...CONFIG, publicTables, accounts: true, googleLogin: true } }
         if (url === '/api/me') return { body: me }
         return { body: { code: '7K2QM9XA', inviteUrl: 'http://x/m/7K2QM9XA' } }
       })

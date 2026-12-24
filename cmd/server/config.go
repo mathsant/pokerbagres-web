@@ -30,7 +30,8 @@ type config struct {
 	// Accounts; used only when Rules.Accounts is on.
 	Wallet          wallet.Config
 	SessionDuration time.Duration
-	Google          account.GoogleConfig
+	// Google is on when it has a credential; without one, PasswordLogin must be on.
+	Google account.GoogleConfig
 
 	// PasswordLogin lets people sign in with email and password too. It has no
 	// effect with accounts off.
@@ -230,7 +231,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if cfg.Google.Issuer == "" {
 		cfg.Google.Issuer = account.GoogleIssuer
 	}
-	if r.Accounts {
+	if r.Accounts && !googleOn(cfg.Google) && !cfg.PasswordLogin {
+		return config{}, errors.New("config: ACCOUNTS=true needs a way to sign in: GOOGLE_CLIENT_ID and the other GOOGLE_ values, or PASSWORD_LOGIN=true")
+	}
+	if r.Accounts && googleOn(cfg.Google) {
 		if err := checkGoogle(cfg.Google); err != nil {
 			return config{}, err
 		}
@@ -238,14 +242,20 @@ func loadConfig(getenv func(string) string) (config, error) {
 	return cfg, nil
 }
 
-// checkGoogle stops a server with accounts on where nobody could sign in, or
+// googleOn reports whether any part of the credential was given: a missing part
+// is then a mistake, not a choice. The redirect URL alone is no credential.
+func googleOn(g account.GoogleConfig) bool {
+	return g.ClientID != "" || g.ClientSecret != ""
+}
+
+// checkGoogle stops a server where the way in with Google could not work, or
 // where a fake Google could be reached over the network.
 func checkGoogle(g account.GoogleConfig) error {
 	if g.ClientID == "" {
-		return errors.New("config: GOOGLE_CLIENT_ID is required when ACCOUNTS=true")
+		return errors.New("config: GOOGLE_CLIENT_ID is required to sign in with Google")
 	}
 	if g.ClientSecret == "" {
-		return errors.New("config: GOOGLE_CLIENT_SECRET is required when ACCOUNTS=true")
+		return errors.New("config: GOOGLE_CLIENT_SECRET is required to sign in with Google")
 	}
 	const callback = "/api/auth/google/callback"
 	if u, err := url.Parse(g.RedirectURL); err != nil || u.Host == "" || u.Path != callback {

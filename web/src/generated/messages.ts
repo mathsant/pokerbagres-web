@@ -385,8 +385,9 @@ export interface ConfigResponse {
   publicTables: boolean;
   accounts: boolean;
   /**
-   * PasswordLogin: people can also sign in with email and password.
+   * With accounts on, at least one of these two ways to sign in is too.
    */
+  googleLogin: boolean;
   passwordLogin: boolean;
   sitAndGo: boolean;
   leagues: boolean;

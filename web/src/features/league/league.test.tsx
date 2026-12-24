@@ -58,7 +58,7 @@ interface Answers {
 /** Answers GETs by address; anything else is a 204, or what `write` says. */
 function serve(answers: Answers, write?: { status: number; body: unknown }) {
   return mockFetch((url, init) => {
-    if (url === '/api/config') return { body: { accounts: true, leagues: true } }
+    if (url === '/api/config') return { body: { accounts: true, googleLogin: true, leagues: true } }
     if (url === '/api/me') return { body: answers.me ?? ME }
     if (init?.method !== 'GET') return write ?? { body: null }
     if (url in answers) return { body: answers[url] }
@@ -264,7 +264,9 @@ describe('LeaguesPage', () => {
   })
 
   it('goes home while the leagues are off', async () => {
-    mockFetch((url) => ({ body: url === '/api/config' ? { accounts: true } : ME }))
+    mockFetch((url) => ({
+      body: url === '/api/config' ? { accounts: true, googleLogin: true } : ME,
+    }))
     renderPage(<LeaguesPage />, '/league', '/league')
     expect(await screen.findByText('other route')).toBeInTheDocument()
   })

@@ -10,7 +10,8 @@ const SEATED = { error: 'seated', table: { code: '7K2QM9XA', name: 'Mesa de terÃ
 function setup(reply: { status?: number; body: unknown }) {
   const requests = vi.fn()
   mockFetch((url, init) => {
-    if (url === '/api/config') return { body: { accounts: true, passwordLogin: false } }
+    if (url === '/api/config')
+      return { body: { accounts: true, googleLogin: true, passwordLogin: false } }
     requests(url, init)
     return reply
   })

@@ -49,6 +49,7 @@ var httpErrors = []struct {
 	{account.ErrNicknameInUse, http.StatusConflict, "nickname_in_use"},
 	{account.ErrEmailInUse, http.StatusConflict, "email_in_use"},
 	{account.ErrEmailUnverified, http.StatusForbidden, "email_unverified"},
+	{errGoogleLoginDisabled, http.StatusForbidden, "google_login_disabled"},
 	{errPasswordLoginDisabled, http.StatusForbidden, "password_login_disabled"},
 	{account.ErrInvalidEmail, http.StatusBadRequest, "invalid_email"},
 	{account.ErrInvalidPassword, http.StatusBadRequest, "invalid_password"},

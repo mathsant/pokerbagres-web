@@ -34,6 +34,10 @@ O Google simulado usa `<pessoa>@example.com`.
 2. Peça um código para um e-mail sem conta: mesma tela, e nenhuma mensagem chega.
 3. Com a conta aberta em dois navegadores, troque a senha num deles: o outro sai.
 
+## Só e-mail e senha, sem Google
+
+Suba sem `GOOGLE_CLIENT_ID` e sem `GOOGLE_CLIENT_SECRET`: nenhuma tela mostra o Google, e `GET /api/auth/google` responde 403. Com só um dos dois, o servidor não sobe. Para voltar com o Google, preencha os três valores: quem já tem conta com o mesmo e-mail entra nela.
+
 ## Roteiro 4: desligar
 
 Suba sem `PASSWORD_LOGIN`: só o Google aparece, e quem estava com a conta aberta continua.
@@ -48,7 +52,7 @@ pnpm --dir web test && pnpm --dir web e2e
 ## Antes de ligar em produção
 
 - [ ] Tudo de `specs/006-accounts-wallet/quickstart.md`, com a senha e o serviço de e-mail na consulta ao advogado.
-- [ ] Serviço de e-mail escolhido, com o domínio verificado (SPF e DKIM), e as credenciais só nas variáveis do Render.
+- [ ] Serviço de e-mail escolhido, com o domínio verificado (SPF e DKIM), e as credenciais só nas variáveis do Render. No plano gratuito do Render, use a porta 2525 ou 2587 do serviço: as 25, 465 e 587 são bloqueadas.
 - [ ] Um código recebido numa caixa de entrada real, fora do spam.
 - [ ] `/privacy` conferido, com o nome do serviço de e-mail e o contato preenchidos.
 - [ ] `CLIENT_IP_HEADER` conferido: sem ele, todos contam como um endereço só, e o limite de 5 contas vale para o site inteiro.

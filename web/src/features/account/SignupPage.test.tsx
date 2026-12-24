@@ -9,7 +9,7 @@ type Reply = { status?: number; body: unknown }
 
 function setup(create: Reply, at = '/signup?returnTo=%2Fm%2F7K2QM9XA') {
   const fetch = mockFetch((url) => {
-    if (url === '/api/config') return { body: { accounts: true } }
+    if (url === '/api/config') return { body: { accounts: true, googleLogin: true } }
     if (url === '/api/account') return create
     return { body: { account: null } }
   })

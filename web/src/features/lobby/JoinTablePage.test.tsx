@@ -215,7 +215,7 @@ describe('JoinTablePage', () => {
     ) {
       const fetch = mockFetch((url, init) => {
         if (init?.method === 'POST') return seat
-        if (url === '/api/config') return { body: { accounts: true } }
+        if (url === '/api/config') return { body: { accounts: true, googleLogin: true } }
         return url === '/api/me' ? me : { body: summary }
       })
       renderPage(<JoinTablePage code="7K2QM9XA" />, '/m/:code', at)
