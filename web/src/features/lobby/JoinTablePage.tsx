@@ -59,7 +59,8 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
     return (
       <Notice title="Esta partida já começou">
         <p className={layout.lead}>
-          É um Sit & Go: só quem entrou na fila joga. <Link to="/sit-and-go">Ver as partidas</Link>
+          Só joga quem já estava nela.{' '}
+          {config.data?.sitAndGo && <Link to="/sit-and-go">Ver as partidas de Sit & Go</Link>}
         </p>
         {config.data?.accounts && me.data?.account === null && (
           <>

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
+	"github.com/mathsant/pokerbagres-web/internal/league"
 	"github.com/mathsant/pokerbagres-web/internal/mail"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/tournament"
@@ -39,6 +40,9 @@ type config struct {
 
 	// Tournament is the Sit & Go. It has no effect with accounts off.
 	Tournament tournament.Config
+	// League is the leagues, with the matches of the Sit & Go, on or off. It
+	// has no effect with accounts off.
+	League league.Config
 }
 
 const minSecretLen = 32
@@ -61,6 +65,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 			RedirectURL: getenv("GOOGLE_REDIRECT_URL"), Issuer: getenv("OIDC_ISSUER"),
 		},
 		Tournament: tournament.DefaultConfig(),
+		League:     league.DefaultConfig(),
 		Passwords:  account.DefaultPasswordConfig(),
 		Mail: mail.Config{
 			Addr: getenv("SMTP_ADDR"), User: getenv("SMTP_USER"), Password: getenv("SMTP_PASSWORD"), From: getenv("MAIL_FROM"),
@@ -106,6 +111,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"SIT_AND_GO_RESUME_DELAY", &cfg.Tournament.ResumeDelay},
 		{"SIT_AND_GO_AWAY_TIME", &cfg.Tournament.AwayTime},
 		{"SIT_AND_GO_QUEUE_GRACE", &cfg.Tournament.QueueGrace},
+		{"LEAGUE_START_GRACE", &cfg.League.StartGrace},
 	}
 	for _, d := range durations {
 		if v := getenv(d.key); v != "" {
@@ -130,6 +136,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"EMAIL_CODES_PER_ADDRESS", &cfg.Passwords.CodesPerAddress},
 		{"SIGNUPS_PER_ADDRESS", &cfg.Passwords.SignupsPerAddress},
 		{"LOGIN_ATTEMPTS", &cfg.Passwords.LoginAttempts},
+		{"LEAGUE_MATCH_SEATS", &cfg.League.Seats},
+		{"LEAGUE_MAX_MEMBERS", &cfg.League.MaxMembers},
+		{"LEAGUES_PER_ACCOUNT", &cfg.League.MaxLeagues},
+		{"LEAGUE_WIN_BONUS", &cfg.League.WinBonus},
 	}
 	for _, i := range ints {
 		if v := getenv(i.key); v != "" {
@@ -163,7 +173,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	for key, dst := range map[string]*bool{
 		"PUBLIC_TABLES": &r.PublicTables, "ACCOUNTS": &r.Accounts, "PASSWORD_LOGIN": &cfg.PasswordLogin,
-		"SIT_AND_GO": &cfg.Tournament.Enabled,
+		"SIT_AND_GO": &cfg.Tournament.Enabled, "LEAGUES": &cfg.League.Enabled,
 	} {
 		switch v := getenv(key); v {
 		case "", "false":
@@ -201,6 +211,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if err := cfg.Tournament.Validate(); err != nil {
 		return config{}, fmt.Errorf("config: %w", err)
 	}
+	if err := cfg.League.Validate(); err != nil {
+		return config{}, fmt.Errorf("config: %w", err)
+	}
+	cfg.League.Structure = cfg.Tournament.Structure
+	cfg.League.Enabled = cfg.League.Enabled && r.Accounts
 	cfg.Tournament.Enabled = cfg.Tournament.Enabled && r.Accounts
 	cfg.PasswordLogin = cfg.PasswordLogin && r.Accounts
 	if cfg.PasswordLogin {

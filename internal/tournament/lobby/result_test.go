@@ -13,7 +13,7 @@ import (
 
 func (f *fixture) cancelAll(t *testing.T) {
 	t.Helper()
-	if err := CancelAll(t.Context(), f.pool, slog.New(slog.DiscardHandler)); err != nil {
+	if err := CancelAll(t.Context(), f.pool, false, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 }

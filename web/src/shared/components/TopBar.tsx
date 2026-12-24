@@ -9,16 +9,16 @@ import styles from './TopBar.module.css'
 
 interface Props {
   /** The tab of the current page. */
-  active?: 'home' | 'sitAndGo' | 'none'
+  active?: 'home' | 'sitAndGo' | 'league' | 'none'
 }
 
 /**
  * Top bar of the pages outside the table (design/components.md#topbar): the
  * balance with an account, the way in without one, and neither with accounts
- * off. "Sit & Go" shows only when it is on; "Liga" comes with its feature.
+ * off. "Sit & Go" and "Liga" show only when they are on.
  */
 export function TopBar({ active = 'home' }: Props) {
-  const sitAndGo = useConfig().data?.sitAndGo
+  const config = useConfig().data
   return (
     <header className={styles.bar}>
       <Link to="/" className={styles.brand}>
@@ -32,7 +32,7 @@ export function TopBar({ active = 'home' }: Props) {
         >
           Mesas
         </Link>
-        {sitAndGo && (
+        {config?.sitAndGo && (
           <Link
             to="/sit-and-go"
             className={[styles.tab, active === 'sitAndGo' && styles.active]
@@ -41,6 +41,15 @@ export function TopBar({ active = 'home' }: Props) {
             aria-current={active === 'sitAndGo' ? 'page' : undefined}
           >
             Sit & Go
+          </Link>
+        )}
+        {config?.leagues && (
+          <Link
+            to="/league"
+            className={[styles.tab, active === 'league' && styles.active].filter(Boolean).join(' ')}
+            aria-current={active === 'league' ? 'page' : undefined}
+          >
+            Liga
           </Link>
         )}
       </nav>

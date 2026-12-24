@@ -42,10 +42,11 @@ func (s *server) meOf(r *http.Request, a account.Account) (Me, error) {
 	if p := wal.InPlay; p != nil {
 		me.InPlay = &InPlay{Code: p.Code, Name: p.Name, Stack: p.Stack}
 	}
-	if s.Lobby != nil {
-		if me.SitAndGo, err = s.mySitAndGo(r.Context(), a.ID); err != nil {
-			return Me{}, err
-		}
+	if me.SitAndGo, err = s.mySitAndGo(r.Context(), a.ID); err != nil {
+		return Me{}, err
+	}
+	if me.LeagueMatch, err = s.myLeagueMatch(r.Context(), a); err != nil {
+		return Me{}, err
 	}
 	return me, nil
 }

@@ -30,7 +30,8 @@ type SeatedError struct{ Code, Name string }
 
 func (e SeatedError) Error() string { return "account: seated at table " + e.Code }
 
-// ErrInTournament refuses the same to who waits for or plays a Sit & Go.
+// ErrInTournament refuses the same to who waits for or plays a Sit & Go, or
+// plays a match of a league.
 var ErrInTournament = errors.New("account: in a tournament")
 
 // NicknameRule checks a nickname and returns it trimmed, with the key that
@@ -185,6 +186,12 @@ func (s *Service) Delete(ctx context.Context, id wallet.AccountID) ([]SessionID,
 		if err := q.AnonymizeTournamentPlayers(ctx, int64(id)); err != nil {
 			return err
 		}
+		if _, err := q.LockAccountLeagues(ctx, int64(id)); err != nil {
+			return err
+		}
+		if err := q.LeaveLeagues(ctx, db.LeaveLeaguesParams{AccountID: int64(id), Now: timestamptz(s.now())}); err != nil {
+			return err
+		}
 		return q.EraseAccount(ctx, db.EraseAccountParams{ID: int64(id), DeletedAt: timestamptz(s.now())})
 	})
 	if err != nil {
@@ -208,11 +215,12 @@ func (s *Service) unseated(ctx context.Context, id wallet.AccountID, f func(*db.
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if _, err = q.GetActiveTournament(ctx, int64(id)); err == nil {
-			return ErrInTournament
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
+		playing, err := q.IsInTournament(ctx, int64(id))
+		if err != nil {
 			return err
+		}
+		if playing {
+			return ErrInTournament
 		}
 		return f(q)
 	})

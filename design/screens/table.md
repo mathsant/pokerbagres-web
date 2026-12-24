@@ -197,6 +197,8 @@ specs/006-accounts-wallet: na mesa "Só contas", novo stack pago pela carteira, 
 
 specs/008-sit-and-go: mesa do torneio, com blinds atuais e próximos, tempo até o próximo nível, jogadores restantes, prêmios, contagem de início, ausente, partida pausada e quem assiste. Sem convite, bots, novo stack, remover ou fechar. Não há design para esses estados.
 
+specs/009-leagues: a mesma mesa do torneio, com "Vale pontos na liga" no lugar dos prêmios, sem a coluna de prêmio na classificação e sem partida pausada.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

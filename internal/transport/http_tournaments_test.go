@@ -20,7 +20,7 @@ func (s *accountServer) sitAndGoOn(t *testing.T, change func(*tournament.Config)
 	if change != nil {
 		change(&cfg)
 	}
-	s.deps.Lobby = lobby.New(s.pool, cfg, s.reg, s.deps.Log)
+	s.deps.Lobby = lobby.New(s.pool, cfg, s.reg, s.deps.Presence, s.deps.Log)
 	if err := s.deps.Lobby.Open(t.Context()); err != nil {
 		t.Fatal(err)
 	}

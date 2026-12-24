@@ -55,6 +55,7 @@ type Summary struct {
 	Public        bool
 	Wallet        bool
 	Tournament    bool        // no one sits here: people enter by the queue
+	League        bool        // Tournament of a league
 	BuyIn         BuyInLimits // of you, at a wallet table
 	HostNickname  *string     // nil when the host is not seated, and at public tables
 	CanSit        bool        // a seat is free, or a bot can give one up
@@ -347,7 +348,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 	s := Summary{
 		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(t.bigBlind),
-		Public: t.public, Wallet: t.wallet, Tournament: t.tour != nil,
+		Public: t.public, Wallet: t.wallet, Tournament: t.tour != nil, League: t.tour != nil && t.tour.league(),
 		You: SummaryYou{IsHost: you == t.host},
 	}
 	for seat, p := range t.seats {

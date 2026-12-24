@@ -57,7 +57,9 @@ func (f *fixture) boot(t *testing.T) {
 	t.Helper()
 	log := slog.New(slog.DiscardHandler)
 	reg := table.NewRegistry(table.NewPgStore(f.pool), rules(), table.CryptoShuffle, log)
-	l := New(f.pool, f.cfg, reg, log)
+	presence := account.NewPresence()
+	reg.OnTournamentEnd(presence.Notify)
+	l := New(f.pool, f.cfg, reg, presence, log)
 	if err := reg.Load(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +299,7 @@ func TestStart(t *testing.T) {
 	f := setup(t, tournament.DefaultConfig())
 	ids := f.accounts(t, 2)
 	two := f.open(t, 500, 2)
-	changed, stop := f.Watch(ids[1])
+	changed, stop := f.presence.Watch(ids[1])
 	defer stop()
 	f.join(t, ids[1], two.ID)
 	<-changed
@@ -331,8 +333,8 @@ func TestLeavesWhenAbsent(t *testing.T) {
 	f := setup(t, cfg)
 	ids := f.accounts(t, 2)
 	four := f.open(t, 1000, 4)
-	_, stopA := f.Watch(ids[0])
-	_, stopB := f.Watch(ids[0]) // two pages
+	_, stopA := f.presence.Watch(ids[0])
+	_, stopB := f.presence.Watch(ids[0]) // two pages
 	f.join(t, ids[0], four.ID)
 	f.join(t, ids[1], four.ID) // no page at all
 	stopA()
@@ -345,7 +347,7 @@ func TestLeavesWhenAbsent(t *testing.T) {
 		t.Fatal("left with a page open")
 	}
 	stopB()
-	_, stopC := f.Watch(ids[0]) // back in time
+	_, stopC := f.presence.Watch(ids[0]) // back in time
 	time.Sleep(2 * cfg.QueueGrace)
 	if f.active(t, ids[0]) == nil {
 		t.Fatal("left after coming back in time")
@@ -493,7 +495,7 @@ func TestConservation(t *testing.T) {
 		for i, id := range ids {
 			wg.Go(func() {
 				rng := rand.New(rand.NewPCG(uint64(i), uint64(d)))
-				_, stop := f.Watch(id)
+				_, stop := f.presence.Watch(id)
 				defer stop()
 				for ctx.Err() == nil {
 					e, err := f.Active(ctx, id)
@@ -527,7 +529,7 @@ func TestConservation(t *testing.T) {
 		t.Logf("%d tournaments ended", n)
 	}
 	f.crash()
-	if err := CancelAll(t.Context(), f.pool, slog.New(slog.DiscardHandler)); err != nil {
+	if err := CancelAll(t.Context(), f.pool, false, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 	if n := f.scan(t, "SELECT coalesce(sum(amount), 0) FROM wallet_entries WHERE tournament_id IS NOT NULL"); n != 0 {

@@ -47,6 +47,15 @@ export function formatTime(at: number): string {
   return `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+/** Day and time of an instant: Terça, 29 de dezembro, às 21h. */
+export function formatWhen(iso: string): string {
+  const d = new Date(iso)
+  const weekday = d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '')
+  const day = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
+  const time = d.getMinutes() === 0 ? `${d.getHours()}h` : formatTime(d.getTime())
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${day}, às ${time}`
+}
+
 const MONTHS = 'jan fev mar abr mai jun jul ago set out nov dez'.split(' ')
 
 /** Local day of an instant: 22 dez. */

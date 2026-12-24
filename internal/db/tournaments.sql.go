@@ -42,6 +42,33 @@ func (q *Queries) CloseTournamentTable(ctx context.Context, arg CloseTournamentT
 	return dealer_seat, err
 }
 
+const createMatchTournament = `-- name: CreateMatchTournament :one
+INSERT INTO tournaments (buy_in, seat_count, status, structure, table_id, created_at, started_at)
+VALUES (0, $1, 'starting', $2, $3, $4, $4)
+RETURNING id
+`
+
+type CreateMatchTournamentParams struct {
+	SeatCount int16
+	Structure []byte
+	TableID   pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+}
+
+// CreateMatchTournament is a match of a league: no buy-in and no queue. It
+// starts with its table in the same transaction.
+func (q *Queries) CreateMatchTournament(ctx context.Context, arg CreateMatchTournamentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createMatchTournament,
+		arg.SeatCount,
+		arg.Structure,
+		arg.TableID,
+		arg.CreatedAt,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createTournament = `-- name: CreateTournament :exec
 INSERT INTO tournaments (buy_in, seat_count, status, structure, created_at)
 VALUES ($1, $2, 'waiting', $3, $4)
@@ -97,6 +124,28 @@ func (q *Queries) EndTournamentPlayer(ctx context.Context, arg EndTournamentPlay
 	return err
 }
 
+const enterMatchTournament = `-- name: EnterMatchTournament :exec
+INSERT INTO tournament_players (tournament_id, account_id, seat, joined_at, league)
+VALUES ($1, $2, $3, $4, true)
+`
+
+type EnterMatchTournamentParams struct {
+	TournamentID int64
+	AccountID    int64
+	Seat         pgtype.Int2
+	JoinedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) EnterMatchTournament(ctx context.Context, arg EnterMatchTournamentParams) error {
+	_, err := q.db.Exec(ctx, enterMatchTournament,
+		arg.TournamentID,
+		arg.AccountID,
+		arg.Seat,
+		arg.JoinedAt,
+	)
+	return err
+}
+
 const enterTournament = `-- name: EnterTournament :one
 INSERT INTO tournament_players (tournament_id, account_id, joined_at)
 VALUES ($1, $2, $3)
@@ -122,7 +171,7 @@ SELECT t.id, t.buy_in, t.seat_count, tb.code,
 FROM tournament_players p
 JOIN tournaments t ON t.id = p.tournament_id
 LEFT JOIN tables tb ON tb.id = t.table_id
-WHERE p.account_id = $1 AND p.ended_at IS NULL
+WHERE p.account_id = $1 AND p.ended_at IS NULL AND NOT p.league
 `
 
 type GetActiveTournamentRow struct {
@@ -133,7 +182,7 @@ type GetActiveTournamentRow struct {
 	Occupied  int64
 }
 
-// GetActiveTournament is the one the account waits for or plays, if any.
+// GetActiveTournament is the Sit & Go the account waits for or plays, if any.
 func (q *Queries) GetActiveTournament(ctx context.Context, accountID int64) (GetActiveTournamentRow, error) {
 	row := q.db.QueryRow(ctx, getActiveTournament, accountID)
 	var i GetActiveTournamentRow
@@ -173,7 +222,7 @@ func (q *Queries) GetTournamentByTable(ctx context.Context, tableID pgtype.Int8)
 const getTournamentResult = `-- name: GetTournamentResult :one
 SELECT t.id, t.buy_in, t.seat_count, t.status, t.structure, t.table_id, t.level_elapsed_ms, t.winning_hand, t.created_at, t.started_at, t.finished_at
 FROM tournaments t JOIN tables tb ON tb.id = t.table_id
-WHERE tb.code = $1
+WHERE tb.code = $1 AND t.buy_in > 0
   AND EXISTS (SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.account_id = $2)
 `
 
@@ -203,12 +252,27 @@ func (q *Queries) GetTournamentResult(ctx context.Context, arg GetTournamentResu
 	return i, err
 }
 
-const listActiveTournaments = `-- name: ListActiveTournaments :many
-SELECT id FROM tournaments WHERE status NOT IN ('finished', 'cancelled') ORDER BY id
+const isInTournament = `-- name: IsInTournament :one
+SELECT EXISTS (SELECT 1 FROM tournament_players WHERE account_id = $1 AND ended_at IS NULL)
 `
 
-func (q *Queries) ListActiveTournaments(ctx context.Context) ([]int64, error) {
-	rows, err := q.db.Query(ctx, listActiveTournaments)
+// IsInTournament counts the matches of leagues too.
+func (q *Queries) IsInTournament(ctx context.Context, accountID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, isInTournament, accountID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listActiveTournaments = `-- name: ListActiveTournaments :many
+SELECT id FROM tournaments
+WHERE status NOT IN ('finished', 'cancelled') AND (buy_in = 0) = $1::boolean
+ORDER BY id
+`
+
+// ListActiveTournaments has the ones of the Sit & Go, or those of the leagues.
+func (q *Queries) ListActiveTournaments(ctx context.Context, league bool) ([]int64, error) {
+	rows, err := q.db.Query(ctx, listActiveTournaments, league)
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +319,7 @@ func (q *Queries) ListQueuedAccounts(ctx context.Context) ([]int64, error) {
 }
 
 const listTournamentPlayers = `-- name: ListTournamentPlayers :many
-SELECT id, tournament_id, account_id, seat, position, prize, refund, joined_at, ended_at FROM tournament_players WHERE tournament_id = $1 ORDER BY id
+SELECT id, tournament_id, account_id, seat, position, prize, refund, joined_at, ended_at, league FROM tournament_players WHERE tournament_id = $1 ORDER BY id
 `
 
 // ListTournamentPlayers is in the order of entry.
@@ -278,6 +342,7 @@ func (q *Queries) ListTournamentPlayers(ctx context.Context, tournamentID int64)
 			&i.Refund,
 			&i.JoinedAt,
 			&i.EndedAt,
+			&i.League,
 		); err != nil {
 			return nil, err
 		}

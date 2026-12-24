@@ -9,6 +9,11 @@ import type {
   EmailStep,
   ErrorResponse,
   Guest,
+  League,
+  LeagueInvite,
+  LeagueList,
+  LeagueRef,
+  LeagueResult,
   Me,
   OpenTablesResponse,
   ResetPasswordRequest,
@@ -96,6 +101,28 @@ export const api = {
   leaveSitAndGo: (id: number) => request<Me>('DELETE', `/api/sit-and-go/${id}/entry`),
   sitAndGoResult: (code: string) =>
     request<SitAndGoResult>('GET', `/api/sit-and-go/results/${encodeURIComponent(code)}`),
+  leagues: () => request<LeagueList>('GET', '/api/leagues'),
+  createLeague: (name: string, matches: number) =>
+    request<LeagueRef>('POST', '/api/leagues', { name, matches }),
+  league: (id: number) => request<League>('GET', `/api/leagues/${id}`),
+  leagueInvite: (code: string) =>
+    request<LeagueInvite>('GET', `/api/leagues/invites/${encodeURIComponent(code)}`),
+  joinLeague: (code: string) =>
+    request<LeagueRef>('POST', `/api/leagues/invites/${encodeURIComponent(code)}`),
+  changeInvite: (id: number) => request<undefined>('POST', `/api/leagues/${id}/invite`),
+  removeMember: (id: number, member: number) =>
+    request<undefined>('DELETE', `/api/leagues/${id}/members/${member}`),
+  startSeason: (id: number, matches: number) =>
+    request<undefined>('POST', `/api/leagues/${id}/seasons`, { matches }),
+  endSeason: (id: number) => request<undefined>('DELETE', `/api/leagues/${id}/seasons/current`),
+  scheduleMatch: (id: number, startsAt: string) =>
+    request<undefined>('POST', `/api/leagues/${id}/matches`, { startsAt }),
+  cancelMatch: (id: number, match: number) =>
+    request<undefined>('DELETE', `/api/leagues/${id}/matches/${match}`),
+  confirmMatch: (id: number, match: number, going: boolean) =>
+    request<undefined>(going ? 'PUT' : 'DELETE', `/api/leagues/${id}/matches/${match}/presence`),
+  leagueResult: (code: string) =>
+    request<LeagueResult>('GET', `/api/leagues/results/${encodeURIComponent(code)}`),
   walletEntries: (before: number | null) =>
     request<WalletEntriesResponse>(
       'GET',

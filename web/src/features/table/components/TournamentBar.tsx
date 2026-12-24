@@ -17,7 +17,7 @@ function clockText(ms: number): string {
 
 /** Next blinds, players left and prizes, under the top bar (spec 008, RF-018). */
 export function TournamentBar({ tournament, receivedAt }: Props) {
-  const { nextSmallBlind, nextBigBlind, nextLevelInMs, clockRunning, prizes, standings } =
+  const { isLeague, nextSmallBlind, nextBigBlind, nextLevelInMs, clockRunning, prizes, standings } =
     tournament
   const left = useCountdown(nextLevelInMs, receivedAt, clockRunning)
   const next = `${formatChips(nextSmallBlind)}/${formatChips(nextBigBlind)}`
@@ -32,7 +32,9 @@ export function TournamentBar({ tournament, receivedAt }: Props) {
         {playing} de {standings.length} no jogo
       </span>
       <span>
-        {prizes.length === 1 ? 'Prêmio' : 'Prêmios'} {prizes.map(formatChips).join(' · ')}
+        {isLeague
+          ? 'Vale pontos na liga'
+          : `${prizes.length === 1 ? 'Prêmio' : 'Prêmios'} ${prizes.map(formatChips).join(' · ')}`}
       </span>
     </section>
   )

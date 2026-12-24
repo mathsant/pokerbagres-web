@@ -6,6 +6,7 @@ import (
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/bot"
+	"github.com/mathsant/pokerbagres-web/internal/league"
 	"github.com/mathsant/pokerbagres-web/internal/poker"
 	"github.com/mathsant/pokerbagres-web/internal/table"
 	"github.com/mathsant/pokerbagres-web/internal/tournament/lobby"
@@ -68,6 +69,21 @@ var httpErrors = []struct {
 	{lobby.ErrFull, http.StatusConflict, "tournament_full"},
 	{lobby.ErrStarted, http.StatusConflict, "tournament_started"},
 	{lobby.ErrNotFound, http.StatusNotFound, "result_not_found"},
+	{errLeaguesDisabled, http.StatusForbidden, "leagues_disabled"},
+	{league.ErrNotFound, http.StatusNotFound, "league_not_found"},
+	{league.ErrNotOrganizer, http.StatusForbidden, "not_organizer"},
+	{league.ErrInvalidName, http.StatusBadRequest, "invalid_league_name"},
+	{league.ErrInvalidCount, http.StatusBadRequest, "invalid_match_count"},
+	{league.ErrInvalidTime, http.StatusBadRequest, "invalid_match_time"},
+	{league.ErrInviteNotFound, http.StatusNotFound, "league_invite_not_found"},
+	{league.ErrLeagueFull, http.StatusConflict, "league_full"},
+	{league.ErrTooManyLeagues, http.StatusConflict, "league_limit"},
+	{league.ErrSeasonFull, http.StatusConflict, "season_full"},
+	{league.ErrSeasonOver, http.StatusConflict, "season_over"},
+	{league.ErrSeasonRunning, http.StatusConflict, "season_running"},
+	{league.ErrMatchRunning, http.StatusConflict, "match_running"},
+	{league.ErrMatchFull, http.StatusConflict, "match_full"},
+	{league.ErrMatchNotOpen, http.StatusConflict, "match_not_open"},
 	{table.ErrAddressTableLimit, http.StatusTooManyRequests, "address_table_limit"},
 }
 

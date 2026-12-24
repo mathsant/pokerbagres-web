@@ -132,10 +132,79 @@ export function useSitAndGoResult(code: string) {
   })
 }
 
+/** Everything about leagues, which only their members see. */
+export const LEAGUES = ['leagues'] as const
+
+export function useLeagues() {
+  const config = useConfig()
+  const me = useMe()
+  return useQuery({
+    queryKey: [...LEAGUES, 'list'],
+    queryFn: api.leagues,
+    enabled: config.data?.leagues === true && !!me.data?.account,
+    refetchOnWindowFocus: true,
+  })
+}
+
+/** A league, asked again every 5 s while the tab is visible. */
+export function useLeague(id: number) {
+  return useQuery({
+    queryKey: [...LEAGUES, 'league', id],
+    queryFn: () => api.league(id),
+    refetchInterval: 5000,
+    retry: false,
+  })
+}
+
+/** One of the changes to a league; the page then shows what is true now. */
+export function useLeagueAction() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (change: () => Promise<unknown>) => change(),
+    onSettled: () => client.invalidateQueries({ queryKey: LEAGUES }),
+  })
+}
+
+export function useCreateLeague() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ name, matches }: { name: string; matches: number }) =>
+      api.createLeague(name, matches),
+    onSuccess: () => client.invalidateQueries({ queryKey: LEAGUES }),
+  })
+}
+
+export function useLeagueInvite(code: string) {
+  return useQuery({
+    queryKey: [...LEAGUES, 'invite', code],
+    queryFn: () => api.leagueInvite(code),
+    retry: false,
+  })
+}
+
+export function useJoinLeague() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.joinLeague,
+    onSuccess: () => client.invalidateQueries({ queryKey: LEAGUES }),
+  })
+}
+
+/** How a match went, asked again while it is played. */
+export function useLeagueResult(code: string) {
+  return useQuery({
+    queryKey: [...LEAGUES, 'result', code],
+    queryFn: () => api.leagueResult(code),
+    refetchInterval: (query) => (query.state.data?.status === 'playing' ? 3000 : false),
+    retry: false,
+  })
+}
+
 /** The person changed: nothing of the previous one may stay on screen. */
 function signedAs(client: QueryClient, me: Me | Guest) {
   client.removeQueries({ queryKey: ENTRIES })
   client.removeQueries({ queryKey: ['sit-and-go-result'] })
+  client.removeQueries({ queryKey: LEAGUES })
   client.setQueryData(ME, me)
   // "you" of each table is another one now.
   void client.invalidateQueries({ queryKey: ['table'] })

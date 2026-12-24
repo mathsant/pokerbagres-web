@@ -3,9 +3,12 @@ package table
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math/rand/v2"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/mathsant/pokerbagres-web/internal/db"
@@ -14,6 +17,58 @@ import (
 )
 
 const chipKindTournament = "tournament"
+
+// OpenTournamentTable stores, within the caller's transaction, the table of a
+// tournament that is about to start, with the players in the order of the
+// seats. Registry.StartTournament runs it after the commit.
+func OpenTournamentTable(ctx context.Context, q *db.Queries, name string, s tournament.Structure, players []wallet.AccountID) (code string, id int64, err error) {
+	if code, err = freeCode(ctx, q); err != nil {
+		return "", 0, err
+	}
+	blinds := s.Blinds(0)
+	id, err = q.CreateTable(ctx, db.CreateTableParams{
+		Code: code, Name: name, SmallBlind: blinds.Small, BigBlind: blinds.Big,
+		SeatCount: int16(len(players)), Visibility: visibility(false), ChipKind: chipKindTournament,
+	})
+	if err != nil {
+		return "", 0, fmt.Errorf("create table: %w", err)
+	}
+	// The first hand moves the button from a random seat: still random.
+	if err := q.UpdateTable(ctx, db.UpdateTableParams{
+		ID: id, DealerSeat: int16(rand.IntN(len(players))), Status: string(TableOpen),
+	}); err != nil {
+		return "", 0, err
+	}
+	for seat, p := range players {
+		a, err := q.GetAccount(ctx, int64(p))
+		if err != nil {
+			return "", 0, fmt.Errorf("get account: %w", err)
+		}
+		if err := q.UpsertTablePlayer(ctx, db.UpsertTablePlayerParams{
+			TableID: id, GuestID: string(AccountPlayer(p)),
+			Nickname: a.Nickname.String, NicknameKey: a.NicknameKey.String, Seat: pgtype.Int2{Int16: int16(seat), Valid: true},
+			Stack: s.StartingStack, Status: string(StatusActive), SatSeq: int64(seat + 1),
+		}); err != nil {
+			return "", 0, err
+		}
+	}
+	return code, id, nil
+}
+
+// freeCode draws an invite code no table uses. A repeated one inside the
+// transaction would end it.
+func freeCode(ctx context.Context, q *db.Queries) (string, error) {
+	for {
+		code := NewCode()
+		_, err := q.GetTableByCode(ctx, code)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return code, nil
+		}
+		if err != nil {
+			return "", err
+		}
+	}
+}
 
 // saveTournament writes the tournament within the transaction of its table
 // and pays the prizes of who just ended.

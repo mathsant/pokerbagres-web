@@ -16,6 +16,9 @@
 # SIT_AND_GO is left out too: it needs ACCOUNTS and the list in
 # specs/008-sit-and-go/quickstart.md. Starting without it gives back the buy-ins
 # of every queue and match still open.
+# LEAGUES is left out too: it needs ACCOUNTS and the list in
+# specs/009-leagues/quickstart.md. Starting without it cancels the matches of
+# leagues being played.
 services:
   - type: web
     name: pokerbagres-staging

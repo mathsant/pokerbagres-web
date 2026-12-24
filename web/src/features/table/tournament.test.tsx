@@ -9,6 +9,7 @@ import { TablePage, TableScreen } from './TablePage'
 import { useTableStore } from './tableStore'
 
 const TOURNAMENT: Tournament = {
+  isLeague: false,
   level: 2,
   nextSmallBlind: 25,
   nextBigBlind: 50,
@@ -91,6 +92,7 @@ function draw(view: TableStateMessage) {
           }
         />
         <Route path="/sit-and-go" element={<p>list route</p>} />
+        <Route path="/league" element={<p>leagues route</p>} />
       </Routes>
     </MemoryRouter>
   )
@@ -129,6 +131,22 @@ describe('table of a tournament', () => {
       'Bia (ausente)4.950–',
       'Caio3º lugar–',
     ])
+  })
+
+  it('has no prizes in a match of a league', async () => {
+    const { update } = draw(state('active', { isLeague: true, prizes: [0] }))
+    expect(screen.getByRole('region', { name: 'Torneio' })).toHaveTextContent('Vale pontos na liga')
+    expect(screen.queryByText(/Prêmio/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Classificação' }))
+    expect(screen.queryByText('Prêmio')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sair da mesa' }))
+    const dialog = screen.getByRole('dialog', { name: 'Sair da mesa?' })
+    expect(dialog).not.toHaveTextContent('A entrada não volta')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Sair da mesa' }))
+    update(state('sitting_out', { isLeague: true, prizes: [0] }))
+    expect(screen.getByText('leagues route')).toBeInTheDocument()
   })
 
   it('counts down to the start, to the return, and says when it is paused', () => {

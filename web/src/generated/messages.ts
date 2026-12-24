@@ -59,14 +59,18 @@ export interface TableStateMessage {
    */
   waitingCount: number /* int */;
   /**
-   * Tournament is null except at the table of a Sit & Go.
+   * Tournament is null except at the table of a Sit & Go or of a league.
    */
   tournament?: Tournament | null;
 }
 /**
- * Tournament is what the table shows of its Sit & Go.
+ * Tournament is what the table shows of its Sit & Go, or match of a league.
  */
 export interface Tournament {
+  /**
+   * IsLeague: a match of a league, with no prizes.
+   */
+  isLeague: boolean;
   /**
    * Level is the one of the running hand, from 1.
    */
@@ -385,6 +389,7 @@ export interface ConfigResponse {
    */
   passwordLogin: boolean;
   sitAndGo: boolean;
+  leagues: boolean;
 }
 export interface CreateTableRequest {
   name: string;
@@ -442,6 +447,17 @@ export interface Me {
    * SitAndGo is the one they wait for or play.
    */
   sitAndGo?: MySitAndGo | null;
+  /**
+   * LeagueMatch is the match of a league they still play.
+   */
+  leagueMatch?: MyLeagueMatch | null;
+}
+/**
+ * MyLeagueMatch is where the reader plays: Code is of the table.
+ */
+export interface MyLeagueMatch {
+  code: string;
+  league: string;
 }
 /**
  * MySitAndGo is the tournament of the reader. Code is of the table, and empty
@@ -461,6 +477,7 @@ export interface MySitAndGo {
 export interface MySitAndGoMessage {
   type: "my_sit_and_go";
   sitAndGo?: MySitAndGo | null;
+  leagueMatch?: MyLeagueMatch | null;
 }
 /**
  * SitAndGoList is the answer of GET /api/sit-and-go.
@@ -500,6 +517,150 @@ export interface SitAndGoResult {
 export interface WinningHand {
   category: string;
   ranks: string[];
+}
+/**
+ * CreateLeagueRequest has the name and the matches of the first season.
+ */
+export interface CreateLeagueRequest {
+  name: string;
+  matches: number /* int */;
+}
+export interface SeasonRequest {
+  matches: number /* int */;
+}
+/**
+ * MatchRequest has an ISO 8601 instant.
+ */
+export interface MatchRequest {
+  startsAt: string;
+}
+export interface LeagueRef {
+  id: number /* int64 */;
+}
+export interface LeagueList {
+  leagues: LeagueSummary[];
+}
+export interface LeagueSummary {
+  id: number /* int64 */;
+  name: string;
+  members: number /* int */;
+  nextMatchAt?: string | null;
+}
+/**
+ * LeagueInvite is for anyone with the link. LeagueID is 0 for who is not a
+ * member yet.
+ */
+export interface LeagueInvite {
+  name: string;
+  members: number /* int */;
+  leagueId: number /* int64 */;
+}
+/**
+ * League is what a member sees. In it and in LeagueResult, an empty nickname
+ * is of a deleted account, and instants are ISO 8601 in UTC.
+ */
+export interface League {
+  id: number /* int64 */;
+  name: string;
+  inviteCode: string;
+  isOrganizer: boolean;
+  season: number /* int32 */;
+  /**
+   * WinBonus is what winning is worth besides a point for each opponent.
+   */
+  winBonus: number /* int */;
+  seasonMatches: number /* int */;
+  played: number /* int */;
+  isOver: boolean;
+  /**
+   * CanSchedule: the season has room for another match.
+   */
+  canSchedule: boolean;
+  /**
+   * Champions of the season, once it is over: more than one when tied.
+   */
+  champions: string[];
+  /**
+   * MissedAt is of the last match, when not enough people came.
+   */
+  missedAt?: string | null;
+  members: LeagueMember[];
+  ranking: RankingRow[];
+  matches: LeagueMatch[];
+  winners: MatchWinner[];
+  pastSeasons: PastSeason[];
+}
+/**
+ * LeagueMember has the id of the membership, not of the account.
+ */
+export interface LeagueMember {
+  id: number /* int64 */;
+  nickname: string;
+  isOrganizer: boolean;
+  isYou: boolean;
+}
+/**
+ * RankingRow has up to three last positions, newest first.
+ */
+export interface RankingRow {
+  position: number /* int */;
+  nickname: string;
+  wins: number /* int */;
+  last: number /* int */[];
+  points: number /* int */;
+  isYou: boolean;
+}
+/**
+ * LeagueMatch is to come, or being played when code is not empty.
+ */
+export interface LeagueMatch {
+  id: number /* int64 */;
+  startsAt: string;
+  /**
+   * WaitsUntil: it is time, and the match waits for who confirmed.
+   */
+  waitsUntil?: string | null;
+  code: string;
+  confirmed: string[];
+  seats: number /* int */;
+  isGoing: boolean;
+}
+export interface MatchWinner {
+  code: string;
+  playedAt: string;
+  nickname: string;
+}
+export interface PastSeason {
+  number: number /* int32 */;
+  champions: string[];
+}
+/**
+ * LeagueResult is for the members of the league and who played the match.
+ */
+export interface LeagueResult {
+  code: string;
+  /**
+   * LeagueID is 0 for who is no longer a member.
+   */
+  leagueId: number /* int64 */;
+  league: string;
+  startsAt: string;
+  status: "playing" | "finished" | "cancelled";
+  winningHand?: WinningHand | null;
+  players: LeagueResultPlayer[];
+  /**
+   * Absent confirmed and did not come.
+   */
+  absent: string[];
+}
+/**
+ * LeagueResultPlayer has position 0 while playing, or when it was cancelled.
+ */
+export interface LeagueResultPlayer {
+  nickname: string;
+  position: number /* int */;
+  points: number /* int */;
+  isYou: boolean;
 }
 /**
  * ResultPlayer has position 0 while playing, or when it was cancelled; refund
