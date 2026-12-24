@@ -34,7 +34,7 @@
 
 - [x] T016 `web/e2e/reveal-hands.spec.ts`: criar, aviso, mão com desistência, cartas na mesa e em "Últimas mãos"
 - [x] T017 Capturas com 6 jogadores revelados em 390 e 1280 px, e ajustes
-- [ ] T018 `go test -race`, lint, tipos, Vitest, Playwright e código gerado sem diff
+- [x] T018 `go test -race`, lint, tipos, Vitest, Playwright e código gerado sem diff
 - [x] T019 `CLAUDE.md`, `docs/roadmap.md` e notas nos RF-015, RF-019 e RF-025 de `specs/001-poker-engine/spec.md` e RF-012 e RF-030 de `specs/004-table-experience/spec.md`
 
 ## Dependências

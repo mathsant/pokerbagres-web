@@ -120,11 +120,11 @@ Matheus cria uma mesa para ensinar dois amigos e liga "Revelar as mãos no fim".
 
 ## Definição de Pronto (Definition of Done) *(obrigatório)*
 
-- [ ] Um teste percorre todas as fases da mão, com a opção ligada, e prova que nenhuma mensagem leva carta alheia antes do fim, fora o que as regras atuais já mostram.
-- [ ] Um teste prova que, com a opção desligada, e nas mesas públicas, só para contas, de Sit & Go e de liga, as cartas de quem desistiu e de quem ganhou sem mostrar nunca são enviadas.
-- [ ] Um teste no navegador cria a mesa com a opção, vê o aviso no convite, joga uma mão em que alguém desiste e vê as cartas de todos na mesa e em "Últimas mãos".
+- [x] Um teste percorre todas as fases da mão, com a opção ligada, e prova que nenhuma mensagem leva carta alheia antes do fim, fora o que as regras atuais já mostram.
+- [x] Um teste prova que, com a opção desligada, e nas mesas públicas, só para contas, de Sit & Go e de liga, as cartas de quem desistiu e de quem ganhou sem mostrar nunca são enviadas.
+- [x] Um teste no navegador cria a mesa com a opção, vê o aviso no convite, joga uma mão em que alguém desiste e vê as cartas de todos na mesa e em "Últimas mãos".
 - [ ] `go test -race ./...`, `golangci-lint`, `pnpm --dir web` com `test`, `lint`, `typecheck` e `e2e`, e o CI do PR passam.
-- [ ] Capturas de tela com 6 jogadores revelados, em 390 e 1280 px, não têm carta cobrindo pilha, pote, aviso ou botão.
+- [x] Capturas de tela com 6 jogadores revelados, em 390 e 1280 px, não têm carta cobrindo pilha, pote, aviso ou botão.
 
 ---
 
