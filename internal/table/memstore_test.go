@@ -49,7 +49,7 @@ func (m *memStore) CreateTable(_ context.Context, t NewTable) (int64, error) {
 	m.tables[t.Code] = &Snapshot{Table: TableRecord{
 		ID: m.nextID, Code: t.Code, Name: t.Name, SmallBlind: t.SmallBlind, BigBlind: t.BigBlind,
 		SeatCount: t.SeatCount, Host: t.Host, Status: TableOpen, DealerSeat: -1,
-		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress, Wallet: t.Wallet,
+		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress, Wallet: t.Wallet, NoRebuy: t.NoRebuy,
 	}}
 	return m.nextID, nil
 }
@@ -69,7 +69,7 @@ func (m *memStore) SaveBetweenHands(_ context.Context, s Snapshot) error {
 	if !ok {
 		return errors.New("memstore: unknown table")
 	}
-	cur.Table, cur.Tournament, cur.Night = s.Table, s.Tournament, s.Night
+	cur.Table, cur.Tournament, cur.Night, cur.Match = s.Table, s.Tournament, s.Night, s.Match
 	cur.Players = slices.Clone(s.Players)
 	for _, e := range s.Ledger {
 		if !slices.ContainsFunc(cur.Ledger, func(x LedgerEntry) bool { return x.Seq == e.Seq }) {

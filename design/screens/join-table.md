@@ -81,6 +81,8 @@ specs/006-accounts-wallet: "Já tenho conta: entrar com Google". Na mesa "Só co
 specs/007-email-password-login: "Já tenho conta" leva também à entrada com e-mail e senha.
 specs/011-reveal-hands: aviso, antes de sentar, de que as cartas de todos abrem no fim de cada mão. Não está no design.
 
+specs/017-no-rebuy-tables: aviso das regras antes de sentar, entrada fixa na "Só contas" e o estado "a partida já começou". Não estão no design.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

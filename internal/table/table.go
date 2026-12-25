@@ -126,6 +126,11 @@ type Table struct {
 
 	tour *tourney // nil except at the table of a tournament
 
+	noRebuy    bool        // who runs out of chips is out; never changes
+	match      *match      // nil until the match of such a table starts
+	startsAt   time.Time   // when a full public table starts its match; zero = not counting
+	startTimer *time.Timer // running until startsAt
+
 	dealerSeat int
 	players    []*Player // join order; includes who left (scoreboard rows)
 	waiting    []*Player // people waiting for a bot's seat, in order of arrival
@@ -197,6 +202,7 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		index:          newPublicIndex(), // the registry sets its own
 		wallet:         s.Table.Wallet,
 		revealHands:    s.Table.RevealHands,
+		noRebuy:        s.Table.NoRebuy,
 		night:          s.Night.clone(),
 		createdAt:      s.Table.CreatedAt,
 		closing:        s.Table.Closing,
@@ -217,6 +223,9 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 	}
 	if s.Tournament != nil {
 		t.tour = newTourney(*s.Tournament)
+	}
+	if s.Match != nil {
+		t.match = newMatch(*s.Match)
 	}
 	if t.forAccounts() {
 		t.idSecret = crand.Text()
@@ -246,7 +255,10 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		t.phase = PhaseClosed
 	}
 	if t.tour != nil {
-		t.setLevel()
+		t.setLevel(&t.tour.blindsClock)
+	}
+	if t.match != nil {
+		t.setLevel(&t.match.blindsClock)
 	}
 	return t
 }
@@ -266,15 +278,12 @@ func (t *Table) run(ctx context.Context) {
 	t.resetIdleTimer()
 	t.holdFirstHand()
 	t.maybeStartHand()
-	for {
+	for t.status != TableClosed || t.unsaved {
 		select {
 		case <-ctx.Done():
 			return
 		case f := <-t.cmds:
 			f()
-			if t.status == TableClosed && !t.unsaved {
-				return
-			}
 		}
 	}
 }
@@ -321,7 +330,7 @@ func (t *Table) afterFunc(d time.Duration, fn func()) *time.Timer {
 }
 
 func (t *Table) stopTimers() {
-	for _, tm := range []*time.Timer{t.idleTimer, t.pauseTimer, t.retryTimer} {
+	for _, tm := range []*time.Timer{t.idleTimer, t.pauseTimer, t.retryTimer, t.startTimer} {
 		if tm != nil {
 			tm.Stop()
 		}
@@ -331,6 +340,9 @@ func (t *Table) stopTimers() {
 	}
 	if t.tour != nil && t.tour.holdTimer != nil {
 		t.tour.holdTimer.Stop()
+	}
+	if t.match != nil {
+		t.match.stopCloseTimer()
 	}
 	if t.clock != nil {
 		t.clock.stop()
@@ -384,12 +396,13 @@ func (t *Table) dropConn(c *conn) {
 // snapshot is the state to store: stacks at the start of the running hand,
 // so a crash annuls it (R3).
 func (t *Table) snapshot() Snapshot {
+	stakes := t.stakes()
 	s := Snapshot{
 		Table: TableRecord{
-			ID: t.id, Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
+			ID: t.id, Code: t.code, Name: t.name, SmallBlind: stakes.Small, BigBlind: stakes.Big,
 			SeatCount: t.seatCount, Host: t.host, Status: t.status, DealerSeat: t.dealerSeat, HandSeq: t.handSeq,
 			Creator: t.creator, Public: t.public, CreatorAddress: t.creatorAddress,
-			Wallet: t.wallet, Closing: t.closing, RevealHands: t.revealHands, CreatedAt: t.createdAt,
+			Wallet: t.wallet, Closing: t.closing, RevealHands: t.revealHands, NoRebuy: t.noRebuy, CreatedAt: t.createdAt,
 		},
 		Night:  t.night.clone(),
 		Ledger: append([]LedgerEntry(nil), t.pending...),
@@ -415,6 +428,9 @@ func (t *Table) snapshot() Snapshot {
 	}
 	if t.tour != nil {
 		s.Tournament = t.tour.record(t.handSeq)
+	}
+	if t.match != nil {
+		s.Match = t.match.record()
 	}
 	return s
 }
@@ -445,6 +461,9 @@ func (t *Table) addEntry(g account.GuestID, kind EntryKind, amount int64) {
 }
 
 func (t *Table) scoreboard() []ScoreRow {
+	if t.match != nil {
+		return t.matchScoreboard()
+	}
 	return buildScoreboard(t.players, t.ledger)
 }
 

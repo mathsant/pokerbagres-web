@@ -40,6 +40,7 @@ export type RejectReason =
   | 'invalid_buy_in'
   | 'insufficient_funds'
   | 'try_again'
+  | 'not_enough_players'
   | 'not_allowed_now'
 
 //////////
@@ -69,6 +70,41 @@ export interface TableStateMessage {
    * Tournament is null except at the table of a Sit & Go or of a league.
    */
   tournament?: Tournament | null;
+  /**
+   * Match is null except at a table without rebuy.
+   */
+  match?: Match | null;
+}
+/**
+ * Match is what the table shows of the match of a table without rebuy.
+ */
+export interface Match {
+  status: "waiting" | "starting" | "running" | "paused" | "finished";
+  /**
+   * CanStart: the reader may send start_match now.
+   */
+  canStart: boolean;
+  /**
+   * StartsInMs above zero: a full public table starts by itself.
+   */
+  startsInMs: number /* int64 */;
+  /**
+   * Level is the one of the running hand, from 1.
+   */
+  level: number /* int */;
+  nextSmallBlind: number /* int64 */;
+  nextBigBlind: number /* int64 */;
+  /**
+   * NextLevelInMs is 0 when the next hand already has the next blinds.
+   */
+  nextLevelInMs: number /* int64 */;
+  clockRunning: boolean;
+  playersLeft: number /* int */;
+  players: number /* int */;
+  /**
+   * YourPosition is 0 while the reader plays.
+   */
+  yourPosition: number /* int */;
 }
 /**
  * Tournament is what the table shows of its Sit & Go, or match of a league.
@@ -138,6 +174,10 @@ export interface TableInfo {
    * RevealHands: the cards of everyone open when a hand ends.
    */
   revealHands: boolean;
+  /**
+   * NoRebuy: who runs out of chips is out, and the last one wins.
+   */
+  noRebuy: boolean;
 }
 export interface You {
   seat: number /* int */;
@@ -270,6 +310,11 @@ export interface ScoreRow {
    * IsDeleted: the account was deleted, and nickname is empty.
    */
   isDeleted: boolean;
+  /**
+   * Position in the match of a table without rebuy; 0 while playing, and at
+   * the other tables. Only a match that ended has a first place.
+   */
+  position: number /* int */;
 }
 /**
  * ActionRejectedMessage goes only to the sender; the state did not change.
@@ -364,7 +409,7 @@ export interface ReactionMessage {
  * add_bot and set_bot_level; Reaction for react, which ignores ActionSeq.
  */
 export interface ClientMessage {
-  type: "player_action" | "sit_back" | "rebuy" | "leave" | "remove_player" | "close_table" | "add_bot" | "set_bot_level" | "remove_bot" | "keep_bot" | "react";
+  type: "player_action" | "sit_back" | "rebuy" | "leave" | "remove_player" | "close_table" | "start_match" | "add_bot" | "set_bot_level" | "remove_bot" | "keep_bot" | "react";
   actionSeq: number /* int64 */;
   action?: ActionType;
   amount?: number /* int64 */;
@@ -399,6 +444,13 @@ export interface TableSummary {
    * RevealHands: the cards of everyone open when a hand ends.
    */
   revealHands: boolean;
+  /**
+   * NoRebuy: who runs out of chips is out. MatchStarted: no one enters any
+   * more. CanStart: the reader may start the match now.
+   */
+  noRebuy: boolean;
+  matchStarted: boolean;
+  canStart: boolean;
   players: SummarySeat[];
   you: SummaryYou;
 }
@@ -427,6 +479,10 @@ export interface SummaryYou {
    * LostSeat: lost the seat for being absent, and has not sat again.
    */
   lostSeat: boolean;
+  /**
+   * Position above zero: out of the match, and may watch it.
+   */
+  position: number /* int */;
 }
 /**
  * OpenTablesResponse is the answer of GET /api/tables.
@@ -447,6 +503,11 @@ export interface OpenTable {
   bots: number /* int */;
   canSit: boolean;
   chipKind: ChipKind;
+  noRebuy: boolean;
+  /**
+   * MatchStarted: at a table without rebuy, no one enters any more.
+   */
+  matchStarted: boolean;
 }
 export interface BlindOption {
   small: number /* int64 */;
@@ -479,6 +540,10 @@ export interface ConfigResponse {
   emailConfirmation: boolean;
   sitAndGo: boolean;
   leagues: boolean;
+  /**
+   * NoRebuyLevelMs is how long the blinds last at a table without rebuy.
+   */
+  noRebuyLevelMs: number /* int64 */;
 }
 export interface CreateTableRequest {
   name: string;
@@ -499,6 +564,7 @@ export interface CreateTableRequest {
    * RevealHands is only for a private table with table chips.
    */
   revealHands?: boolean;
+  noRebuy?: boolean;
 }
 export interface CreateTableResponse {
   code: string;

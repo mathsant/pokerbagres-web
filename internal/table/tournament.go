@@ -52,15 +52,13 @@ type TournamentEntry struct {
 
 // tourney is the live state of the tournament.
 type tourney struct {
-	id        int64
-	buyIn     int64
-	structure tournament.Structure
-	prizes    []int64
-	entries   []TournamentEntry
+	blindsClock
 
-	level        int           // of the running hand, or of the next one
-	elapsed      time.Duration // until clockSince
-	clockSince   time.Time     // zero while the blinds clock is stopped
+	id      int64
+	buyIn   int64
+	prizes  []int64
+	entries []TournamentEntry
+
 	holdFor      time.Duration // wait before the first hand
 	holdUntil    time.Time
 	holdTimer    *time.Timer
@@ -77,8 +75,9 @@ func newTourney(r TournamentRecord) *tourney {
 		hold = r.Structure.StartDelay
 	}
 	return &tourney{
-		id: r.ID, buyIn: r.BuyIn, structure: r.Structure, entries: slices.Clone(r.Entries),
-		prizes: r.Structure.PrizesFor(r.BuyIn, len(r.Entries)), elapsed: r.Elapsed, holdFor: hold,
+		blindsClock: blindsClock{structure: r.Structure, elapsed: r.Elapsed},
+		id:          r.ID, buyIn: r.BuyIn, entries: slices.Clone(r.Entries),
+		prizes: r.Structure.PrizesFor(r.BuyIn, len(r.Entries)), holdFor: hold,
 		paused: r.Status == tournament.Paused, finished: r.Status == tournament.Finished,
 		finishedAt: r.FinishedAt, winningHand: r.WinningHand,
 	}
@@ -103,24 +102,6 @@ func (u *tourney) record(handSeq int64) *TournamentRecord {
 	return r
 }
 
-// played is the time on the blinds clock.
-func (u *tourney) played() time.Duration {
-	if u.clockSince.IsZero() {
-		return u.elapsed
-	}
-	return u.elapsed + time.Since(u.clockSince)
-}
-
-func (u *tourney) startClock() {
-	if u.clockSince.IsZero() {
-		u.clockSince = time.Now()
-	}
-}
-
-func (u *tourney) stopClock() {
-	u.elapsed, u.clockSince = u.played(), time.Time{}
-}
-
 func (u *tourney) entry(g account.GuestID) *TournamentEntry {
 	for i := range u.entries {
 		if u.entries[i].Player == g {
@@ -128,13 +109,6 @@ func (u *tourney) entry(g account.GuestID) *TournamentEntry {
 		}
 	}
 	return nil
-}
-
-// setLevel brings the blinds to the level of now. It only runs between hands.
-func (t *Table) setLevel() {
-	t.tour.level, _ = t.tour.structure.Level(t.tour.played())
-	b := t.tour.structure.Blinds(t.tour.level)
-	t.smallBlind, t.bigBlind = b.Small, b.Big
 }
 
 // holdFirstHand gives people time to reach the table, when it starts and
@@ -174,16 +148,16 @@ func (t *Table) tournamentReady() bool {
 	}
 	u.paused = false
 	u.startClock()
-	t.setLevel()
+	t.setLevel(&u.blindsClock)
 	return true
 }
 
 // startAwayTurn is the turn of someone who is away: short, then the table
 // checks or folds for them.
-func (t *Table) startAwayTurn(c *ActionClock, grace time.Duration) {
-	c.turnEndsAt = c.graceEndsAt.Add(t.tour.structure.AwayTime)
+func (t *Table) startAwayTurn(c *ActionClock, grace, turn time.Duration) {
+	c.turnEndsAt = c.graceEndsAt.Add(turn)
 	seq := c.turnSeq
-	c.timer = t.afterFunc(grace+t.tour.structure.AwayTime, func() {
+	c.timer = t.afterFunc(grace+turn, func() {
 		if t.clock == c && c.turnSeq == seq && c.seat >= 0 {
 			t.autoAct(t.checkOrFold())
 		}
@@ -288,14 +262,10 @@ type Standing struct {
 func (t *Table) tournamentView(g account.GuestID) *TournamentView {
 	u := t.tour
 	v := &TournamentView{
-		Level: u.level, Next: u.structure.Blinds(u.level + 1), ClockRunning: !u.clockSince.IsZero(),
+		Level: u.level, ClockRunning: !u.clockSince.IsZero(),
 		League: u.league(), Paused: u.paused, Prizes: slices.Clone(u.prizes),
 	}
-	if now, left := u.structure.Level(u.played()); now > u.level {
-		v.Next = u.structure.Blinds(now)
-	} else {
-		v.NextIn = left
-	}
+	v.Next, v.NextIn = u.next()
 	if !u.holdUntil.IsZero() {
 		v.StartsIn = max(0, time.Until(u.holdUntil))
 	}

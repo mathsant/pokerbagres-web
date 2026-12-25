@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ME } from '../../../test/account'
@@ -18,6 +18,7 @@ const ROWS = [
     seated: true,
     isBot: false,
     isDeleted: false,
+    position: 0,
   },
   {
     nickname: 'Rafa',
@@ -27,6 +28,7 @@ const ROWS = [
     seated: false,
     isBot: false,
     isDeleted: false,
+    position: 0,
   },
   {
     nickname: 'Você',
@@ -36,6 +38,7 @@ const ROWS = [
     seated: true,
     isBot: false,
     isDeleted: false,
+    position: 0,
   },
 ]
 
@@ -59,6 +62,7 @@ describe('table panels', () => {
         seated: true,
         isBot: true,
         isDeleted: false,
+        position: 0,
       },
     ]
     render(<ScoreboardPanel rows={rows} me="Você" onClose={vi.fn()} />)
@@ -124,8 +128,31 @@ describe('table panels', () => {
     expect(screen.queryByText(/deixaram de existir/)).not.toBeInTheDocument()
   })
 
+  it('closed notice of a match names the champion and the places (spec 017)', () => {
+    mockFetch(() => ({ body: {} }))
+    const [a, b] = ROWS
+    if (!a || !b) throw new Error('two rows')
+    const rows = [
+      { ...a, nickname: 'Duda', position: 1, seated: false },
+      { ...b, nickname: 'Traíra', isBot: true, position: 2, seated: false },
+    ]
+    renderPage(<ClosedNotice kind="closed" scoreboard={rows} />)
+    expect(screen.getByRole('heading', { name: 'Duda venceu!' })).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'Classificação' })
+    expect(within(table).getByRole('columnheader', { name: 'Posição' })).toBeInTheDocument()
+    expect(within(table).getAllByRole('row')[2]).toHaveTextContent('Traíra bot2º')
+  })
+
   it('scoreboard names who deleted the account', () => {
-    const gone = { nickname: '', buyIns: 1, stack: 0, net: 1500, seated: false, isBot: false }
+    const gone = {
+      nickname: '',
+      buyIns: 1,
+      stack: 0,
+      net: 1500,
+      seated: false,
+      isBot: false,
+      position: 0,
+    }
     render(
       <ScoreboardPanel
         rows={[...ROWS, { ...gone, isDeleted: true }]}

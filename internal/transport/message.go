@@ -29,6 +29,28 @@ type TableStateMessage struct {
 	WaitingCount int `json:"waitingCount"`
 	// Tournament is null except at the table of a Sit & Go or of a league.
 	Tournament *Tournament `json:"tournament" tstype:"Tournament | null"`
+	// Match is null except at a table without rebuy.
+	Match *Match `json:"match" tstype:"Match | null"`
+}
+
+// Match is what the table shows of the match of a table without rebuy.
+type Match struct {
+	Status string `json:"status" tstype:"\"waiting\" | \"starting\" | \"running\" | \"paused\" | \"finished\""`
+	// CanStart: the reader may send start_match now.
+	CanStart bool `json:"canStart"`
+	// StartsInMs above zero: a full public table starts by itself.
+	StartsInMs int64 `json:"startsInMs"`
+	// Level is the one of the running hand, from 1.
+	Level          int   `json:"level"`
+	NextSmallBlind int64 `json:"nextSmallBlind"`
+	NextBigBlind   int64 `json:"nextBigBlind"`
+	// NextLevelInMs is 0 when the next hand already has the next blinds.
+	NextLevelInMs int64 `json:"nextLevelInMs"`
+	ClockRunning  bool  `json:"clockRunning"`
+	PlayersLeft   int   `json:"playersLeft"`
+	Players       int   `json:"players"`
+	// YourPosition is 0 while the reader plays.
+	YourPosition int `json:"yourPosition"`
 }
 
 // Tournament is what the table shows of its Sit & Go, or match of a league.
@@ -79,6 +101,8 @@ type TableInfo struct {
 	Saving bool `json:"saving"`
 	// RevealHands: the cards of everyone open when a hand ends.
 	RevealHands bool `json:"revealHands"`
+	// NoRebuy: who runs out of chips is out, and the last one wins.
+	NoRebuy bool `json:"noRebuy"`
 }
 
 type You struct {
@@ -211,6 +235,9 @@ type ScoreRow struct {
 	IsBot    bool   `json:"isBot"`
 	// IsDeleted: the account was deleted, and nickname is empty.
 	IsDeleted bool `json:"isDeleted"`
+	// Position in the match of a table without rebuy; 0 while playing, and at
+	// the other tables. Only a match that ended has a first place.
+	Position int `json:"position"`
 }
 
 // ActionRejectedMessage goes only to the sender; the state did not change.
@@ -284,7 +311,7 @@ type ReactionMessage struct {
 // player_action, and Amount also for rebuy at a wallet table; Seat is for remove_player and the bot commands; Level for
 // add_bot and set_bot_level; Reaction for react, which ignores ActionSeq.
 type ClientMessage struct {
-	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\" | \"add_bot\" | \"set_bot_level\" | \"remove_bot\" | \"keep_bot\" | \"react\""`
+	Type      string `json:"type" tstype:"\"player_action\" | \"sit_back\" | \"rebuy\" | \"leave\" | \"remove_player\" | \"close_table\" | \"start_match\" | \"add_bot\" | \"set_bot_level\" | \"remove_bot\" | \"keep_bot\" | \"react\""`
 	ActionSeq int64  `json:"actionSeq"`
 	Action    string `json:"action,omitempty" tstype:"ActionType"`
 	Amount    int64  `json:"amount,omitempty"`
@@ -311,9 +338,14 @@ type TableSummary struct {
 	CanSit       bool    `json:"canSit"`
 	ReplacesBot  bool    `json:"replacesBot"`
 	// RevealHands: the cards of everyone open when a hand ends.
-	RevealHands bool          `json:"revealHands"`
-	Players     []SummarySeat `json:"players"`
-	You         SummaryYou    `json:"you"`
+	RevealHands bool `json:"revealHands"`
+	// NoRebuy: who runs out of chips is out. MatchStarted: no one enters any
+	// more. CanStart: the reader may start the match now.
+	NoRebuy      bool          `json:"noRebuy"`
+	MatchStarted bool          `json:"matchStarted"`
+	CanStart     bool          `json:"canStart"`
+	Players      []SummarySeat `json:"players"`
+	You          SummaryYou    `json:"you"`
 }
 
 // BuyIn is how much the reader may bring to a wallet table now.
@@ -337,6 +369,8 @@ type SummaryYou struct {
 	Removed bool `json:"removed"`
 	// LostSeat: lost the seat for being absent, and has not sat again.
 	LostSeat bool `json:"lostSeat"`
+	// Position above zero: out of the match, and may watch it.
+	Position int `json:"position"`
 }
 
 // OpenTablesResponse is the answer of GET /api/tables.
@@ -355,6 +389,9 @@ type OpenTable struct {
 	Bots       int    `json:"bots"`
 	CanSit     bool   `json:"canSit"`
 	ChipKind   string `json:"chipKind" tstype:"ChipKind"`
+	NoRebuy    bool   `json:"noRebuy"`
+	// MatchStarted: at a table without rebuy, no one enters any more.
+	MatchStarted bool `json:"matchStarted"`
 }
 
 type BlindOption struct {
@@ -381,6 +418,8 @@ type ConfigResponse struct {
 	EmailConfirmation bool `json:"emailConfirmation"`
 	SitAndGo          bool `json:"sitAndGo"`
 	Leagues           bool `json:"leagues"`
+	// NoRebuyLevelMs is how long the blinds last at a table without rebuy.
+	NoRebuyLevelMs int64 `json:"noRebuyLevelMs"`
 }
 
 type CreateTableRequest struct {
@@ -396,6 +435,7 @@ type CreateTableRequest struct {
 	ChipKind string `json:"chipKind,omitempty" tstype:"ChipKind"`
 	// RevealHands is only for a private table with table chips.
 	RevealHands bool `json:"revealHands,omitempty"`
+	NoRebuy     bool `json:"noRebuy,omitempty"`
 }
 
 type CreateTableResponse struct {
@@ -769,7 +809,7 @@ func toTableState(v table.TableView) TableStateMessage {
 			SeatCount: v.Table.SeatCount, Phase: string(v.Table.Phase), HandSeq: v.Table.HandSeq,
 			DealerSeat: v.Table.DealerSeat, Visibility: visibility(v.Table.Public),
 			ChipKind: chipKind(v.Table.Wallet, v.Tournament != nil), Closing: v.Table.Closing, Saving: v.Table.Saving,
-			RevealHands: v.Table.RevealHands,
+			RevealHands: v.Table.RevealHands, NoRebuy: v.Table.NoRebuy,
 		},
 		You: You{
 			Seat: v.You.Seat, Status: string(v.You.Status), IsHost: v.You.IsHost,
@@ -830,6 +870,13 @@ func toTableState(v table.TableView) TableStateMessage {
 			})
 		}
 	}
+	if u := v.Match; u != nil {
+		m.Match = &Match{
+			Status: string(u.Status), CanStart: u.CanStart, StartsInMs: msCeil(u.StartsIn), Level: u.Level + 1,
+			NextSmallBlind: u.Next.Small, NextBigBlind: u.Next.Big, NextLevelInMs: msCeil(u.NextIn),
+			ClockRunning: u.ClockRunning, PlayersLeft: u.PlayersLeft, Players: u.Players, YourPosition: u.YourPosition,
+		}
+	}
 	return m
 }
 
@@ -873,7 +920,7 @@ func handRank(r *eval.HandRank) *HandRank {
 func scoreRows(rows []table.ScoreRow) []ScoreRow {
 	out := make([]ScoreRow, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot, IsDeleted: r.Deleted})
+		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot, IsDeleted: r.Deleted, Position: r.Position})
 	}
 	return out
 }

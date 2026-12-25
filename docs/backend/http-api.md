@@ -29,6 +29,7 @@ Qualquer outro caminho sob `/api` responde `404 not_found`. Fora dele, o servido
 | `POST /api/tables` | `CreateTableRequest` | `201 CreateTableResponse` |
 | `GET /api/tables/{code}` | | `TableSummary`: o que o convite mostra |
 | `POST /api/tables/{code}/seat` | `SeatRequest` | `SeatResponse` |
+| `POST /api/tables/{code}/start` | | `204`: quem cuida da mesa sem reentrada começa a partida, mesmo sem lugar |
 
 **Criar uma mesa:**
 
@@ -49,6 +50,7 @@ Qualquer outro caminho sob `/api` responde `404 not_found`. Fora dele, o servido
 | `visibility` | `private` (padrão) ou `public` |
 | `chipKind` | `table` (padrão) ou `wallet`, que exige conta e não aceita bots |
 | `revealHands` | Só em mesa privada com fichas da mesa |
+| `noRebuy` | Mesa [sem reentrada](domain.md#sem-reentrada); vale em qualquer mesa |
 
 Quem cria não senta: a pessoa entra pelo convite, como as outras.
 
@@ -58,6 +60,8 @@ Quem cria não senta: a pessoa entra pelo convite, como as outras.
 - Com fichas da carteira, mande `amount`. O apelido é o da conta.
 - `seat` igual a -1, com `waiting` verdadeiro, significa que a pessoa espera pelo lugar de um bot.
 - Quem já está sentado recebe o próprio lugar, sem fichas novas.
+
+**Mesa sem reentrada:** `TableSummary` traz `noRebuy`, `matchStarted`, `canStart` e, em `you.position`, a posição de quem já foi eliminado, que continua podendo assistir. `OpenTable` traz `noRebuy` e `matchStarted`. A partir do início, `canSit` é falso. `ConfigResponse.noRebuyLevelMs` é a duração do nível de blinds. No placar, `position` é zero para quem ainda joga e fora dessas mesas.
 
 **Mesa fechada:** `GET /api/tables/{code}` responde 410 com `table_closed`, o placar final e, na mesa privada que teve mãos suficientes, a [resenha](domain.md#resenha-da-noite) em `recap`; `tournament_over` ou `league_match_over`. Os dois últimos têm página de resultado.
 
@@ -202,9 +206,13 @@ Todos são `HttpOnly` e `SameSite=Lax`, e `Secure` com `COOKIE_SECURE=true`.
 | `reveal_not_allowed` | 400 | Revelar as mãos fora da mesa privada comum |
 | `blocked_name`, `blocked_nickname` | 400 | Termo bloqueado |
 | `account_required` | 401 | A mesa é só para contas |
+| `not_host` | 403 | Só quem cuida da mesa começa a partida |
 | `removed` | 403 | A pessoa foi removida desta mesa |
 | `public_tables_disabled` | 403 | Mesas públicas desligadas |
 | `table_not_found` | 404 | Código desconhecido ou inválido |
+| `match_started` | 409 | A partida da mesa sem reentrada já começou |
+| `not_enough_players` | 409 | Começar exige 2 jogadores com lugar, um deles pessoa |
+| `not_allowed_now` | 409 | Começar uma mesa que não é sem reentrada, ou que está fechando |
 | `table_full` | 409 | Sem lugar, nem de bot |
 | `nickname_taken` | 409 | Apelido em uso na mesa |
 | `guest_table_limit` | 409 | A pessoa já tem uma mesa pública aberta |

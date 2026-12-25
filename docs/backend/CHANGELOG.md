@@ -2,6 +2,16 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.3.0] - 2026-12-25
+
+### Adicionado
+
+- Mesa sem reentrada (`noRebuy`), privada, pública ou só para contas: quem fica sem fichas sai com uma posição, os blinds sobem e o último vence.
+- `POST /api/tables/{code}/start` e o comando `start_match`, para começar a partida.
+- `match` no estado da mesa, e posições no placar.
+- Variáveis `NO_REBUY_LEVEL_TIME`, `NO_REBUY_START_DELAY`, `NO_REBUY_AWAY_TIME` e `NO_REBUY_BLINDS`.
+- Migration `00011_add_no_rebuy`.
+
 ## [1.2.0] - 2026-12-25
 
 ### Adicionado

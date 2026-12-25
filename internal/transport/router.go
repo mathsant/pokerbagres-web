@@ -80,6 +80,7 @@ func Router(d Deps) http.Handler {
 		r.Post("/tables", s.createTable)
 		r.Get("/tables/{code}", s.getTable)
 		r.Post("/tables/{code}/seat", s.seat)
+		r.Post("/tables/{code}/start", s.startMatch)
 		r.Group(func(r chi.Router) {
 			r.Use(s.needSitAndGo)
 			r.Get("/sit-and-go", s.listTournaments)

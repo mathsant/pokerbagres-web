@@ -2,7 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import type { NightRecap as Recap, ScoreRow, TableSummary } from '../../generated/messages'
 import { ApiError } from '../../shared/api/client'
-import { useConfig, useMe, useSeat, useTableSummary } from '../../shared/api/queries'
+import { useConfig, useMe, useSeat, useStartMatch, useTableSummary } from '../../shared/api/queries'
 import { BotBadge } from '../../shared/components/BotBadge'
 import { Button } from '../../shared/components/Button'
 import { DataTable } from '../../shared/components/DataTable'
@@ -12,9 +12,10 @@ import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor, initial } from '../../shared/components/avatar'
-import { DELETED_ACCOUNT, formatChips, formatNet } from '../../shared/format'
+import { DELETED_ACCOUNT, formatChips, formatNet, formatWait } from '../../shared/format'
 import { LoginNotice } from '../account/LoginNotice'
 import { NightRecap } from '../recap/NightRecap'
+import { championText, isRanked, placeText } from '../table/ranking'
 import { buyInRange, parseBuyIn, type BuyInRange } from './buyIn'
 import { AdultNotice } from './components/AdultNotice'
 import { BuyInField } from './components/BuyInField'
@@ -59,6 +60,16 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
   }
   if (failure === 'table_closed' || failure === 'table_not_found') {
     return <Gone scoreboard={undefined} />
+  }
+  if (summary.matchStarted || failure === 'match_started') {
+    return (
+      <Notice title="Esta partida já começou">
+        <p className={layout.lead}>
+          A <strong>{summary.name}</strong> é uma mesa sem reentrada: só joga quem estava sentado no
+          começo.
+        </p>
+      </Notice>
+    )
   }
   if (summary.chipKind === 'tournament') {
     return (
@@ -156,6 +167,8 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
     </p>
   )
 
+  const start = summary.canStart && <StartWithoutSeat code={code} />
+
   return (
     <div className="page-root">
       <TopBar active="none" />
@@ -171,6 +184,7 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                 Todos os {summary.seatCount} lugares da <strong>{summary.name}</strong> estão
                 ocupados.
               </p>
+              {start}
               <p>
                 <Link to="/">Voltar ao Início</Link>
               </p>
@@ -185,6 +199,15 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
               {summary.replacesBot && (
                 <p className={layout.lead}>
                   Os lugares estão ocupados, mas você entra na próxima mão no lugar de um bot.
+                </p>
+              )}
+              {summary.noRebuy && (
+                <p className={layout.lead}>
+                  Mesa sem reentrada: quem fica sem fichas sai do jogo, e o último vence. Depois que
+                  a partida começa, ninguém mais entra
+                  {config.data &&
+                    `, e os blinds sobem a cada ${formatWait(config.data.noRebuyLevelMs)}`}
+                  .
                 </p>
               )}
               {summary.revealHands && (
@@ -255,12 +278,38 @@ function JoinForm({ code, summary }: { code: string; summary: TableSummary }) {
                   )}
                 </>
               )}
+              {start}
               <AdultNotice />
             </form>
           )}
         </div>
       </main>
     </div>
+  )
+}
+
+/** Who created a table without rebuy may start it for the others. */
+function StartWithoutSeat({ code }: { code: string }) {
+  const start = useStartMatch(code)
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="md"
+        fullWidth
+        disabled={start.isPending}
+        onClick={() => {
+          start.mutate()
+        }}
+      >
+        Começar a partida sem jogar
+      </Button>
+      {start.isError && (
+        <p role="alert" className={styles.error}>
+          {errorText(start.error)}
+        </p>
+      )}
+    </>
   )
 }
 
@@ -318,7 +367,12 @@ function WalletAction(props: {
 function Gone({ scoreboard }: { scoreboard: ScoreRow[] | undefined }) {
   return (
     <Notice title="Convite inválido ou mesa fechada">
-      {scoreboard && scoreboard.length > 0 && <FinalScoreboard rows={scoreboard} />}
+      {scoreboard && scoreboard.length > 0 && (
+        <>
+          <Champion rows={scoreboard} />
+          <FinalScoreboard rows={scoreboard} />
+        </>
+      )}
     </Notice>
   )
 }
@@ -330,6 +384,7 @@ function GoneWithRecap({ recap, scoreboard }: { recap: Recap; scoreboard: ScoreR
       <TopBar active="none" />
       <main className={layout.main}>
         <div className={layout.stack}>
+          <Champion rows={scoreboard} />
           <NightRecap recap={recap} scoreboard={scoreboard} />
           <FinalScoreboard rows={scoreboard} />
           <p>
@@ -358,13 +413,19 @@ function Notice({ title, children }: { title: string; children?: React.ReactNode
   )
 }
 
+function Champion({ rows }: { rows: ScoreRow[] }) {
+  const text = championText(rows)
+  return text && <p className={layout.h1}>{text}</p>
+}
+
 export function FinalScoreboard({ rows }: { rows: ScoreRow[] }) {
+  const ranked = isRanked(rows)
   return (
     <DataTable
       ariaLabel="Placar final"
       columns={[
         { label: 'Jogador' },
-        { label: 'Stacks', align: 'right' },
+        { label: ranked ? 'Posição' : 'Stacks', align: 'right' },
         { label: 'Pilha', align: 'right' },
         { label: 'Saldo', align: 'right' },
       ]}
@@ -378,7 +439,7 @@ export function FinalScoreboard({ rows }: { rows: ScoreRow[] }) {
             </>
           )}
         </>,
-        r.buyIns,
+        ranked ? placeText(r) : r.buyIns,
         formatChips(r.stack),
         formatNet(r.net),
       ])}

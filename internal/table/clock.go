@@ -76,8 +76,8 @@ func (t *Table) startTurn(newCards bool) {
 	}
 	c.graceEndsAt = time.Now().Add(grace)
 	c.turnEndsAt = c.graceEndsAt.Add(t.rules.TurnTime)
-	if t.tour != nil && t.seats[l.Seat].Status == StatusSittingOut {
-		t.startAwayTurn(c, grace)
+	if turn, ok := t.awayTime(); ok && t.seats[l.Seat].Status == StatusSittingOut {
+		t.startAwayTurn(c, grace, turn)
 		return
 	}
 	if p := t.seats[l.Seat]; p != nil && p.leaveAfterHand {

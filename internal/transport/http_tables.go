@@ -20,7 +20,7 @@ func (s *server) getConfig(w http.ResponseWriter, _ *http.Request) {
 		BotStackBB: s.Rules.BotStackBB, ReactionIntervalMs: ms(s.Rules.ReactionInterval),
 		PublicTables: s.Rules.PublicTables, Accounts: s.Rules.Accounts, GoogleLogin: s.Google != nil, PasswordLogin: s.Passwords != nil,
 		EmailConfirmation: s.Passwords != nil && s.Passwords.Confirms(),
-		SitAndGo:          s.Lobby != nil, Leagues: s.Leagues != nil,
+		SitAndGo:          s.Lobby != nil, Leagues: s.Leagues != nil, NoRebuyLevelMs: ms(s.Rules.MatchLevelTime),
 	}
 	for _, l := range bot.Levels() {
 		resp.BotLevels = append(resp.BotLevels, string(l))
@@ -43,6 +43,7 @@ func (s *server) listTables(w http.ResponseWriter, _ *http.Request) {
 		resp.Tables = append(resp.Tables, OpenTable{
 			Code: l.Code, Name: l.Name, SmallBlind: l.SmallBlind, BigBlind: l.BigBlind,
 			SeatCount: l.SeatCount, People: l.People, Bots: l.Bots, CanSit: l.CanSit, ChipKind: chipKind(l.Wallet, false),
+			NoRebuy: l.NoRebuy, MatchStarted: l.MatchStarted,
 		})
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -94,6 +95,7 @@ func (s *server) createTable(w http.ResponseWriter, r *http.Request) {
 		Name: req.Name, SmallBlind: req.SmallBlind, BigBlind: req.BigBlind, Seats: req.Seats,
 		Bots: req.Bots, BotLevel: bot.Level(req.BotLevel),
 		Public: public, Wallet: req.ChipKind == chipsWallet, Address: address, RevealHands: req.RevealHands,
+		NoRebuy: req.NoRebuy,
 	})
 	if err != nil {
 		if !public && code == "" { // nothing was created
@@ -138,9 +140,9 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		Code: sum.Code, Name: sum.Name, SmallBlind: sum.SmallBlind, BigBlind: sum.BigBlind,
 		SeatCount: sum.SeatCount, Occupied: sum.Occupied, StartingStack: sum.StartingStack,
 		HostNickname: sum.HostNickname, CanSit: sum.CanSit, ReplacesBot: sum.ReplacesBot, Players: []SummarySeat{},
-		You:        SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed, LostSeat: sum.You.LostSeat},
+		You:        SummaryYou{IsHost: sum.You.IsHost, Seated: sum.You.Seated, Waiting: sum.You.Waiting, Removed: sum.You.Removed, LostSeat: sum.You.LostSeat, Position: sum.You.Position},
 		Visibility: visibility(sum.Public), ChipKind: chipKind(sum.Wallet, sum.Tournament),
-		RevealHands: sum.RevealHands,
+		RevealHands: sum.RevealHands, NoRebuy: sum.NoRebuy, MatchStarted: sum.MatchStarted, CanStart: sum.CanStart,
 	}
 	if sum.Wallet {
 		resp.BuyIn = &BuyIn{Min: sum.BuyIn.Min, Max: sum.BuyIn.Max, ReturnForMs: msCeil(sum.BuyIn.ReturnFor)}
@@ -200,6 +202,32 @@ func (s *server) seat(w http.ResponseWriter, r *http.Request) {
 	}
 	// Seat -1: waiting for a bot's seat (contracts/http-api.md).
 	writeJSON(w, http.StatusOK, SeatResponse{Seat: seat, Waiting: seat < 0})
+}
+
+// startMatch starts the match of a table without rebuy for its host, who may
+// not be seated and so have no socket.
+func (s *server) startMatch(w http.ResponseWriter, r *http.Request) {
+	code, err := table.ParseCode(chi.URLParam(r, "code"))
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	tbl, err := s.Registry.Get(r.Context(), code)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	g, _ := account.FromRequest(r, s.CookieSecret)
+	a, _, err := s.signedIn(w, r)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	if err := tbl.StartMatch(r.Context(), tbl.WhoIs(table.Visitor{Guest: g, Account: a.ID})); err != nil {
+		s.writeError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // guest returns the guest of the request. With create, a browser without a

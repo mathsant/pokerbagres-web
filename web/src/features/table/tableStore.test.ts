@@ -22,6 +22,7 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
       closing: false,
       saving: false,
       revealHands: false,
+      noRebuy: false,
     },
     you: { seat: 0, status: 'active', isHost: true },
     seats: [null, null],
@@ -85,6 +86,7 @@ describe('tableStore', () => {
           seated: false,
           isBot: false,
           isDeleted: false,
+          position: 0,
         },
       ],
     })
@@ -99,6 +101,7 @@ describe('tableStore', () => {
           seated: false,
           isBot: false,
           isDeleted: false,
+          position: 0,
         },
       ],
     })

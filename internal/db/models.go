@@ -105,6 +105,8 @@ type Table struct {
 	Closing        bool
 	RevealHands    bool
 	NightStats     []byte
+	NoRebuy        bool
+	MatchState     []byte
 }
 
 type TableLedgerEntry struct {

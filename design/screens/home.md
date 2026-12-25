@@ -81,6 +81,8 @@ specs/010-landing-page: a [Landing](landing.md) substitui a abertura desta tela 
 
 specs/014-tables-page-create-modal: "Mesas abertas" sai de "/" e vai para a página Mesas, aberta pela aba "Mesas". Diverge do design, que junta tudo numa tela só.
 
+specs/017-no-rebuy-tables: em "Mesas abertas", a mesa indica que é sem reentrada e, com a partida começada, mostra "Em andamento" no lugar de "Sentar". Não está no design.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

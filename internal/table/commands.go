@@ -112,6 +112,9 @@ func (t *Table) sit(g account.GuestID, nickname string) (int, error) {
 	if p != nil && p.Status == StatusWaiting {
 		return -1, nil
 	}
+	if t.match != nil {
+		return 0, ErrMatchStarted
+	}
 	nick, key, err := NormalizeNickname(nickname)
 	if err != nil {
 		return 0, err
@@ -175,7 +178,7 @@ func (t *Table) Connect(ctx context.Context, g account.GuestID) (<-chan Outbound
 		switch {
 		case p != nil && p.Status == StatusRemoved:
 			return ErrRemoved
-		case p == nil || (p.Seat < 0 && p.Status != StatusWaiting):
+		case p == nil || (p.Seat < 0 && p.Status != StatusWaiting && !t.watches(p)):
 			return ErrNotSeated
 		}
 		c = &conn{guest: g, out: make(chan Outbound, outboundBuffer)}
@@ -231,6 +234,12 @@ func (t *Table) do(g account.GuestID, c Command) error {
 			return ErrNotAllowedNow // no host, no bots and no more chips
 		}
 	}
+	if t.match != nil {
+		switch c.(type) {
+		case Rebuy, AddBot:
+			return ErrNotAllowedNow
+		}
+	}
 	if t.wallet {
 		switch c.(type) {
 		case AddBot, SetBotLevel, RemoveBot, KeepBot:
@@ -246,7 +255,7 @@ func (t *Table) do(g account.GuestID, c Command) error {
 	// The host keeps their powers after leaving (spec, edge cases).
 	hostCommand := false
 	switch c.(type) {
-	case RemovePlayer, CloseTable, AddBot, SetBotLevel, RemoveBot, KeepBot:
+	case RemovePlayer, CloseTable, StartMatch, AddBot, SetBotLevel, RemoveBot, KeepBot:
 		hostCommand = true
 	}
 	if hostCommand && g != t.host {
@@ -281,6 +290,8 @@ func (t *Table) do(g account.GuestID, c Command) error {
 	case CloseTable:
 		t.requestClose()
 		return nil
+	case StartMatch:
+		return t.doStartMatch()
 	case AddBot:
 		return t.doAddBot(c)
 	case SetBotLevel:
@@ -358,6 +369,7 @@ func (t *Table) doLeave(p *Player) error {
 		t.changed()
 		return nil
 	}
+	t.eliminate(p, OutLeft)
 	t.unseat(p, StatusLeft)
 	t.seatWaiting()
 	t.save()
@@ -393,6 +405,7 @@ func (t *Table) doRemove(seat int) error {
 		t.changed()
 		return nil
 	}
+	t.eliminate(p, OutRemoved)
 	t.unseat(p, StatusRemoved)
 	t.seatWaiting()
 	t.save()

@@ -19,6 +19,7 @@ const CONFIG = {
   startingStackBB: 100,
   botLevels: ['easy', 'medium', 'hard'],
   botStackBB: 100,
+  noRebuyLevelMs: 300_000,
 }
 
 function setup(
@@ -163,6 +164,26 @@ describe('CreateTableForm', () => {
     await screen.findByText('Mesa pronta. Chame o pessoal')
     const call = fetch.mock.calls.find(([url]) => url === '/api/tables')
     expect(JSON.parse(call?.[1]?.body as string)).toMatchObject({ visibility: 'public' })
+  })
+
+  it('makes a table without rebuy only when asked, for anyone', async () => {
+    const fetch = setup(undefined, true)
+    await userEvent.click(await screen.findByRole('button', { name: 'Qualquer pessoa' }))
+    const group = screen.getByRole('group', { name: 'Sem reentrada' })
+    expect(within(group).getByRole('button', { name: 'Não' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(group).toHaveTextContent('quem fica sem fichas sai')
+    await userEvent.click(within(group).getByRole('button', { name: 'Sim' }))
+    expect(group).toHaveTextContent('os blinds sobem a cada 5min')
+    await userEvent.type(screen.getByLabelText('Nome da mesa'), 'Copa')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar mesa' }))
+    const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(JSON.parse(post?.[1]?.body as string)).toMatchObject({
+      noRebuy: true,
+      visibility: 'public',
+    })
   })
 
   it('reveals the hands only when asked, and only by the link', async () => {

@@ -82,6 +82,8 @@ export const api = {
   table: (code: string) => request<TableSummary>('GET', `/api/tables/${encodeURIComponent(code)}`),
   seat: (code: string, req: SeatRequest) =>
     request<SeatResponse>('POST', `/api/tables/${encodeURIComponent(code)}/seat`, req),
+  startMatch: (code: string) =>
+    request<undefined>('POST', `/api/tables/${encodeURIComponent(code)}/start`),
   me: () => request<Me | Guest>('GET', '/api/me'),
   createAccount: (nickname: string) => request<Me>('POST', '/api/account', { nickname }),
   renameAccount: (nickname: string) => request<Me>('PATCH', '/api/account', { nickname }),

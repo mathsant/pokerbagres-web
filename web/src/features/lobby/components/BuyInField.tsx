@@ -26,6 +26,16 @@ export function BuyInField({ buyIn, bigBlind, me, value, onChange }: Props) {
     return <NotEnough key={me.refill.availableInMs} buyIn={buyIn} me={me} />
   }
 
+  if (buyIn.min === buyIn.max && !back) {
+    // The same for everyone, at a table without rebuy (spec 017).
+    return (
+      <p>
+        A entrada é de <strong>{formatChips(buyIn.min)} fichas</strong>, igual para todos. Seu saldo
+        é de {formatChips(me.balance)}.
+      </p>
+    )
+  }
+
   const amount = value === null ? range.min : parseBuyIn(value, range)
   const steps = Math.ceil((range.max - range.min) / bigBlind)
   const step = Math.round(((amount ?? range.min) - range.min) / bigBlind)

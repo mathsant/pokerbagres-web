@@ -47,4 +47,5 @@ packages:
         | 'invalid_buy_in'
         | 'insufficient_funds'
         | 'try_again'
+        | 'not_enough_players'
         | 'not_allowed_now'

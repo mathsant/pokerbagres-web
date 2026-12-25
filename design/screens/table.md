@@ -210,6 +210,8 @@ specs/013-typed-bet-amount: campo para digitar o valor junto do controle de arra
 
 specs/016-pot-identity: as fichas do centro ficam dentro de um pote desenhado, com a pintura da mesa em uso, e a aposta do lugar de cima se afasta dele. Diverge do design, que mostra só a pilha de fichas e o total, e dá outra posição a essa aposta.
 
+specs/017-no-rebuy-tables: antes do início, "Começar" para quem controla a mesa; durante a partida, blinds atuais e próximos, jogadores restantes, posição do eliminado e "Assistir"; no fim, o campeão e a classificação. Nada disso está no design da mesa comum.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

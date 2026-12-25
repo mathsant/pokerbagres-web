@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ME } from '../test/account'
 import { mockFetch, renderPage } from '../test/render'
+import { dealt } from '../test/tableStates'
 import { useTableStore } from '../features/table/tableStore'
 import { routes, TableRoute } from './router'
 
@@ -86,6 +87,60 @@ describe('TableRoute', () => {
     }))
     renderPage(<TableRoute />, '/m/:code', '/m/7K2QM9XA')
     expect(await screen.findByText('Conectando à mesa…')).toBeInTheDocument()
+  })
+
+  it('keeps who is out of a match at the table, but not who was removed (spec 017)', async () => {
+    vi.stubGlobal(
+      'WebSocket',
+      class {
+        close() {}
+        addEventListener() {}
+        removeEventListener() {}
+      },
+    )
+    let removed = false
+    mockFetch((url) => ({
+      body: url.startsWith('/api/tables/')
+        ? {
+            name: 'Copa',
+            players: [],
+            matchStarted: true,
+            you: { seated: false, waiting: false, removed, position: 3 },
+          }
+        : {},
+    }))
+    const { unmount } = renderPage(<TableRoute />, '/m/:code', '/m/7K2QM9XA')
+    expect(await screen.findByText('Conectando à mesa…')).toBeInTheDocument()
+    const s = dealt(3)
+    act(() => {
+      useTableStore.getState().receive({
+        ...s,
+        you: { seat: -1, status: 'left', isHost: false },
+        match: {
+          status: 'running',
+          canStart: false,
+          startsInMs: 0,
+          level: 1,
+          nextSmallBlind: 40,
+          nextBigBlind: 80,
+          nextLevelInMs: 60_000,
+          clockRunning: true,
+          playersLeft: 2,
+          players: 3,
+          yourPosition: 3,
+        },
+      })
+    })
+    expect(
+      await screen.findByText('Você terminou em 3º lugar e está assistindo'),
+    ).toBeInTheDocument()
+    unmount()
+
+    removed = true
+    renderPage(<TableRoute />, '/m/:code', '/m/7K2QM9XA')
+    expect(
+      await screen.findByRole('heading', { name: 'Você foi removido desta mesa' }),
+    ).toBeInTheDocument()
   })
 
   it('goes from the table to the join page when the seat is lost', async () => {

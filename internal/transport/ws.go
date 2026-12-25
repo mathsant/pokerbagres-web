@@ -149,6 +149,8 @@ func command(m ClientMessage) (table.Command, bool) {
 		return table.RemovePlayer{ActionSeq: m.ActionSeq, Seat: m.Seat}, true
 	case "close_table":
 		return table.CloseTable{ActionSeq: m.ActionSeq}, true
+	case "start_match":
+		return table.StartMatch{ActionSeq: m.ActionSeq}, true
 	case "add_bot":
 		return table.AddBot{ActionSeq: m.ActionSeq, Seat: m.Seat, Level: bot.Level(m.Level)}, true
 	case "set_bot_level":

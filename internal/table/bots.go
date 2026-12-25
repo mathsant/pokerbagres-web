@@ -62,9 +62,13 @@ func (t *Table) doAddBot(c AddBot) error {
 // seatBot puts a new bot in seat, with its buy-in.
 func (t *Table) seatBot(seat int, level bot.Level) *Player {
 	name, key := t.freeBotName()
+	stack := t.rules.BotStack(t.bigBlind)
+	if t.noRebuy {
+		stack = t.rules.StartingStack(t.bigBlind) // everyone starts equal
+	}
 	p := &Player{
 		Guest: t.newBotID(), Nickname: name, NicknameKey: key, Seat: seat,
-		Stack: t.rules.BotStack(t.bigBlind), Status: StatusActive, Bot: &BotInfo{Level: level},
+		Stack: stack, Status: StatusActive, Bot: &BotInfo{Level: level},
 	}
 	t.players = append(t.players, p)
 	t.seats[seat] = p
@@ -146,6 +150,7 @@ func (t *Table) doRemoveBot(c RemoveBot) error {
 	if t.inRunningHand(p) {
 		p.exitAfterHand = true
 	} else {
+		t.eliminate(p, OutRemoved)
 		t.unseat(p, StatusLeft)
 		t.seatWaiting()
 	}
@@ -176,9 +181,10 @@ func (t *Table) finishLoad() {
 	if t.status != TableOpen {
 		return
 	}
-	changed := false
+	changed := t.clearBusted()
 	for _, p := range t.seats {
 		if p != nil && p.exitAfterHand {
+			t.eliminate(p, OutRemoved)
 			t.unseat(p, StatusLeft)
 			changed = true
 		}

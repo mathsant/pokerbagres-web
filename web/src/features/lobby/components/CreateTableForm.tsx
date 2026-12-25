@@ -8,7 +8,7 @@ import { Panel } from '../../../shared/components/Panel'
 import { SignInButtons } from '../../../shared/components/SignInButtons'
 import { TextInput } from '../../../shared/components/TextInput'
 import { copyText } from '../../../shared/clipboard'
-import { formatChips } from '../../../shared/format'
+import { formatChips, formatWait } from '../../../shared/format'
 import { levelText } from '../../table/labels'
 import { errorText } from '../errors'
 import layout from '../lobby.module.css'
@@ -41,6 +41,7 @@ export function CreateTableForm() {
   const [bots, setBots] = useState(0)
   const [botLevel, setBotLevel] = useState<BotLevel>('medium')
   const [reveal, setReveal] = useState(false)
+  const [noRebuy, setNoRebuy] = useState(false)
   const [copied, setCopied] = useState(false)
   const ready = useRef<HTMLDivElement>(null)
   const created = create.data
@@ -55,8 +56,16 @@ export function CreateTableForm() {
     return <p role="alert">{errorText(config.error)}</p>
   }
 
-  const { blindOptions, minSeats, maxSeats, startingStackBB, botLevels, publicTables, accounts } =
-    config.data
+  const {
+    blindOptions,
+    minSeats,
+    maxSeats,
+    startingStackBB,
+    botLevels,
+    publicTables,
+    accounts,
+    noRebuyLevelMs,
+  } = config.data
   const chosen = blindOptions[Math.min(blind, blindOptions.length - 1)]
   const seatCount = seats ?? maxSeats
   const wallet = access === 'accounts'
@@ -89,6 +98,7 @@ export function CreateTableForm() {
       ...(wallet ? { chipKind: 'wallet' as const } : {}),
       ...(botCount > 0 ? { bots: botCount, botLevel } : {}),
       ...(access === 'link' && reveal ? { revealHands: true } : {}),
+      ...(noRebuy ? { noRebuy: true } : {}),
     })
   }
 
@@ -207,7 +217,9 @@ export function CreateTableForm() {
           {chosen && (
             <p className={layout.note}>
               {wallet
-                ? 'Cada um escolhe quanto levar da carteira.'
+                ? noRebuy
+                  ? `Cada um leva ${formatChips(chosen.big * startingStackBB)} fichas da carteira.`
+                  : 'Cada um escolhe quanto levar da carteira.'
                 : `Cada um começa com ${formatChips(chosen.big * startingStackBB)} fichas.`}
             </p>
           )}
@@ -295,6 +307,31 @@ export function CreateTableForm() {
             </div>
           </fieldset>
         )}
+        <fieldset className={styles.group}>
+          <legend className={styles.legend}>Sem reentrada</legend>
+          <div className={styles.segments}>
+            {[false, true].map((r) => (
+              <button
+                key={String(r)}
+                type="button"
+                className={styles.segment}
+                aria-pressed={r === noRebuy}
+                onClick={() => {
+                  edit(() => {
+                    setNoRebuy(r)
+                  })
+                }}
+              >
+                {r ? 'Sim' : 'Não'}
+              </button>
+            ))}
+          </div>
+          <p className={layout.note}>
+            {noRebuy
+              ? `Como um campeonato: quem fica sem fichas sai, e o último vence. Quando você começa a partida, ninguém mais entra, e os blinds sobem a cada ${formatWait(noRebuyLevelMs)}. Não dá para mudar depois.`
+              : 'Ligue para jogar como um campeonato: quem fica sem fichas sai, e o último vence.'}
+          </p>
+        </fieldset>
         {access === 'link' && (
           <fieldset className={styles.group}>
             <legend className={styles.legend}>Revelar as mãos no fim</legend>

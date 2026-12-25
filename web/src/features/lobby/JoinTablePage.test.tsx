@@ -24,7 +24,17 @@ const SUMMARY: TableSummary = {
   canSit: true,
   replacesBot: false,
   revealHands: false,
-  you: { isHost: false, seated: false, waiting: false, removed: false, lostSeat: false },
+  noRebuy: false,
+  matchStarted: false,
+  canStart: false,
+  you: {
+    isHost: false,
+    seated: false,
+    waiting: false,
+    removed: false,
+    lostSeat: false,
+    position: 0,
+  },
 }
 
 type Reply = { status?: number; body: unknown }
@@ -52,6 +62,41 @@ describe('JoinTablePage', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(/Google/)).not.toBeInTheDocument()
     expect(screen.queryByText(/cartas de todos/)).not.toBeInTheDocument()
+  })
+
+  it('tells the rules of a table without rebuy before sitting', async () => {
+    setup({ body: { ...SUMMARY, noRebuy: true } })
+    expect(await screen.findByText(/Mesa sem reentrada/)).toHaveTextContent(
+      'quem fica sem fichas sai do jogo',
+    )
+    expect(screen.getByText(/Mesa sem reentrada/)).toHaveTextContent('ninguém mais entra')
+    expect(screen.queryByRole('button', { name: /Começar/ })).not.toBeInTheDocument()
+  })
+
+  it('lets no one in after the match started', async () => {
+    setup({ body: { ...SUMMARY, noRebuy: true, matchStarted: true, canSit: false } })
+    expect(
+      await screen.findByRole('heading', { name: 'Esta partida já começou' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sentar na mesa' })).not.toBeInTheDocument()
+  })
+
+  it('starts the match for a host with no seat, also at a full table', async () => {
+    const fetch = setup({
+      body: {
+        ...SUMMARY,
+        noRebuy: true,
+        canSit: false,
+        canStart: true,
+        you: { ...SUMMARY.you, isHost: true },
+      },
+    })
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Começar a partida sem jogar' }),
+    )
+    expect(fetch.mock.calls.find(([, init]) => init?.method === 'POST')?.[0]).toBe(
+      '/api/tables/7K2QM9XA/start',
+    )
   })
 
   it('says "Você foi chamado" when the host has not sat yet', async () => {

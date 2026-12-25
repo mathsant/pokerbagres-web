@@ -45,6 +45,7 @@ type CreateConfig struct {
 	// RevealHands opens the cards of everyone when a hand ends; only at a
 	// private table with table chips.
 	RevealHands bool
+	NoRebuy     bool   // who runs out of chips is out, and the last one wins
 	Address     string // of who creates a public table; "" is not limited
 }
 
@@ -61,6 +62,9 @@ type Summary struct {
 	Public        bool
 	Wallet        bool
 	RevealHands   bool        // the cards of everyone open when a hand ends
+	NoRebuy       bool        // who runs out of chips is out
+	MatchStarted  bool        // at such a table: no one enters any more
+	CanStart      bool        // you may start its match now
 	Tournament    bool        // no one sits here: people enter by the queue
 	League        bool        // Tournament of a league
 	BuyIn         BuyInLimits // of you, at a wallet table
@@ -89,6 +93,8 @@ type SummaryYou struct {
 	Removed bool
 	// LostSeat: lost the seat for being absent, and has not sat again.
 	LostSeat bool
+	// Position in the match of a table without rebuy; 0 = not out of it.
+	Position int
 }
 
 // Registry owns the open tables of this process. Its mutex guards only the
@@ -242,7 +248,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 			Code: r.newCode(), Name: name, SmallBlind: cfg.SmallBlind, BigBlind: cfg.BigBlind,
 			SeatCount: cfg.Seats, Host: host,
 			Creator: host, Public: cfg.Public, Wallet: cfg.Wallet, CreatorAddress: address,
-			RevealHands: cfg.RevealHands,
+			RevealHands: cfg.RevealHands, NoRebuy: cfg.NoRebuy,
 		}
 		id, err := r.store.CreateTable(ctx, nt)
 		if errors.Is(err, ErrCodeTaken) {
@@ -255,7 +261,7 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: nt.SmallBlind, BigBlind: nt.BigBlind,
 			SeatCount: nt.SeatCount, Host: host, Status: TableOpen, DealerSeat: -1,
 			Creator: host, Public: nt.Public, Wallet: nt.Wallet, CreatorAddress: nt.CreatorAddress,
-			RevealHands: nt.RevealHands, CreatedAt: time.Now().UTC(),
+			RevealHands: nt.RevealHands, NoRebuy: nt.NoRebuy, CreatedAt: time.Now().UTC(),
 		}, Night: nt.night()})
 		if cfg.Bots > 0 {
 			// The bots sit through the table goroutine, before the code is
@@ -358,12 +364,13 @@ func (r *Registry) Shutdown(_ context.Context) {
 
 // summary runs on the table goroutine.
 func (t *Table) summary(you account.GuestID) Summary {
+	stakes := t.stakes()
 	s := Summary{
-		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
-		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(t.bigBlind),
+		Code: t.code, Name: t.name, SmallBlind: stakes.Small, BigBlind: stakes.Big,
+		SeatCount: t.seatCount, StartingStack: t.rules.StartingStack(stakes.Big),
 		Public: t.public, Wallet: t.wallet, Tournament: t.tour != nil, League: t.tour != nil && t.tour.league(),
-		RevealHands: t.revealHands,
-		You:         SummaryYou{IsHost: you == t.host},
+		RevealHands: t.revealHands, NoRebuy: t.noRebuy, MatchStarted: t.match != nil, CanStart: t.canStartMatch(you),
+		You: SummaryYou{IsHost: you == t.host},
 	}
 	for seat, p := range t.seats {
 		if p == nil {
@@ -381,6 +388,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 		s.You.Waiting = p.Status == StatusWaiting
 		s.You.Removed = p.Status == StatusRemoved
 		s.You.LostSeat = p.lostSeat && p.Status == StatusLeft
+		s.You.Position = t.match.position(you)
 	}
 	if t.wallet {
 		s.BuyIn = t.buyInLimits(t.player(you))

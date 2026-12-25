@@ -57,6 +57,7 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       closing: false,
       saving: false,
       revealHands: false,
+      noRebuy: false,
     },
     you: {
       seat: 0,
@@ -84,9 +85,11 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       seated: true,
       isBot: false,
       isDeleted: false,
+      position: 0,
     })),
     waitingCount: 0,
     tournament: null,
+    match: null,
   }
 }
 

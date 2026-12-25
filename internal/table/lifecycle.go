@@ -18,8 +18,9 @@ func (t *Table) canPlay(p *Player) bool {
 	if p == nil || p.Seat < 0 || p.Stack <= 0 || p.unconfirmed {
 		return false
 	}
-	// Who is away from a tournament still gets cards and pays blinds.
-	return p.Status == StatusActive || t.tour != nil && p.Status == StatusSittingOut
+	// Who is away from a tournament or match still gets cards and pays blinds.
+	_, awayPlays := t.awayTime()
+	return p.Status == StatusActive || awayPlays && p.Status == StatusSittingOut
 }
 
 // maybeStartHand starts a hand when none is running and at least two players
@@ -32,6 +33,16 @@ func (t *Table) maybeStartHand() {
 	if t.tour != nil && !t.tournamentReady() {
 		return
 	}
+	if t.noRebuy && !t.matchReady() {
+		return
+	}
+	if !t.enoughPlayers() {
+		return
+	}
+	t.startHand()
+}
+
+func (t *Table) enoughPlayers() bool {
 	n, people := 0, 0
 	for _, p := range t.seats {
 		if t.canPlay(p) {
@@ -41,10 +52,7 @@ func (t *Table) maybeStartHand() {
 			}
 		}
 	}
-	if n < 2 || people == 0 {
-		return
-	}
-	t.startHand()
+	return n >= 2 && people > 0
 }
 
 // nextDealer is the first seat after the previous dealer, to the left,
@@ -143,7 +151,7 @@ func (t *Table) endHand() {
 		p.Stack = r.FinalStacks[s]
 		if p.isBot() {
 			// A bot never sits out and buys in again by itself (research B7).
-			if p.Stack == 0 && !p.exitAfterHand {
+			if p.Stack == 0 && !p.exitAfterHand && !t.noRebuy {
 				p.Stack = t.rules.BotStack(t.bigBlind)
 				t.addEntry(p.Guest, BuyIn, p.Stack)
 			}
@@ -163,6 +171,9 @@ func (t *Table) endHand() {
 	}
 	if t.tour != nil {
 		t.settleTournament(r)
+	}
+	if t.match != nil {
+		t.settleMatch()
 	}
 	for _, p := range t.seats {
 		switch {
@@ -193,6 +204,9 @@ func (t *Table) endPause(seq int64) {
 	if t.closing || t.tour != nil && t.tour.finished {
 		t.requestClose()
 		return
+	}
+	if t.clearBusted() {
+		t.save()
 	}
 	t.maybeStartHand()
 	if t.phase == PhaseWaiting {

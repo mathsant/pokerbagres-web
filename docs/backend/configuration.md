@@ -35,6 +35,10 @@ Um `CLIENT_IP_HEADER` errado enfraquece todos os limites por endereço: atrás d
 | `IDLE_CLOSE` | `30m` | Fecha a mesa privada sem ninguém conectado |
 | `RECAP_MIN_HANDS` | `10` | Mínimo de mãos terminadas para a mesa privada ter resenha |
 | `PRIVATE_TABLES_PER_ADDRESS` | `20` | Mesas privadas criadas por endereço em 1 h |
+| `NO_REBUY_LEVEL_TIME` | `5m` | Duração do nível de blinds na mesa sem reentrada |
+| `NO_REBUY_START_DELAY` | `10s` | Da mesa pública cheia ao início da partida |
+| `NO_REBUY_AWAY_TIME` | `1s` | Vez de quem está ausente na partida |
+| `NO_REBUY_BLINDS` | uma escala para cada par de `BLIND_OPTIONS` | Escalas de blinds, separadas por `;`. Vale a que começa nos blinds da mesa; depois do último nível, ou sem escala, os blinds dobram |
 
 Diminuir as pausas corta as animações do front.
 

@@ -58,7 +58,11 @@ export function OpenTables({ onCreate }: Props) {
       content = (
         <div className={styles.message}>
           <p className={layout.note}>
-            {all.length > 0 ? 'Todas as mesas abertas estão cheias.' : 'Nenhuma mesa aberta agora.'}
+            {all.length === 0
+              ? 'Nenhuma mesa aberta agora.'
+              : all.some((t) => t.matchStarted)
+                ? 'Nenhuma mesa aberta tem lugar vago agora.'
+                : 'Todas as mesas abertas estão cheias.'}
           </p>
           <Button
             variant="secondary"
@@ -107,6 +111,12 @@ function Row({ table: t }: { table: OpenTable }) {
             <span className={styles.tag}>Só contas</span>
           </>
         )}
+        {t.noRebuy && (
+          <>
+            {' '}
+            <span className={styles.tag}>Sem reentrada</span>
+          </>
+        )}
       </h3>
       <span className={styles.blinds}>
         Blinds {formatChips(t.smallBlind)}/{formatChips(t.bigBlind)}
@@ -119,6 +129,8 @@ function Row({ table: t }: { table: OpenTable }) {
           <Button to={`/m/${t.code}`} variant="secondary" size="md">
             Sentar <span className="visually-hidden">na {t.name}</span>
           </Button>
+        ) : t.matchStarted ? (
+          'Em andamento'
         ) : (
           'Cheia'
         )}

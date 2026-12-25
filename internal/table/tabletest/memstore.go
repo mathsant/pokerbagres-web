@@ -29,7 +29,7 @@ func (m *MemStore) CreateTable(_ context.Context, t table.NewTable) (int64, erro
 	m.tables[t.Code] = &table.Snapshot{Table: table.TableRecord{
 		ID: m.nextID, Code: t.Code, Name: t.Name, SmallBlind: t.SmallBlind, BigBlind: t.BigBlind,
 		SeatCount: t.SeatCount, Host: t.Host, Status: table.TableOpen, DealerSeat: -1,
-		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress, Wallet: t.Wallet,
+		Creator: t.Creator, Public: t.Public, CreatorAddress: t.CreatorAddress, Wallet: t.Wallet, NoRebuy: t.NoRebuy,
 	}}
 	return m.nextID, nil
 }
@@ -38,7 +38,7 @@ func (m *MemStore) SaveBetweenHands(_ context.Context, s table.Snapshot) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cur := m.tables[s.Table.Code]
-	cur.Table, cur.Tournament, cur.Night = s.Table, s.Tournament, s.Night
+	cur.Table, cur.Tournament, cur.Night, cur.Match = s.Table, s.Tournament, s.Night, s.Match
 	cur.Players = slices.Clone(s.Players)
 	for _, e := range s.Ledger {
 		if !slices.ContainsFunc(cur.Ledger, func(x table.LedgerEntry) bool { return x.Seq == e.Seq }) {

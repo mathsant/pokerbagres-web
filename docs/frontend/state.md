@@ -37,7 +37,7 @@ O texto em português sai de `errorText`, em `features/lobby/errors.ts`. Um cód
 | `useConfig` | `config` | Uma vez por página aberta |
 | `useMe` | `me` | Ao voltar para a aba, e depois de cada ação que mexe na conta |
 | `useOpenTables` | `open-tables` | A cada 3 s |
-| `useTableSummary` | `table`, código | Uma vez, sem repetir um erro |
+| `useTableSummary` | `table`, código | Uma vez, sem repetir um erro. A cada 3 s para quem cuida, sem lugar, de uma mesa sem reentrada que não começou |
 | `useWalletEntries` | `wallet-entries` | Em páginas; ao voltar para a aba |
 | `useSitAndGoList` | `sit-and-go` | A cada 3 s |
 | `useSitAndGoResult` | `sit-and-go-result`, código | A cada 3 s enquanto a partida corre |
