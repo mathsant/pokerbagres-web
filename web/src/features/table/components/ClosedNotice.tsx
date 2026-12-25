@@ -9,6 +9,7 @@ import styles from './panels.module.css'
 type Props =
   | {
       kind: 'closed'
+      code: string
       scoreboard: ScoreRow[]
       recap?: Recap | undefined
       me?: string | undefined
@@ -38,7 +39,7 @@ export function ClosedNotice(props: Props) {
         {recap && props.kind === 'closed' ? (
           <>
             {champion && <p className={styles.noticeTitle}>{champion}</p>}
-            <NightRecap recap={recap} scoreboard={props.scoreboard} />
+            <NightRecap code={props.code} recap={recap} scoreboard={props.scoreboard} />
           </>
         ) : (
           <h1 className={styles.noticeTitle}>{champion ?? TITLES[props.kind]}</h1>

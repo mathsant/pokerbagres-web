@@ -116,14 +116,14 @@ describe('table panels', () => {
 
   it('closed notice shows the final scoreboard', () => {
     mockFetch(() => ({ body: {} }))
-    renderPage(<ClosedNotice kind="closed" scoreboard={ROWS} />)
+    renderPage(<ClosedNotice kind="closed" code="7K2QM9XA" scoreboard={ROWS} />)
     expect(screen.getByRole('heading', { name: 'Mesa fechada' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Placar final' })).toBeInTheDocument()
   })
 
   it('closed notice of a wallet table says where the chips went', () => {
     mockFetch(() => ({ body: {} }))
-    renderPage(<ClosedNotice kind="closed" scoreboard={ROWS} wallet />)
+    renderPage(<ClosedNotice kind="closed" code="7K2QM9XA" scoreboard={ROWS} wallet />)
     expect(screen.getByText(/Cada pilha voltou para a carteira/)).toBeInTheDocument()
     expect(screen.queryByText(/deixaram de existir/)).not.toBeInTheDocument()
   })
@@ -136,7 +136,7 @@ describe('table panels', () => {
       { ...a, nickname: 'Duda', position: 1, seated: false },
       { ...b, nickname: 'Traíra', isBot: true, position: 2, seated: false },
     ]
-    renderPage(<ClosedNotice kind="closed" scoreboard={rows} />)
+    renderPage(<ClosedNotice kind="closed" code="7K2QM9XA" scoreboard={rows} />)
     expect(screen.getByRole('heading', { name: 'Duda venceu!' })).toBeInTheDocument()
     const table = screen.getByRole('table', { name: 'Classificação' })
     expect(within(table).getByRole('columnheader', { name: 'Posição' })).toBeInTheDocument()

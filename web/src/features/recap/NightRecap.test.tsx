@@ -46,7 +46,7 @@ describe('NightRecap', () => {
     vi.mocked(recapImage).mockReset().mockResolvedValue(FILE)
     vi.mocked(shareImage).mockReset().mockResolvedValue('shared')
   })
-  const show = () => render(<NightRecap recap={RECAP} scoreboard={[]} />)
+  const show = () => render(<NightRecap code="7K2QM9XA" recap={RECAP} scoreboard={[]} />)
   const button = () => screen.getByRole('button', { name: 'Compartilhar imagem' })
 
   it('shows only the awards that came, with the badge of a bot', () => {

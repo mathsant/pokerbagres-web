@@ -12,3 +12,8 @@ globalThis.ResizeObserver = class {
   unobserve() {}
   disconnect() {}
 }
+
+// jsdom has the dialog element, but not its methods.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
