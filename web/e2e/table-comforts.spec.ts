@@ -115,10 +115,15 @@ test('volume, clock, hands won and the image, on a computer and on a phone', asy
 
   await ana.getByRole('button', { name: 'Fechar mesa' }).click()
   await ana.getByRole('dialog').getByRole('button', { name: 'Fechar mesa' }).click()
-  for (const page of [ana, beto]) {
-    await page.getByRole('button', { name: 'Pular' }).click()
-    expect(await handsWon(page, 'Placar final')).toMatchObject(won)
-  }
+  await ana.getByRole('button', { name: 'Pular' }).click()
+  await beto.getByRole('button', { name: 'Pular' }).click()
+  // A fifth hand may have been running when the table closed, and it counts.
+  const final = await handsWon(ana, 'Placar final')
+  const { Ana = 0, Beto = 0 } = final
+  expect(Ana).toBeGreaterThanOrEqual(won.Ana)
+  expect(Beto).toBeGreaterThanOrEqual(won.Beto)
+  expect(Ana + Beto).toBeLessThanOrEqual(5)
+  expect(await handsWon(beto, 'Placar final')).toEqual(final)
 
   await expect(ana.getByRole('button', { name: 'Compartilhar imagem' })).toHaveCount(0)
   await savesPng(ana)
