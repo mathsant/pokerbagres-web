@@ -224,6 +224,41 @@ type ActionRejectedMessage struct {
 type TableClosedMessage struct {
 	Type       string     `json:"type" tstype:"\"table_closed\""`
 	Scoreboard []ScoreRow `json:"scoreboard"`
+	// Recap is missing after a short night, and at tables with no recap.
+	Recap *NightRecap `json:"recap,omitempty"`
+}
+
+// NightRecap is the playful summary of a private table that closed. It only
+// has cards that a showdown opened to the whole table.
+type NightRecap struct {
+	TableName string `json:"tableName"`
+	// StartedAt is when the table was created, ISO 8601 in UTC.
+	StartedAt string `json:"startedAt"`
+	Hands     int    `json:"hands"`
+	// Awards comes in the order to show, without the ones nobody earned.
+	Awards []Award `json:"awards"`
+}
+
+// Award is one title. Value is net chips for shark and catfish, times for atm,
+// hands for all_in_king, the pot for biggest_pot and 0 for bad_beat.
+type Award struct {
+	Kind  string `json:"kind" tstype:"AwardKind"`
+	Value int64  `json:"value"`
+	// Players has more than one when tied, or when the pot was shared.
+	Players []AwardPlayer `json:"players"`
+	// Board comes only with a hand that went to the showdown.
+	Board []string `json:"board,omitempty"`
+	// BeatenBy is who won against a bad beat.
+	BeatenBy []AwardPlayer `json:"beatenBy,omitempty"`
+}
+
+// AwardPlayer has the hand only when the showdown opened it.
+type AwardPlayer struct {
+	Nickname  string    `json:"nickname"`
+	IsBot     bool      `json:"isBot"`
+	IsDeleted bool      `json:"isDeleted"`
+	HoleCards []string  `json:"holeCards,omitempty"`
+	Rank      *HandRank `json:"rank,omitempty"`
 }
 
 // RemovedMessage goes to a player the host removed.
@@ -380,15 +415,16 @@ type SeatResponse struct {
 	Waiting bool `json:"waiting"`
 }
 
-// ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
+// ErrorResponse is every HTTP error. Scoreboard and Recap come only with table_closed,
 // Table, where the person is, with seated_elsewhere and seated, Min with
 // return_stack, and ForMs with return_stack, login_locked and code_too_soon.
 type ErrorResponse struct {
-	Error      string     `json:"error"`
-	Scoreboard []ScoreRow `json:"scoreboard,omitempty"`
-	Table      *TableRef  `json:"table,omitempty"`
-	Min        int64      `json:"min,omitempty"`
-	ForMs      int64      `json:"forMs,omitempty"`
+	Error      string      `json:"error"`
+	Scoreboard []ScoreRow  `json:"scoreboard,omitempty"`
+	Recap      *NightRecap `json:"recap,omitempty"`
+	Table      *TableRef   `json:"table,omitempty"`
+	Min        int64       `json:"min,omitempty"`
+	ForMs      int64       `json:"forMs,omitempty"`
 }
 
 // Me is the answer of GET /api/me for who is signed in, and only for them.
@@ -842,6 +878,32 @@ func scoreRows(rows []table.ScoreRow) []ScoreRow {
 	return out
 }
 
+func nightRecap(r *table.Recap) *NightRecap {
+	if r == nil {
+		return nil
+	}
+	out := &NightRecap{
+		TableName: r.TableName, StartedAt: r.StartedAt.UTC().Format(time.RFC3339), Hands: r.Hands, Awards: []Award{},
+	}
+	for _, a := range r.Awards {
+		out.Awards = append(out.Awards, Award{
+			Kind: string(a.Kind), Value: a.Value, Players: awardPlayers(a.Players),
+			Board: cards(a.Board), BeatenBy: awardPlayers(a.BeatenBy),
+		})
+	}
+	return out
+}
+
+func awardPlayers(ps []table.AwardPlayer) []AwardPlayer {
+	var out []AwardPlayer
+	for _, p := range ps {
+		out = append(out, AwardPlayer{
+			Nickname: p.Nickname, IsBot: p.IsBot, IsDeleted: p.Deleted, HoleCards: cards(p.HoleCards), Rank: handRank(p.Rank),
+		})
+	}
+	return out
+}
+
 // cards returns nil for no cards, so "holeCards" is null or omitted.
 func cards(cs []card.Card) []string {
 	if len(cs) == 0 {
@@ -879,7 +941,7 @@ func outboundMessage(o table.Outbound) any {
 	case table.Reaction:
 		return ReactionMessage{Type: "reaction", Seat: m.Seat, Reaction: string(m.Kind)}
 	case table.Closed:
-		return TableClosedMessage{Type: "table_closed", Scoreboard: scoreRows(m.Scoreboard)}
+		return TableClosedMessage{Type: "table_closed", Scoreboard: scoreRows(m.Scoreboard), Recap: nightRecap(m.Recap)}
 	case table.Removed:
 		return RemovedMessage{Type: "removed"}
 	case table.SeatLost:

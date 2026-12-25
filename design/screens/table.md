@@ -211,3 +211,5 @@ specs/013-typed-bet-amount: campo para digitar o valor junto do controle de arra
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->
+
+specs/015-night-recap: ao fechar uma mesa privada com o mínimo de mãos, a resenha da noite acompanha o placar final. Nem a resenha nem a imagem compartilhada estão no design.

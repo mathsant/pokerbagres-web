@@ -84,3 +84,5 @@ specs/011-reveal-hands: aviso, antes de sentar, de que as cartas de todos abrem 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->
+
+specs/015-night-recap: o link de uma mesa privada já fechada mostra a resenha da noite com o placar final. A resenha não está no design.

@@ -2,6 +2,14 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.2.0] - 2026-12-25
+
+### Adicionado
+
+- Resenha da noite no fim da mesa privada e no link dela: os prêmios acima do placar final.
+- Imagem da resenha, para compartilhar pelo menu do aparelho ou baixar.
+- A página de privacidade conta o que fica guardado das mesas.
+
 ## [1.1.0] - 2026-12-24
 
 ### Adicionado

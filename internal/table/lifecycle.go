@@ -135,6 +135,7 @@ func streetsDealt(n int) int {
 func (t *Table) endHand() {
 	t.clock.stop()
 	r, _ := t.hand.Result()
+	t.night.record(t.hand.View(poker.Spectator), t.dealtTo)
 	for s, p := range t.seats {
 		if p == nil || !t.dealt[s] {
 			continue
@@ -210,9 +211,9 @@ func (t *Table) closeTable() {
 	if t.wallet {
 		t.index.setListing(t.code, nil)
 	}
-	board := t.scoreboard()
+	closed := Closed{Scoreboard: t.scoreboard(), Recap: t.recap()}
 	for c := range t.conns {
-		t.send(c, Closed{Scoreboard: board})
+		t.send(c, closed)
 		t.dropConn(c)
 	}
 	if t.unsaved {

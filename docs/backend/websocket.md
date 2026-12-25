@@ -34,7 +34,7 @@ sequenceDiagram
 | `table_state` | `TableStateMessage` | Ao conectar e a cada mudança |
 | `action_rejected` | `actionSeq`, `reason` | Um comando foi recusado |
 | `reaction` | `seat`, `reaction` | Alguém reagiu |
-| `table_closed` | `scoreboard` | A mesa fechou; a conexão termina |
+| `table_closed` | `scoreboard`, `recap` opcional | A mesa fechou; a conexão termina |
 | `removed` | | A pessoa foi removida; a conexão termina |
 | `seat_lost` | `reason: "absent"` | Perdeu o lugar por ausência; a conexão termina |
 

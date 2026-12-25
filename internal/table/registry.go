@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/mathsant/pokerbagres-web/internal/account"
@@ -70,6 +71,7 @@ type Summary struct {
 	You           SummaryYou
 	Closed        bool
 	Scoreboard    []ScoreRow // only when Closed
+	Recap         *Recap     // only when Closed, and nil when there is none
 }
 
 // SummaryPlayer is one seated player of a summary.
@@ -253,8 +255,8 @@ func (r *Registry) create(ctx context.Context, host account.GuestID, name, addre
 			ID: id, Code: nt.Code, Name: nt.Name, SmallBlind: nt.SmallBlind, BigBlind: nt.BigBlind,
 			SeatCount: nt.SeatCount, Host: host, Status: TableOpen, DealerSeat: -1,
 			Creator: host, Public: nt.Public, Wallet: nt.Wallet, CreatorAddress: nt.CreatorAddress,
-			RevealHands: nt.RevealHands,
-		}})
+			RevealHands: nt.RevealHands, CreatedAt: time.Now().UTC(),
+		}, Night: nt.night()})
 		if cfg.Bots > 0 {
 			// The bots sit through the table goroutine, before the code is
 			// returned: the first summary already shows them.
@@ -387,7 +389,7 @@ func (t *Table) summary(you account.GuestID) Summary {
 	s.ReplacesBot = s.CanSit && s.Occupied == t.seatCount
 	if t.status == TableClosed {
 		s.Closed = true
-		s.Scoreboard = t.scoreboard()
+		s.Scoreboard, s.Recap = t.scoreboard(), t.recap()
 	}
 	return s
 }

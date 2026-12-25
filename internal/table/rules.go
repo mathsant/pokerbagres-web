@@ -31,6 +31,8 @@ type Rules struct {
 	MaxSeats          int
 	TimeoutsToSitOut  int
 	IdleClose         time.Duration
+	// RecapMinHands is the least hands of a night with a recap (spec 015).
+	RecapMinHands int
 	// PrivateTablesPerAddress is how many private tables an internet address
 	// may create in an hour.
 	PrivateTablesPerAddress int
@@ -73,6 +75,7 @@ func DefaultRules() Rules {
 		MaxSeats:          6,
 		TimeoutsToSitOut:  2,
 		IdleClose:         30 * time.Minute,
+		RecapMinHands:     10,
 
 		PrivateTablesPerAddress: 20,
 
@@ -116,6 +119,8 @@ func (r Rules) Validate() error {
 		return errors.New("rules: starting stack in big blinds must be positive")
 	case r.PrivateTablesPerAddress <= 0:
 		return errors.New("rules: private tables per address must be positive")
+	case r.RecapMinHands <= 0:
+		return errors.New("rules: recap min hands must be positive")
 	case r.TimeoutsToSitOut <= 0:
 		return errors.New("rules: timeouts to sit out must be positive")
 	case r.MinSeats < 2:

@@ -1,11 +1,18 @@
 import { Link } from 'react-router'
-import type { ScoreRow } from '../../../generated/messages'
+import type { NightRecap as Recap, ScoreRow } from '../../../generated/messages'
 import { TopBar } from '../../../shared/components/TopBar'
+import { NightRecap } from '../../recap/NightRecap'
 import { ScoreboardTable } from './ScoreboardPanel'
 import styles from './panels.module.css'
 
 type Props =
-  | { kind: 'closed'; scoreboard: ScoreRow[]; me?: string | undefined; wallet?: boolean }
+  | {
+      kind: 'closed'
+      scoreboard: ScoreRow[]
+      recap?: Recap | undefined
+      me?: string | undefined
+      wallet?: boolean
+    }
   | { kind: 'removed' }
   | { kind: 'seat_lost' }
 
@@ -16,15 +23,21 @@ const TITLES = {
 }
 
 /**
- * End of the table for this browser: closed with the final scoreboard (RF-035),
- * removed, or the seat lost (until the join page takes over).
+ * End of the table for this browser: closed with the recap of the night, if
+ * there is one (spec 015), and the final scoreboard (RF-035), removed, or the
+ * seat lost (until the join page takes over).
  */
 export function ClosedNotice(props: Props) {
+  const recap = props.kind === 'closed' ? props.recap : undefined
   return (
     <div className="page-root">
       <TopBar active="none" />
       <main className={styles.notice}>
-        <h1 className={styles.noticeTitle}>{TITLES[props.kind]}</h1>
+        {recap && props.kind === 'closed' ? (
+          <NightRecap recap={recap} scoreboard={props.scoreboard} />
+        ) : (
+          <h1 className={styles.noticeTitle}>{TITLES[props.kind]}</h1>
+        )}
         {props.kind === 'closed' && (
           <>
             <p className={styles.text}>

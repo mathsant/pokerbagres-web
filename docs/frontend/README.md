@@ -38,6 +38,7 @@ As versões exatas estão em `web/package.json`.
 | `web/src/features/landing` | Partes da página inicial |
 | `web/src/features/lobby` | Início, mesas, criar mesa, entrar na mesa e textos de erro |
 | `web/src/features/table` | A mesa ao vivo |
+| `web/src/features/recap` | Resenha da noite e a imagem dela |
 | `web/src/features/account` | Entrada, cadastro, senha e privacidade |
 | `web/src/features/wallet` | Carteira e ajustes da conta |
 | `web/src/features/sitgo` | Sit & Go |
@@ -161,6 +162,7 @@ O Playwright sobe três processos: o servidor em `:8090`, com tempos curtos e tu
 | `table-experience.spec.ts` | Animações, reações, som e últimas mãos |
 | `typed-bet.spec.ts` | Valor digitado |
 | `reveal-hands.spec.ts` | Mãos reveladas |
+| `night-recap.spec.ts` | Resenha, imagem e link depois de fechar |
 | `table-themes.spec.ts` | Temas |
 | `public-tables.spec.ts` | Mesa pública, ausência e troca de quem cuida dos bots |
 | `accounts-wallet.spec.ts` | Contas e fichas da carteira |

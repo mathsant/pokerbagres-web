@@ -2,6 +2,13 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.2.0] - 2026-12-25
+
+### Adicionado
+
+- Resenha da noite: a mesa privada guarda, mão a mão, o que rende seis prêmios, e os envia em `recap` quando fecha e a quem abre o link depois.
+- Variável `RECAP_MIN_HANDS`, com o mínimo de mãos para haver resenha.
+
 ## [1.1.0] - 2026-12-24
 
 ### Adicionado

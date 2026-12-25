@@ -15,6 +15,7 @@ import type {
   LeagueRef,
   LeagueResult,
   Me,
+  NightRecap,
   OpenTablesResponse,
   ResetPasswordRequest,
   ScoreRow,
@@ -32,6 +33,8 @@ export class ApiError extends Error {
   readonly code: string
   readonly status: number
   readonly scoreboard: ScoreRow[] | undefined
+  /** With table_closed, after a night long enough. */
+  readonly recap: NightRecap | undefined
   /** With seated_elsewhere and seated: the table the person is at. */
   readonly table: TableRef | undefined
   /** With return_stack: the least to bring. */
@@ -44,6 +47,7 @@ export class ApiError extends Error {
     this.code = body.error ?? 'internal_error'
     this.status = status
     this.scoreboard = body.scoreboard
+    this.recap = body.recap
     this.table = body.table
     this.min = body.min
     this.forMs = body.forMs

@@ -97,6 +97,12 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 | `CustomizeTable` | "Personalizar mesa" |
 | `ThemePreview`, `ThemeOption` | Prévia e miniatura de um tema |
 
+## Resenha (`features/recap`)
+
+`NightRecap` mostra os prêmios em `ClosedNotice` e em `JoinTablePage`, acima do placar. Os textos saem de `recapText.ts`.
+
+A imagem é desenhada no navegador, em um canvas (`recapImage.ts`), e fica pronta antes do clique, porque alguns navegadores só abrem o menu de compartilhar logo depois dele. `share.ts` abre esse menu ou, onde ele não existe, baixa o arquivo. A imagem não traz o link da mesa.
+
 ## Conta e carteira (`features/account` e `features/wallet`)
 
 | Componente | Para quê |

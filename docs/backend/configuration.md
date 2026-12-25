@@ -33,6 +33,7 @@ Um `CLIENT_IP_HEADER` errado enfraquece todos os limites por endereço: atrás d
 | `MIN_SEATS`, `MAX_SEATS` | `2`, `6` | Lugares; no máximo 9 |
 | `TIMEOUTS_TO_SIT_OUT` | `2` | Mãos seguidas sem agir até ficar de fora |
 | `IDLE_CLOSE` | `30m` | Fecha a mesa privada sem ninguém conectado |
+| `RECAP_MIN_HANDS` | `10` | Mínimo de mãos terminadas para a mesa privada ter resenha |
 | `PRIVATE_TABLES_PER_ADDRESS` | `20` | Mesas privadas criadas por endereço em 1 h |
 
 Diminuir as pausas corta as animações do front.

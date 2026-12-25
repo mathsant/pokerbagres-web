@@ -2,6 +2,7 @@ package table
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -32,12 +33,16 @@ func NewPgStore(pool *pgxpool.Pool) *PgStore {
 const uniqueViolation = "23505"
 
 func (s *PgStore) CreateTable(ctx context.Context, t NewTable) (int64, error) {
+	night, err := nightJSON(t.night())
+	if err != nil {
+		return 0, err
+	}
 	id, err := s.q.CreateTable(ctx, db.CreateTableParams{
 		Code: t.Code, Name: t.Name, SmallBlind: t.SmallBlind, BigBlind: t.BigBlind,
 		SeatCount: int16(t.SeatCount), HostGuestID: string(t.Host),
 		Visibility: visibility(t.Public), CreatorGuestID: string(t.Creator),
 		CreatorAddress: pgtype.Text{String: t.CreatorAddress, Valid: t.CreatorAddress != ""},
-		ChipKind:       chipKind(t.Wallet), RevealHands: t.RevealHands,
+		ChipKind:       chipKind(t.Wallet), RevealHands: t.RevealHands, NightStats: night,
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
@@ -53,7 +58,11 @@ func (s *PgStore) CreateTable(ctx context.Context, t NewTable) (int64, error) {
 // first so a seat or nickname that changed hands does not trip the unique
 // indexes while the players are written one by one.
 func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	night, err := nightJSON(snap.Night)
+	if err != nil {
+		return err
+	}
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		t := snap.Table
 		if t.Wallet {
@@ -71,7 +80,7 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 		if err := q.UpdateTable(ctx, db.UpdateTableParams{
 			ID: t.ID, DealerSeat: int16(t.DealerSeat), HandSeq: t.HandSeq,
 			Status: string(t.Status), ClosedAt: timestamptz(t.ClosedAt), HostGuestID: string(t.Host),
-			Closing: t.Closing,
+			Closing: t.Closing, NightStats: night,
 		}); err != nil {
 			return err
 		}
@@ -190,8 +199,13 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 		DealerSeat: int(r.DealerSeat), HandSeq: r.HandSeq,
 		Creator: account.GuestID(r.CreatorGuestID), Public: r.Visibility == visibility(true),
 		CreatorAddress: r.CreatorAddress.String, Wallet: r.ChipKind == chipKind(true), Closing: r.Closing,
-		RevealHands: r.RevealHands,
+		RevealHands: r.RevealHands, CreatedAt: r.CreatedAt.Time.UTC(),
 	}}
+	if r.NightStats != nil {
+		if err := json.Unmarshal(r.NightStats, &snap.Night); err != nil {
+			return Snapshot{}, fmt.Errorf("read night stats: %w", err)
+		}
+	}
 	if r.ClosedAt.Valid {
 		at := r.ClosedAt.Time.UTC()
 		snap.Table.ClosedAt = &at
@@ -231,6 +245,18 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 		}
 	}
 	return snap, nil
+}
+
+// nightJSON is the stored form of n: null when the table keeps no night.
+func nightJSON(n *NightStats) ([]byte, error) {
+	if n == nil {
+		return nil, nil
+	}
+	b, err := json.Marshal(n)
+	if err != nil {
+		return nil, fmt.Errorf("write night stats: %w", err)
+	}
+	return b, nil
 }
 
 // visibility is the stored form of Public.
