@@ -109,6 +109,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 		{"PUBLIC_IDLE_CLOSE", &r.PublicIdleClose},
 		{"WALLET_RETURN_WINDOW", &r.WalletReturnWindow},
 		{"WALLET_ABSENCE_LIMIT", &r.WalletAbsenceLimit},
+		{"NO_REBUY_LEVEL_TIME", &r.MatchLevelTime},
+		{"NO_REBUY_START_DELAY", &r.MatchStartDelay},
+		{"NO_REBUY_AWAY_TIME", &r.MatchAwayTime},
 		{"REFILL_INTERVAL", &cfg.Wallet.RefillInterval},
 		{"SESSION_DURATION", &cfg.SessionDuration},
 		{"EMAIL_CODE_TTL", &cfg.Passwords.CodeTTL},
@@ -206,6 +209,16 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, err
 		}
 		r.BlindOptions = blinds
+	}
+	if v := getenv("NO_REBUY_BLINDS"); v != "" {
+		r.MatchLevels = nil
+		for scale := range strings.SplitSeq(v, ";") {
+			blinds, err := parseBlinds("NO_REBUY_BLINDS", scale)
+			if err != nil {
+				return config{}, err
+			}
+			r.MatchLevels = append(r.MatchLevels, blinds)
+		}
 	}
 	if err := loadTournament(getenv, &cfg.Tournament); err != nil {
 		return config{}, err

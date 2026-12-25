@@ -45,6 +45,7 @@ type NewTable struct {
 	// RevealHands opens the cards of everyone when a hand ends. Never at a
 	// public, wallet or tournament table.
 	RevealHands bool
+	NoRebuy     bool // who runs out of chips is out (spec 017)
 	// CreatorAddress is kept only while a public table is open, for the limit
 	// of tables per address. It is never logged nor sent to anyone.
 	CreatorAddress string
@@ -67,6 +68,8 @@ type Snapshot struct {
 	// Night is nil at a table that does not keep the night: a public one, one
 	// of a tournament, or one from before the recap existed.
 	Night *NightStats
+	// Match is nil until the match of a table without rebuy starts.
+	Match *MatchRecord
 	// Tournament is nil except at the table of a tournament, which has no
 	// ledger: its chips never leave it.
 	Tournament *TournamentRecord
@@ -87,6 +90,7 @@ type TableRecord struct {
 	Closing    bool // closes when the running hand ends
 	// RevealHands never changes after the table is created.
 	RevealHands bool
+	NoRebuy     bool // same
 	Status      TableStatus
 	DealerSeat  int
 	HandSeq     int64

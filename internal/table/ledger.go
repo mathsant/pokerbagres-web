@@ -35,6 +35,7 @@ type ScoreRow struct {
 	Seated   bool
 	IsBot    bool
 	Deleted  bool // the account was deleted; Nickname is ""
+	Position int  // in the match of a table without rebuy; 0 = still playing, or no match
 }
 
 // buildScoreboard computes net = stack + Σcash_out − Σbuy_in per player,

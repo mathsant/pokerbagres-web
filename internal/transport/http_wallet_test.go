@@ -106,6 +106,7 @@ func TestRoutes(t *testing.T) {
 		"POST /api/sit-and-go/{id}/entry",
 		"POST /api/tables",
 		"POST /api/tables/{code}/seat",
+		"POST /api/tables/{code}/start",
 		"POST /api/wallet/refill",
 		"PUT /api/account/password",
 		"PUT /api/leagues/{id}/matches/{item}/presence",

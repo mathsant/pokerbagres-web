@@ -39,6 +39,21 @@ func TestLoadConfigDefaults(t *testing.T) {
 	}
 }
 
+func TestLoadConfigNoRebuy(t *testing.T) {
+	m := base()
+	m["NO_REBUY_LEVEL_TIME"], m["NO_REBUY_START_DELAY"], m["NO_REBUY_AWAY_TIME"] = "1m", "3s", "2s"
+	m["NO_REBUY_BLINDS"] = "1/2,2/4;5/10"
+	cfg, err := loadConfig(env(m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := cfg.Rules
+	want := [][]table.BlindLevel{{{Small: 1, Big: 2}, {Small: 2, Big: 4}}, {{Small: 5, Big: 10}}}
+	if r.MatchLevelTime != time.Minute || r.MatchStartDelay != 3*time.Second || r.MatchAwayTime != 2*time.Second || !reflect.DeepEqual(r.MatchLevels, want) {
+		t.Fatalf("rules = %+v", r)
+	}
+}
+
 func TestLoadConfigPublicTables(t *testing.T) {
 	m := base()
 	m["PUBLIC_TABLES"] = "true"
@@ -287,6 +302,8 @@ func TestLoadConfigErrors(t *testing.T) {
 		{"FOLD_PAUSE", "0s", "fold pause"},
 		{"MIN_SEATS", "x", "MIN_SEATS"},
 		{"BLIND_OPTIONS", "10-20", "BLIND_OPTIONS"},
+		{"NO_REBUY_BLINDS", "10/20;x", "NO_REBUY_BLINDS"},
+		{"NO_REBUY_LEVEL_TIME", "0s", "match level time"},
 		{"BLIND_OPTIONS", "20/10", "invalid blinds"},
 		{"MAX_SEATS", "12", "max seats"},
 		{"MAX_SEATS", "9", "bot names"},

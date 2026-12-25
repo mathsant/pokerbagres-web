@@ -58,13 +58,14 @@ func (t *Table) syncPresence() {
 	if !t.public {
 		return
 	}
+	t.syncMatchStart()
 	present, listed := false, false
 	for _, p := range t.players {
 		if p.isBot() || p.connections == 0 {
 			continue
 		}
 		listed = listed || p.Seat >= 0
-		present = present || p.Seat >= 0 || p.Status == StatusWaiting
+		present = present || p.Seat >= 0 || p.Status == StatusWaiting || t.watches(p)
 	}
 	switch {
 	case present:
@@ -82,9 +83,11 @@ func (t *Table) syncPresence() {
 		t.index.setListing(t.code, nil)
 		return
 	}
+	stakes := t.stakes()
 	l := Listing{
-		Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
-		SeatCount: t.seatCount, CanSit: t.canSit(), Wallet: t.wallet, id: t.id,
+		Code: t.code, Name: t.name, SmallBlind: stakes.Small, BigBlind: stakes.Big,
+		SeatCount: t.seatCount, CanSit: t.canSit(), Wallet: t.wallet,
+		NoRebuy: t.noRebuy, MatchStarted: t.match != nil, id: t.id,
 	}
 	for _, p := range t.seats {
 		switch {
@@ -101,7 +104,7 @@ func (t *Table) syncPresence() {
 // syncAbsence starts the timer of p when they become absent and stops it when
 // they are back. Going from one kind of absence to another keeps it running.
 func (t *Table) syncAbsence(p *Player) {
-	if !p.absent() || p.unconfirmed {
+	if !p.absent() || p.unconfirmed || t.match != nil { // a match has its own rule (spec 017)
 		p.stopAbsentTimer()
 		return
 	}

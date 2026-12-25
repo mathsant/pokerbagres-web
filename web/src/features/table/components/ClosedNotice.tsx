@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { NightRecap as Recap, ScoreRow } from '../../../generated/messages'
 import { TopBar } from '../../../shared/components/TopBar'
 import { NightRecap } from '../../recap/NightRecap'
+import { championText } from '../ranking'
 import { ScoreboardTable } from './ScoreboardPanel'
 import styles from './panels.module.css'
 
@@ -29,23 +30,32 @@ const TITLES = {
  */
 export function ClosedNotice(props: Props) {
   const recap = props.kind === 'closed' ? props.recap : undefined
+  const champion = props.kind === 'closed' ? championText(props.scoreboard) : null
   return (
     <div className="page-root">
       <TopBar active="none" />
       <main className={styles.notice}>
         {recap && props.kind === 'closed' ? (
-          <NightRecap recap={recap} scoreboard={props.scoreboard} />
+          <>
+            {champion && <p className={styles.noticeTitle}>{champion}</p>}
+            <NightRecap recap={recap} scoreboard={props.scoreboard} />
+          </>
         ) : (
-          <h1 className={styles.noticeTitle}>{TITLES[props.kind]}</h1>
+          <h1 className={styles.noticeTitle}>{champion ?? TITLES[props.kind]}</h1>
         )}
         {props.kind === 'closed' && (
           <>
             <p className={styles.text}>
               {props.wallet
-                ? 'Cada pilha voltou para a carteira. O placar final:'
-                : 'As fichas desta mesa deixaram de existir. O placar final:'}
+                ? 'Cada pilha voltou para a carteira.'
+                : 'As fichas desta mesa deixaram de existir.'}{' '}
+              {champion ? 'A classificação:' : 'O placar final:'}
             </p>
-            <ScoreboardTable rows={props.scoreboard} me={props.me} label="Placar final" />
+            <ScoreboardTable
+              rows={props.scoreboard}
+              me={props.me}
+              label={champion ? 'Classificação' : 'Placar final'}
+            />
           </>
         )}
         <p>

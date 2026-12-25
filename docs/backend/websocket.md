@@ -43,14 +43,15 @@ sequenceDiagram
 | Campo | O que tem |
 |---|---|
 | `stateSeq` | Número do estado |
-| `table` | Código, nome, blinds, `phase`, `handSeq`, `dealerSeat`, `visibility`, `chipKind`, `closing`, `saving` e `revealHands` |
+| `table` | Código, nome, blinds, `phase`, `handSeq`, `dealerSeat`, `visibility`, `chipKind`, `closing`, `saving`, `revealHands` e `noRebuy` |
 | `you` | O lugar da pessoa (-1 sem lugar), situação, `isHost`, cartas, `bestHand`, `legal` e `handNet` |
 | `seats` | Um item por lugar, nulo quando vazio |
 | `hand` | Rodada, board, potes, vez, histórico e resultado; nulo entre as mãos |
 | `clock` | De quem é a vez e quanto falta; nulo sem ninguém para agir |
-| `scoreboard` | Entradas, pilha e saldo de cada um |
+| `scoreboard` | Entradas, pilha, saldo e, na mesa sem reentrada, posição de cada um |
 | `waitingCount` | Quantos esperam pelo lugar de um bot |
 | `tournament` | Nível, próximos blinds, prêmios e colocação; nulo fora de torneio |
+| `match` | Partida da mesa sem reentrada: `status` (`waiting`, `starting`, `running`, `paused` ou `finished`), `canStart`, próximos blinds, quantos restam e `yourPosition`; nulo nas outras mesas |
 
 Detalhes que importam:
 
@@ -71,6 +72,7 @@ Detalhes que importam:
 | `leave` | | Quem tem lugar ou espera um |
 | `remove_player` | `seat` | Quem criou a mesa privada |
 | `close_table` | | Quem criou a mesa privada |
+| `start_match` | | Quem cuida da mesa sem reentrada, antes do início |
 | `add_bot` | `seat`, `level` | Quem cuida dos bots |
 | `set_bot_level` | `seat`, `level` | Quem cuida dos bots |
 | `remove_bot` | `seat` | Quem cuida dos bots |
@@ -82,6 +84,8 @@ Detalhes que importam:
 ```
 
 `amount` vale para `bet` e `raise`, e é o total da rodada. Em um torneio só valem `player_action`, `sit_back` e `leave`; sair significa ficar ausente, com as fichas na mesa.
+
+Depois do início de uma partida sem reentrada, `rebuy` e `add_bot` são recusados, e `leave` elimina a pessoa. Quem foi eliminado continua recebendo `table_state`, sem lugar.
 
 ## Motivos de recusa
 
@@ -97,6 +101,7 @@ Detalhes que importam:
 | `invalid_seat`, `invalid_level` | Lugar ou nível inválido |
 | `invalid_reaction`, `reaction_limit` | Reação desconhecida ou cedo demais |
 | `invalid_buy_in`, `insufficient_funds` | Compra fora dos limites ou sem saldo |
+| `not_enough_players` | Começar com menos de 2 jogadores, ou só com bots |
 | `try_again` | O banco não respondeu |
 | `not_allowed_now` | Qualquer outro caso |
 

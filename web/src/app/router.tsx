@@ -28,7 +28,10 @@ export function TableRoute() {
   const summary = useTableSummary(code)
   if (summary.isPending) return <LoadingPage />
   // Someone waiting for a bot's seat already watches the table (spec 003).
-  if (summary.data?.you.seated || summary.data?.you.waiting) return <TablePage code={code} />
+  const you = summary.data?.you
+  if (you?.seated || you?.waiting) return <TablePage code={code} />
+  // Who is out of a match may still watch it (spec 017).
+  if (you && you.position > 0 && !you.removed) return <TablePage code={code} />
   if (summary.error instanceof ApiError && summary.error.code === 'tournament_over') {
     return <Navigate to={`/sit-and-go/${code}`} replace />
   }

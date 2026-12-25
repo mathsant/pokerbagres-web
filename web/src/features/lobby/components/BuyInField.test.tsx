@@ -55,6 +55,13 @@ describe('BuyInField', () => {
     )
   })
 
+  it('leaves no choice when the entry is the same for everyone', () => {
+    draw({ min: 5000, max: 5000, returnForMs: 0 })
+    expect(screen.getByText(/A entrada é de/)).toHaveTextContent('5.000 fichas, igual para todos')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
   describe('without enough', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] })

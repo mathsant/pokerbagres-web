@@ -15,6 +15,8 @@ const table = (patch: Partial<OpenTable>): OpenTable => ({
   bots: 0,
   canSit: true,
   chipKind: 'table',
+  noRebuy: false,
+  matchStarted: false,
   ...patch,
 })
 
@@ -33,6 +35,17 @@ afterEach(() => {
 })
 
 describe('OpenTables', () => {
+  it('says that a match is running, and hides it with the filter', async () => {
+    setup([table({ noRebuy: true }), { ...FULL, noRebuy: true, matchStarted: true }])
+    const [a, b] = (await screen.findAllByRole('listitem')) as [HTMLElement, HTMLElement]
+    expect(a).toHaveTextContent('Sem reentrada')
+    expect(within(a).getByRole('link', { name: 'Sentar na Mesa A' })).toBeInTheDocument()
+    expect(b).toHaveTextContent('Em andamento')
+    expect(within(b).queryByRole('link')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Só com lugar vago'))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  })
+
   it('shows each table with people and bots apart, in the order of the server', async () => {
     setup([table({ people: 2, bots: 3 }), table({ code: 'CCCCCCCC', name: 'Mesa C' }), FULL])
     const rows = await screen.findAllByRole('listitem')

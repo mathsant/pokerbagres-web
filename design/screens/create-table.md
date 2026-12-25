@@ -92,6 +92,8 @@ specs/011-reveal-hands: opção "Revelar as mãos no fim", só com "Só com o li
 
 specs/014-tables-page-create-modal: o mesmo conteúdo numa janela por cima da página Mesas. Diverge do design, que é uma página inteira.
 
+specs/017-no-rebuy-tables: opção "Sem reentrada", desligada por padrão, em qualquer tipo de acesso. Não está no design.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

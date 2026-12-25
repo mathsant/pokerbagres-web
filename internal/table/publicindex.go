@@ -39,6 +39,9 @@ type Listing struct {
 	Bots       int
 	Wallet     bool // played with wallet chips, by accounts only
 	CanSit     bool // a seat is free, or a bot can give one up
+	NoRebuy    bool
+	// MatchStarted: at a table without rebuy, no one enters any more.
+	MatchStarted bool
 
 	id int64 // newer tables have higher ids
 }

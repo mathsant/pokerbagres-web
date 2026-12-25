@@ -49,6 +49,10 @@ type BuyInLimits struct {
 // buyInLimits returns the limits for p, nil for someone new.
 func (t *Table) buyInLimits(p *Player) BuyInLimits {
 	l := BuyInLimits{Min: t.rules.WalletBuyInMinBB * t.bigBlind, Max: t.rules.WalletBuyInMaxBB * t.bigBlind}
+	if t.noRebuy {
+		stack := t.rules.StartingStack(t.stakes().Big) // everyone starts equal
+		return BuyInLimits{Min: stack, Max: stack}
+	}
 	if p == nil || p.Seat >= 0 || p.leftStack < l.Min {
 		return l
 	}
@@ -111,6 +115,9 @@ func (t *Table) sitWithWallet(id wallet.AccountID, nickname string, amount int64
 	}
 	if p != nil && p.Seat >= 0 {
 		return p.Seat, nil
+	}
+	if t.match != nil {
+		return 0, ErrMatchStarted
 	}
 	nick, key, err := NormalizeNickname(nickname)
 	if err != nil {

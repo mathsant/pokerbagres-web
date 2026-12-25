@@ -45,6 +45,18 @@ export function useTableSummary(code: string) {
     // TableRoute and JoinTablePage both watch this query: a new watcher
     // must not fetch a refused invite again, or the two pages swap forever.
     retryOnMount: false,
+    // Who created a table without rebuy may start it with no seat, so with no
+    // socket to tell that people arrived (spec 017).
+    refetchInterval: ({ state: { data } }) =>
+      data?.noRebuy && data.you.isHost && !data.you.seated && !data.matchStarted ? 3000 : false,
+  })
+}
+
+export function useStartMatch(code: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.startMatch(code),
+    onSettled: () => client.invalidateQueries({ queryKey: tableQueryKey(code) }),
   })
 }
 

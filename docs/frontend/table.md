@@ -22,6 +22,12 @@ flowchart LR
 
 A vez, os botões e os avisos vêm sempre do último estado, nunca do quadro. Uma animação não atrasa a jogada de ninguém.
 
+## Mesa sem reentrada
+
+Com `match` no estado, a tela mostra `MatchBar` e, para quem pode, "Começar". Depois do início somem o convite, os lugares vagos e os pedidos de fichas, e sair pede confirmação.
+
+Quem foi eliminado fica em `TablePage` sem lugar: `match.yourPosition` diz a posição. Ao recarregar, `TableRoute` usa `you.position` do convite para voltar à mesa.
+
 ## Animações
 
 `scene.ts` só ordena o que o servidor já mandou. As durações, em `TIMES`, são em milissegundos:

@@ -162,6 +162,7 @@ O Playwright sobe três processos: o servidor em `:8090`, com tempos curtos e tu
 | `table-experience.spec.ts` | Animações, reações, som e últimas mãos |
 | `typed-bet.spec.ts` | Valor digitado |
 | `reveal-hands.spec.ts` | Mãos reveladas |
+| `no-rebuy.spec.ts` | Mesa sem reentrada, do início ao campeão |
 | `night-recap.spec.ts` | Resenha, imagem e link depois de fechar |
 | `table-themes.spec.ts` | Temas |
 | `public-tables.spec.ts` | Mesa pública, ausência e troca de quem cuida dos bots |

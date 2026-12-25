@@ -74,7 +74,8 @@ export default defineConfig({
         PASSWORD_LOGIN: 'true',
         SMTP_ADDR: `127.0.0.1:${SMTP_PORT}`,
         MAIL_FROM: 'PokerBagres <no-reply@localhost>',
-        EMAIL_CODE_INTERVAL: '1s',
+        // Shorter than the way from one code to the next in email-login.spec.ts.
+        EMAIL_CODE_INTERVAL: '100ms',
         SIT_AND_GO: 'true',
         // One queue, for two people.
         SIT_AND_GO_MENU: '1000x2',

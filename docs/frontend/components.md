@@ -89,10 +89,12 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 
 | Componente | Para quê |
 |---|---|
-| `ScoreboardPanel`, `ScoreboardTable` | Placar |
+| `ScoreboardPanel`, `ScoreboardTable` | Placar; com posições na mesa sem reentrada (`ranking.ts`) |
 | `HandsPanel` | Últimas mãos |
 | `TournamentBar` | Próximos blinds, jogadores e prêmios |
 | `TournamentWait` | O que a mesa diz sem mão em andamento |
+| `MatchBar`, `MatchWait` | O mesmo, na mesa sem reentrada |
+| `LeaveMatchDialog` | Confirma a saída da partida sem reentrada |
 | `StandingsPanel` | Classificação, no lugar do placar |
 | `LeaveTournamentDialog` | Confirma a saída do torneio |
 | `CustomizeTable` | "Personalizar mesa" |

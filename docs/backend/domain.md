@@ -111,6 +111,21 @@ Na pública, quem está sentado há mais tempo cuida dos bots e ninguém remove 
 
 Escolha feita ao criar, só em mesa privada com fichas da mesa. No fim de cada mão, `revealed` traz as cartas de todos que as receberam, mesmo de quem desistiu ou já saiu. Durante a mão, nada muda.
 
+### Sem reentrada
+
+Escolha feita ao criar, em mesa privada, pública ou de carteira: a mesa joga uma partida só, como um campeonato. O código está em `internal/table/match.go`, e o relógio dos blinds, que o Sit & Go também usa, em `blindsclock.go`.
+
+- **Antes do início**, senta-se e sai-se como em qualquer mesa. Todos levam 100 big blinds, também na de carteira.
+- **Início**: quem cuida da mesa começa, com ao menos 2 jogadores, um deles pessoa. A pública começa sozinha 10 s depois de encher.
+- **Depois do início** ninguém entra, pega mais fichas ou adiciona bot.
+- **Blinds** sobem a cada 5 min, entre as mãos. O relógio para enquanto a partida está pausada.
+- **Quem fica sem fichas**, sai ou é removido está eliminado, com uma posição, e pode assistir. A pilha de quem sai deixa o jogo; na mesa de carteira, volta à carteira.
+- **Na mesma mão**, quem saiu com fichas fica à frente de quem zerou. Entre os que saíram vale a pilha final; entre os que zeraram, as fichas no início da mão. Iguais dividem a posição.
+- **Ausentes** continuam pagando blinds, com 1 s por vez. Se todas as pessoas que restam estiverem ausentes, a partida pausa.
+- **Fim**: vence quem fica sozinho. Se só restarem bots, a pilha decide. A mesa mostra o resultado e fecha. Fechada antes disso, não há campeão.
+
+A partida é salva com cada mão. Um reinício anula a mão em curso e mantém posições, pilhas e o tempo do nível.
+
 ### Resenha da noite
 
 Ao fechar, a mesa privada com ao menos `RECAP_MIN_HANDS` mãos terminadas mostra seis prêmios. O código está em `internal/table/recap.go`.

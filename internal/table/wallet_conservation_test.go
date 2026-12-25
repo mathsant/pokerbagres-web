@@ -55,6 +55,7 @@ type walletWorld struct {
 	names    int
 	hands    int64
 	seen     map[string]int
+	noRebuy  bool // every table is one without rebuy (spec 017)
 }
 
 func (w *walletWorld) newAccount() {
@@ -85,7 +86,7 @@ func (w *walletWorld) newTable() *Table {
 	code := NewCode()
 	host := AccountPlayer(w.accounts[w.rng.IntN(len(w.accounts))].ID)
 	if _, err := w.store.CreateTable(w.t.Context(), NewTable{
-		Code: code, Name: "Mesa", SmallBlind: 25, BigBlind: 50, SeatCount: 4, Host: host, Creator: host, Wallet: true,
+		Code: code, Name: "Mesa", SmallBlind: 25, BigBlind: 50, SeatCount: 4, Host: host, Creator: host, Wallet: true, NoRebuy: w.noRebuy,
 	}); err != nil {
 		w.t.Fatal(err)
 	}
@@ -98,9 +99,13 @@ func (w *walletWorld) newTable() *Table {
 
 // crash forgets everything in memory and starts from the database.
 func (w *walletWorld) crash() {
+	out := map[string][]MatchEntry{}
 	for _, tbl := range w.tables {
 		w.hands += tbl.handSeq
 		tbl.stopTimers()
+		if tbl.match != nil && !tbl.unsaved {
+			out[tbl.code] = tbl.match.record().Players
+		}
 	}
 	w.index, w.tables = newPublicIndex(), nil
 	snaps, err := w.store.LoadOpenTables(w.t.Context())
@@ -121,7 +126,20 @@ func (w *walletWorld) crash() {
 			w.seen["closing survived"]++
 			tbl.closeTable()
 		}
+		for _, e := range out[tbl.code] {
+			if tbl.match.position(e.Player) != e.Position {
+				w.t.Fatalf("position lost in the crash: %+v", e)
+			}
+			w.seen["match survived"]++
+		}
+		if w.noRebuy && tbl.status == TableOpen {
+			tbl.finishLoad()
+			tbl.maybeStartHand()
+		}
 		w.tables = append(w.tables, tbl)
+	}
+	for w.noRebuy && len(w.tables) < 3 { // matches close often
+		w.tables = append(w.tables, w.newTable())
 	}
 }
 
@@ -136,6 +154,9 @@ func (w *walletWorld) step() {
 	case tbl.status == TableClosed:
 		if !tbl.unsaved {
 			w.hands += tbl.handSeq
+			if tbl.match != nil && tbl.match.finished {
+				w.seen["match finished"]++
+			}
 			w.tables[i] = w.newTable()
 		}
 		return
@@ -143,6 +164,8 @@ func (w *walletWorld) step() {
 		playStep(w.t, tbl, w.rng)
 	case tbl.phase == PhaseShowdownPause:
 		tbl.endPause(tbl.handSeq)
+	case w.noRebuy && w.rng.IntN(5) == 0:
+		_ = tbl.doStartMatch()
 	}
 	do := func(g account.GuestID, c Command) { _ = tbl.do(g, withSeq(c, tbl.stateSeq)) }
 	switch n := w.rng.IntN(100); {
@@ -151,7 +174,11 @@ func (w *walletWorld) step() {
 		if w.rng.IntN(10) == 0 {
 			nick = "velho" // renamed in another tab
 		}
-		_, err := tbl.sitWithWallet(a.ID, nick, 2000+w.rng.Int64N(3001))
+		amount := 2000 + w.rng.Int64N(3001)
+		if w.noRebuy {
+			amount = 5000
+		}
+		_, err := tbl.sitWithWallet(a.ID, nick, amount)
 		w.seen[fmt.Sprintf("sit: %T %v", err, errors.Is(err, wallet.ErrInsufficientFunds))]++
 	case n < 25:
 		do(AccountPlayer(a.ID), Leave{})
@@ -227,6 +254,23 @@ SELECT
 // hands, buy-ins, refills, removals, closings, deleted accounts, failed saves,
 // lost answers and crashes (spec 006).
 func TestWalletConservation(t *testing.T) {
+	seen := playWallets(t, false)
+	if !testing.Short() && (seen["deleted"] == 0 || seen["refill"] == 0) {
+		t.Fatal("the test did not reach every case")
+	}
+}
+
+// The same at tables without rebuy: whoever wins, leaves or is removed takes
+// the stack back to the wallet once (spec 017, RF-023).
+func TestWalletConservationNoRebuy(t *testing.T) {
+	seen := playWallets(t, true)
+	if !testing.Short() && (seen["match finished"] == 0 || seen["match survived"] == 0) {
+		t.Fatal("the test did not reach every case")
+	}
+}
+
+func playWallets(t *testing.T, noRebuy bool) map[string]int {
+	t.Helper()
 	steps := 4000
 	if testing.Short() {
 		steps = 400
@@ -235,7 +279,7 @@ func TestWalletConservation(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 42))
 	w := &walletWorld{
 		t: t, pool: pool, rng: rng, store: &flakyStore{Store: NewPgStore(pool), rng: rng}, index: newPublicIndex(),
-		now: time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC), seen: map[string]int{},
+		now: time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC), seen: map[string]int{}, noRebuy: noRebuy,
 	}
 	now := func() time.Time { return w.now }
 	w.service = account.NewService(pool, account.NewSessions(pool, time.Hour, now),
@@ -256,7 +300,8 @@ func TestWalletConservation(t *testing.T) {
 		tbl.stopTimers()
 	}
 	t.Logf("%d hands, %d saves failed, %d answers lost, %v", w.hands, w.store.before, w.store.lost, w.seen)
-	if !testing.Short() && (w.hands < 50 || w.store.lost == 0 || w.seen["deleted"] == 0 || w.seen["refill"] == 0) {
+	if !testing.Short() && (w.hands < 50 || w.store.lost == 0) {
 		t.Fatal("the test did not reach every case")
 	}
+	return w.seen
 }

@@ -77,6 +77,7 @@ const REASONS: Record<RejectReason, string> = {
   bots_not_allowed: 'Mesa só para contas não aceita bots.',
   invalid_buy_in: 'Esse valor não vale nesta mesa.',
   insufficient_funds: 'Seu saldo não chega a esse valor.',
+  not_enough_players: 'Para começar, precisa de 2 jogadores sentados, com ao menos uma pessoa.',
   try_again: 'A mesa está salvando. Tente de novo em alguns segundos.',
 }
 

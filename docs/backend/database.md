@@ -42,6 +42,8 @@ Uma linha por mesa, aberta ou fechada.
 | `visibility` | `private` ou `public` |
 | `chip_kind` | `table`, `wallet` ou `tournament` |
 | `reveal_hands` | Só em mesa privada com fichas da mesa |
+| `no_rebuy` | Mesa sem reentrada; nunca em mesa de torneio |
+| `match_state` | `jsonb` com a partida da mesa sem reentrada: níveis, tempo jogado e posições. Nulo antes do início |
 | `night_stats` | `jsonb` com o que a mesa privada guarda para a resenha; nulo em mesa pública, de torneio ou anterior à coluna |
 | `dealer_seat`, `hand_seq` | Onde o jogo parou |
 | `created_at`, `closed_at` | Datas |
@@ -145,6 +147,7 @@ Ficam em `db/migrations`, no formato do `goose`, vão embutidas no binário e s�
 | `00008_add_email_verified` | E-mail comprovado ou não |
 | `00009_add_reveal_hands` | Revelar as mãos |
 | `00010_add_night_recap` | Resenha da noite |
+| `00011_add_no_rebuy` | Mesa sem reentrada |
 
 Para criar outra:
 

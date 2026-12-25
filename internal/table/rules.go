@@ -57,6 +57,12 @@ type Rules struct {
 	WalletBuyInMaxBB   int64
 	WalletReturnWindow time.Duration // who comes back within it brings the stack they left with
 	WalletAbsenceLimit time.Duration // like PublicAbsenceLimit, for private wallet tables
+
+	// Tables without rebuy (spec 017).
+	MatchLevels     [][]BlindLevel // each scale starts at the blinds of the tables that use it
+	MatchLevelTime  time.Duration
+	MatchStartDelay time.Duration // a full public table starts after this
+	MatchAwayTime   time.Duration // turn of someone who is away
 }
 
 // DefaultRules returns the values of the spec.
@@ -94,6 +100,16 @@ func DefaultRules() Rules {
 		WalletBuyInMaxBB:   100,
 		WalletReturnWindow: 30 * time.Minute,
 		WalletAbsenceLimit: 30 * time.Minute,
+
+		MatchLevels: [][]BlindLevel{
+			{{10, 20}, {15, 30}, {25, 50}, {50, 100}, {75, 150}, {100, 200}, {150, 300}, {200, 400}},
+			{{25, 50}, {40, 80}, {60, 120}, {125, 250}, {190, 380}, {250, 500}, {375, 750}, {500, 1000}},
+			{{50, 100}, {75, 150}, {125, 250}, {250, 500}, {375, 750}, {500, 1000}, {750, 1500}, {1000, 2000}},
+			{{100, 200}, {150, 300}, {250, 500}, {500, 1000}, {750, 1500}, {1000, 2000}, {1500, 3000}, {2000, 4000}},
+		},
+		MatchLevelTime:  5 * time.Minute,
+		MatchStartDelay: 10 * time.Second,
+		MatchAwayTime:   1 * time.Second,
 	}
 }
 
@@ -104,7 +120,8 @@ func (r Rules) Validate() error {
 		"fold pause": r.FoldPause, "showdown pause": r.ShowdownPause, "idle close": r.IdleClose,
 		"reaction interval": r.ReactionInterval, "public absence limit": r.PublicAbsenceLimit,
 		"public idle close": r.PublicIdleClose, "wallet return window": r.WalletReturnWindow,
-		"wallet absence limit": r.WalletAbsenceLimit,
+		"wallet absence limit": r.WalletAbsenceLimit, "match level time": r.MatchLevelTime,
+		"match start delay": r.MatchStartDelay, "match away time": r.MatchAwayTime,
 	} {
 		if d <= 0 {
 			return fmt.Errorf("rules: %s must be positive, got %s", name, d)
@@ -139,10 +156,29 @@ func (r Rules) Validate() error {
 			return fmt.Errorf("rules: invalid blinds %d/%d", b.Small, b.Big)
 		}
 	}
+	if err := r.validateMatch(); err != nil {
+		return err
+	}
 	if err := r.validatePublic(); err != nil {
 		return err
 	}
 	return r.validateBots()
+}
+
+func (r Rules) validateMatch() error {
+	for _, scale := range r.MatchLevels {
+		if len(scale) == 0 {
+			return errors.New("rules: a scale of blinds is empty")
+		}
+		var last BlindLevel
+		for _, b := range scale {
+			if b.Small <= 0 || b.Small > b.Big || b.Small < last.Small || b.Big <= last.Big {
+				return fmt.Errorf("rules: invalid blinds %d/%d in a scale", b.Small, b.Big)
+			}
+			last = b
+		}
+	}
+	return nil
 }
 
 func (r Rules) validatePublic() error {

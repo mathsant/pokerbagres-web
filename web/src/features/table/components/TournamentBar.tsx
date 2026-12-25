@@ -15,19 +15,29 @@ function clockText(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** "50/100 em 4:05" */
+export function NextBlinds(props: {
+  blinds: Pick<Tournament, 'nextSmallBlind' | 'nextBigBlind' | 'nextLevelInMs' | 'clockRunning'>
+  receivedAt: number
+}) {
+  const { nextSmallBlind, nextBigBlind, nextLevelInMs, clockRunning } = props.blinds
+  const left = useCountdown(nextLevelInMs, props.receivedAt, clockRunning)
+  const next = `${formatChips(nextSmallBlind)}/${formatChips(nextBigBlind)}`
+  return (
+    <span>
+      {left > 0 ? `${next} em ${clockText(left)}` : `${next} na próxima mão`}
+      {!clockRunning && left > 0 && ' (parado)'}
+    </span>
+  )
+}
+
 /** Next blinds, players left and prizes, under the top bar (spec 008, RF-018). */
 export function TournamentBar({ tournament, receivedAt }: Props) {
-  const { isLeague, nextSmallBlind, nextBigBlind, nextLevelInMs, clockRunning, prizes, standings } =
-    tournament
-  const left = useCountdown(nextLevelInMs, receivedAt, clockRunning)
-  const next = `${formatChips(nextSmallBlind)}/${formatChips(nextBigBlind)}`
+  const { isLeague, prizes, standings } = tournament
   const playing = standings.filter((s) => s.position === 0).length
   return (
     <section className={styles.bar} aria-label="Torneio">
-      <span>
-        {left > 0 ? `${next} em ${clockText(left)}` : `${next} na próxima mão`}
-        {!clockRunning && left > 0 && ' (parado)'}
-      </span>
+      <NextBlinds blinds={tournament} receivedAt={receivedAt} />
       <span>
         {playing} de {standings.length} no jogo
       </span>

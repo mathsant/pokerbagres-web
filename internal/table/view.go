@@ -26,6 +26,7 @@ type TableView struct {
 	// WaitingCount is how many people wait for a bot's seat (research B8).
 	WaitingCount int
 	Tournament   *TournamentView // nil except at a tournament
+	Match        *MatchView      // nil except at a table without rebuy
 }
 
 // TableInfo is the public description of the table.
@@ -43,6 +44,7 @@ type TableInfo struct {
 	Closing    bool // closes when the running hand ends
 	// RevealHands: the cards of everyone open when a hand ends.
 	RevealHands bool
+	NoRebuy     bool // who runs out of chips is out
 	Saving      bool // waiting for the database; no hand starts
 }
 
@@ -125,7 +127,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 			Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Phase: t.phase, HandSeq: t.handSeq, DealerSeat: t.dealerSeat,
 			Public: t.public, Wallet: t.wallet, Closing: t.closing, Saving: t.unsaved,
-			RevealHands: t.revealHands,
+			RevealHands: t.revealHands, NoRebuy: t.noRebuy,
 		},
 		You:        YouView{Seat: -1, IsHost: g == t.host},
 		Seats:      make([]*SeatView, t.seatCount),
@@ -133,6 +135,9 @@ func (t *Table) buildView(g account.GuestID) TableView {
 	}
 	if t.tour != nil {
 		v.Tournament = t.tournamentView(g)
+	}
+	if t.noRebuy {
+		v.Match = t.matchView(g)
 	}
 	me := t.player(g)
 	if me != nil {

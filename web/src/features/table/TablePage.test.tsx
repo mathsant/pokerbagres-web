@@ -47,6 +47,7 @@ function preflop(): TableStateMessage {
       closing: false,
       saving: false,
       revealHands: false,
+      noRebuy: false,
     },
     you: {
       seat: 1,
@@ -97,6 +98,7 @@ function preflop(): TableStateMessage {
         seated: true,
         isBot: false,
         isDeleted: false,
+        position: 0,
       },
       {
         nickname: 'Você',
@@ -106,6 +108,7 @@ function preflop(): TableStateMessage {
         seated: true,
         isBot: false,
         isDeleted: false,
+        position: 0,
       },
     ],
   }

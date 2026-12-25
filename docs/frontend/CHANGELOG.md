@@ -2,6 +2,14 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.4.0] - 2026-12-25
+
+### Adicionado
+
+- Opção "Sem reentrada" ao criar a mesa, com as regras no convite e o aviso "Em andamento" na lista.
+- Na partida: "Começar", próximos blinds, quantos restam, posição de quem foi eliminado, que pode assistir, e confirmação para sair.
+- O campeão e a classificação no fim da mesa e na imagem da resenha.
+
 ## [1.3.0] - 2026-12-25
 
 ### Adicionado

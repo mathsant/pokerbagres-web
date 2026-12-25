@@ -21,7 +21,7 @@ func (t *Table) canWait() bool {
 
 // canSit reports whether one more person may ask for a seat.
 func (t *Table) canSit() bool {
-	return slices.Contains(t.seats, nil) || t.canWait()
+	return t.match == nil && (slices.Contains(t.seats, nil) || t.canWait())
 }
 
 // enqueue puts p at the end of the queue.

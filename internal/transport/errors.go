@@ -30,6 +30,10 @@ var httpErrors = []struct {
 	{table.ErrInvalidCode, http.StatusNotFound, "table_not_found"},
 	{table.ErrClosed, http.StatusGone, "table_closed"},
 	{table.ErrTableFull, http.StatusConflict, "table_full"},
+	{table.ErrMatchStarted, http.StatusConflict, "match_started"},
+	{table.ErrNotEnoughPlayers, http.StatusConflict, "not_enough_players"},
+	{table.ErrNotHost, http.StatusForbidden, "not_host"},
+	{table.ErrNotAllowedNow, http.StatusConflict, "not_allowed_now"},
 	{table.ErrNicknameTaken, http.StatusConflict, "nickname_taken"},
 	{table.ErrRemoved, http.StatusForbidden, "removed"},
 	{table.ErrPublicDisabled, http.StatusForbidden, "public_tables_disabled"},
@@ -144,6 +148,7 @@ var wsReasons = []struct {
 	{table.ErrInvalidBuyIn, "invalid_buy_in"},
 	{wallet.ErrInsufficientFunds, "insufficient_funds"},
 	{table.ErrTryAgain, "try_again"},
+	{table.ErrNotEnoughPlayers, "not_enough_players"},
 }
 
 func rejectReason(err error) string {

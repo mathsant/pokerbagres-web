@@ -194,7 +194,9 @@ function draw(ctx: Ctx, recap: NightRecap, scoreboard: ScoreRow[], heights: numb
     const line = y + 46
     ctx.font = NAMES
     ctx.fillStyle = text
-    ctx.fillText(`${i + 1}º  ${playerName(r)}`, PAD + 32, line)
+    // At a table without rebuy that had a winner, the place is the one of the match.
+    const place = scoreboard[0]?.position === 1 ? r.position : i + 1
+    ctx.fillText(`${place}º  ${playerName(r)}`, PAD + 32, line)
     writeRight(ctx, formatNet(r.net), PAD + INNER - 32, line, NAMES, text)
     y += 68
   })
