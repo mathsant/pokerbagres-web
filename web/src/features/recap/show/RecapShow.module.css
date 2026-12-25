@@ -1,0 +1,197 @@
+.show {
+  --glow: var(--color-surface);
+  container-type: size;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 90% 60% at 50% 38%, var(--glow) 0%, var(--color-bg) 100%);
+  color: var(--color-text);
+}
+
+.show[data-kind='atm'],
+.show[data-kind='biggest_pot'] {
+  --glow: var(--color-felt);
+}
+
+.show[data-kind='all_in_king'] {
+  --glow: var(--chip-500-edge);
+}
+
+.show[data-kind='bad_beat'] {
+  --glow: var(--color-surface-strong);
+}
+
+.show[data-kind='shark'] {
+  --glow: var(--color-rail-1);
+}
+
+.show[data-kind='catfish'] {
+  --glow: var(--chip-500-edge);
+}
+
+/* It has the focus from the start: a ring around the screen would say nothing. */
+.show:focus {
+  outline: none;
+}
+
+.stage,
+.advance {
+  position: absolute;
+  inset: 0;
+}
+
+.stage canvas {
+  display: block;
+}
+
+.advance {
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.advance:focus-visible {
+  outline-offset: -6px;
+}
+
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-7) 0;
+  pointer-events: none;
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-strong);
+}
+
+.progress .past {
+  background: var(--color-text);
+}
+
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.controls button {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-7);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 34cqh;
+  max-height: 60cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-13) var(--space-7) calc(var(--space-8) + env(safe-area-inset-bottom));
+  overflow: hidden;
+  /* The texts stay readable over any chip that rolls under them. */
+  background: linear-gradient(to top, var(--color-bg) 62%, transparent);
+  text-align: center;
+  pointer-events: none;
+}
+
+.kind {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: clamp(30px, 6cqh, 52px);
+  line-height: var(--leading-tight);
+  animation: rise 0.4s var(--ease-out-snap);
+}
+
+.winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 720px;
+  animation: pop 0.45s var(--ease-out-snap);
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-8);
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: clamp(32px, min(9cqh, 11cqw), 76px);
+  line-height: var(--leading-display);
+}
+
+.many {
+  font-size: clamp(24px, min(4.6cqh, 8cqw), 44px);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.value {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: clamp(26px, 5cqh, 42px);
+  line-height: var(--leading-tight);
+  color: var(--color-highlight);
+}
+
+.reason {
+  margin-top: var(--space-1);
+  color: var(--color-text-soft);
+  text-wrap: balance;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-soft);
+  font-size: var(--text-xl);
+  pointer-events: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}

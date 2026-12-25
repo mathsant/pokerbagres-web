@@ -104,6 +104,7 @@ O **saldo** não vem pela conexão da mesa. Em mesa de carteira, `TablePage` con
 |---|---|
 | `pokerbagres.sound` | `muted` ou `on` |
 | `pokerbagres.muted.<código>` | Quem está silenciado naquela mesa |
+| `pokerbagres.recapShow.<código>` | `seen`, se o show da resenha daquela mesa já foi visto ou pulado |
 | `pokerbagres.theme` | Cenário, mesa e verso escolhidos |
 
 Use sempre `readStored` e `writeStored`. Em janela anônima ou com o armazenamento bloqueado, a escolha só não dura. Mudar o nome ou o formato de uma chave perde a escolha das pessoas.

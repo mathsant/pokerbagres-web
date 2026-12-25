@@ -61,6 +61,11 @@ export function playSound(kind: SoundKind) {
 
 type Play = (ac: AudioContext, to: AudioNode) => void
 
+/** Plays sounds made elsewhere (the show of the recap), under the same mute button. */
+export function withAudio(play: Play) {
+  if (ac && out && !useSoundStore.getState().muted && !document.hidden) play(ac, out)
+}
+
 // The sounds of docs/brief/reference/prototype.html ("som").
 const SOUNDS: Record<SoundKind, Play> = {
   card: (ac, to) => {
@@ -87,7 +92,7 @@ const SOUNDS: Record<SoundKind, Play> = {
   },
 }
 
-function noise(
+export function noise(
   ac: AudioContext,
   to: AudioNode,
   at: number,
@@ -112,7 +117,7 @@ function noise(
   source.start(ac.currentTime + at)
 }
 
-function tone(
+export function tone(
   ac: AudioContext,
   to: AudioNode,
   at: number,

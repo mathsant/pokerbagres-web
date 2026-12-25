@@ -88,3 +88,5 @@ specs/017-no-rebuy-tables: aviso das regras antes de sentar, entrada fixa na "S�
 <!-- SDD:MANUAL:FIM -->
 
 specs/015-night-recap: o link de uma mesa privada já fechada mostra a resenha da noite com o placar final. A resenha não está no design.
+
+specs/018-recap-3d-animations: na primeira abertura do link num navegador, o show 3D da resenha toca antes da página; depois, só pelo botão. O show não está no design.

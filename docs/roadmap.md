@@ -26,6 +26,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | — | `feat/night-recap` | Resenha da noite no fim da mesa privada, com imagem para compartilhar (`specs/015-night-recap`) | 2, 3 | M | em implementação |
 | — | `feat/no-rebuy-tables` | Mesa sem reentrada: blinds que sobem, posições e um campeão | 2, 3, 5, 6 | M | implementada; falta jogar uma partida num celular real |
 | — | `feat/pot-identity` | Pote desenhado, separado da aposta do lugar de cima | 2, 4 | P | pronta |
+| — | `feat/recap-3d-animations` | Show 3D da resenha: uma cena por prêmio (`specs/018-recap-3d-animations`) | 2, 3, 4 | M | implementada; falta medir a fluidez num celular real |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.
 

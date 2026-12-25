@@ -2,6 +2,13 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.5.0] - 2026-12-25
+
+### Adicionado
+
+- Show 3D da resenha, em tela cheia: um prêmio por vez, cada um com a sua cena, os seus sons e o nome de quem ganhou no auge. Começa sozinho na primeira vez em cada navegador; depois, por "Rever o show".
+- Sem 3D no aparelho, com "reduzir movimento" ou se o show demorar mais de 5 segundos, a resenha abre direto na página, como antes.
+
 ## [1.4.0] - 2026-12-25
 
 ### Adicionado

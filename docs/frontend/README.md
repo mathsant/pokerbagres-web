@@ -23,7 +23,8 @@ As telas aprovadas, os componentes e os tokens do design ficam em [`design/`](..
 | React Router | Rotas |
 | TanStack Query | Dados da API HTTP |
 | Zustand | Estado da mesa ao vivo, som e tema |
-| GSAP | Animações da mesa |
+| GSAP | Animações da mesa e do show da resenha |
+| Three.js | Cenas 3D do show da resenha, em um arquivo separado do build |
 | CSS Modules | Estilo por componente |
 | Vitest e Testing Library | Testes de unidade e de componente |
 | Playwright | Testes no navegador |
@@ -38,7 +39,7 @@ As versões exatas estão em `web/package.json`.
 | `web/src/features/landing` | Partes da página inicial |
 | `web/src/features/lobby` | Início, mesas, criar mesa, entrar na mesa e textos de erro |
 | `web/src/features/table` | A mesa ao vivo |
-| `web/src/features/recap` | Resenha da noite e a imagem dela |
+| `web/src/features/recap` | Resenha da noite, a imagem e o show 3D dela |
 | `web/src/features/account` | Entrada, cadastro, senha e privacidade |
 | `web/src/features/wallet` | Carteira e ajustes da conta |
 | `web/src/features/sitgo` | Sit & Go |
@@ -163,7 +164,7 @@ O Playwright sobe três processos: o servidor em `:8090`, com tempos curtos e tu
 | `typed-bet.spec.ts` | Valor digitado |
 | `reveal-hands.spec.ts` | Mãos reveladas |
 | `no-rebuy.spec.ts` | Mesa sem reentrada, do início ao campeão |
-| `night-recap.spec.ts` | Resenha, imagem e link depois de fechar |
+| `night-recap.spec.ts` | Resenha, show, imagem e link depois de fechar |
 | `table-themes.spec.ts` | Temas |
 | `public-tables.spec.ts` | Mesa pública, ausência e troca de quem cuida dos bots |
 | `accounts-wallet.spec.ts` | Contas e fichas da carteira |

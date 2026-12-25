@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Award, NightRecap as Recap, ScoreRow } from '../../generated/messages'
 import { BotBadge } from '../../shared/components/BotBadge'
 import { Button } from '../../shared/components/Button'
@@ -8,9 +8,24 @@ import styles from './NightRecap.module.css'
 import { recapImage } from './recapImage'
 import { AWARDS, awardReason, awardValue } from './recapText'
 import { shareImage } from './share'
+import { showOrder } from './show/order'
+import { RecapShow } from './show/RecapShow'
+import { useRecapShow } from './show/useRecapShow'
 
-/** The recap of a private table that closed: its awards, and an image to share (spec 015). */
-export function NightRecap({ recap, scoreboard }: { recap: Recap; scoreboard: ScoreRow[] }) {
+interface Props {
+  /** The code of the table: the show opens by itself once for each one. */
+  code: string
+  recap: Recap
+  scoreboard: ScoreRow[]
+}
+
+/**
+ * The recap of a private table that closed: its awards, and an image to share
+ * (spec 015). The first time, the show of the awards comes over it (spec 018).
+ */
+export function NightRecap({ code, recap, scoreboard }: Props) {
+  const show = useRecapShow(code)
+  const inShow = useMemo(() => showOrder(recap.awards), [recap.awards])
   const image = useRef<Promise<File> | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -38,6 +53,9 @@ export function NightRecap({ recap, scoreboard }: { recap: Recap; scoreboard: Sc
 
   return (
     <>
+      {show.open && inShow.length > 0 && (
+        <RecapShow awards={inShow} onSeen={show.onSeen} onClose={show.onClose} />
+      )}
       <header className={styles.header}>
         <h1 className={styles.title}>Resenha da noite</h1>
         <p className={styles.subtitle}>
@@ -53,6 +71,11 @@ export function NightRecap({ recap, scoreboard }: { recap: Recap; scoreboard: Sc
         <Button onClick={() => void share()} disabled={busy}>
           Compartilhar imagem
         </Button>
+        {show.button && (
+          <Button variant="secondary" onClick={show.start}>
+            {show.button}
+          </Button>
+        )}
         <p role="status" className={styles.message}>
           {message}
         </p>

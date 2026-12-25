@@ -150,6 +150,7 @@ export function TablePage({ code }: { code: string }) {
     return ending.kind === 'closed' ? (
       <ClosedNotice
         kind="closed"
+        code={code}
         scoreboard={ending.scoreboard}
         recap={ending.recap}
         me={me}

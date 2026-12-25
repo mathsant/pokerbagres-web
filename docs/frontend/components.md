@@ -106,6 +106,29 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 
 A imagem é desenhada no navegador, em um canvas (`recapImage.ts`), e fica pronta antes do clique, porque alguns navegadores só abrem o menu de compartilhar logo depois dele. `share.ts` abre esse menu ou, onde ele não existe, baixa o arquivo. A imagem não traz o link da mesa.
 
+### Show 3D (`features/recap/show`)
+
+Antes da página, `RecapShow` passa os prêmios um por vez em um `<dialog>` de tela cheia.
+
+| Arquivo | Para quê |
+|---|---|
+| `useRecapShow.ts` | Quando o show abre e o texto do botão |
+| `RecapShow.tsx` | Textos, avançar, "Pular" e som, em HTML por cima do canvas |
+| `order.ts` | Ordem dos prêmios, momento da revelação e duração de cada um |
+| `stage.ts` | Palco do Three.js: luz, câmera, relógio e nitidez conforme a fluidez |
+| `kit.ts` | Fichas, cartas, olhos e materiais comuns, nas cores de `tokens.css` |
+| `scenes/` | Uma cena por prêmio |
+| `showSounds.ts` | Sons de cada cena, em segundos desde o começo dela |
+| `seenShow.ts`, `support.ts` | Se já foi visto; se há WebGL 2 e "reduzir movimento" |
+
+- **O relógio é do palco.** Ele avisa quando revelar e quando passar (`onReveal`, `onEnd`). Com a aba escondida, tudo pausa junto.
+- **Uma cena é função do tempo.** `update(t)` calcula tudo a partir de `t`, sem guardar estado, e por isso um toque pode saltar para a revelação.
+- **O show nunca é obrigatório.** Demora, falha ou perda do WebGL levam à página, sem aviso.
+- **O download é separado.** `stage.ts` só é importado quando o show abre. Não o importe de outro lugar, a não ser como tipo.
+- **Nada vem de fora.** Modelos e texturas são feitos por código, e os sons, pelo Web Audio. Não há arquivo nem licença além da do Three.js (MIT).
+
+Para criar uma cena: um arquivo em `scenes/` que devolve um `AwardScene`, o tempo em `order.ts`, os sons em `showSounds.ts` e a cor de fundo em `RecapShow.module.css`.
+
 ## Conta e carteira (`features/account` e `features/wallet`)
 
 | Componente | Para quê |

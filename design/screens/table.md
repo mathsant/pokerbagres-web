@@ -217,3 +217,5 @@ specs/017-no-rebuy-tables: antes do início, "Começar" para quem controla a mes
 <!-- SDD:MANUAL:FIM -->
 
 specs/015-night-recap: ao fechar uma mesa privada com o mínimo de mãos, a resenha da noite acompanha o placar final. Nem a resenha nem a imagem compartilhada estão no design.
+
+specs/018-recap-3d-animations: antes da página da resenha, um show 3D em tela cheia passa os prêmios um por vez. O show não está no design.

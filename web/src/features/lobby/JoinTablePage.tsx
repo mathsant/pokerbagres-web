@@ -38,7 +38,7 @@ export function JoinTablePage({ code }: { code: string }) {
     const err = summary.error
     if (!(err instanceof ApiError)) return <Gone scoreboard={undefined} />
     if (err.recap && err.scoreboard) {
-      return <GoneWithRecap recap={err.recap} scoreboard={err.scoreboard} />
+      return <GoneWithRecap code={code} recap={err.recap} scoreboard={err.scoreboard} />
     }
     return <Gone scoreboard={err.scoreboard} />
   }
@@ -378,14 +378,22 @@ function Gone({ scoreboard }: { scoreboard: ScoreRow[] | undefined }) {
 }
 
 /** The link of a private table that closed: the night, for anyone who has it. */
-function GoneWithRecap({ recap, scoreboard }: { recap: Recap; scoreboard: ScoreRow[] }) {
+function GoneWithRecap({
+  code,
+  recap,
+  scoreboard,
+}: {
+  code: string
+  recap: Recap
+  scoreboard: ScoreRow[]
+}) {
   return (
     <div className="page-root">
       <TopBar active="none" />
       <main className={layout.main}>
         <div className={layout.stack}>
           <Champion rows={scoreboard} />
-          <NightRecap recap={recap} scoreboard={scoreboard} />
+          <NightRecap code={code} recap={recap} scoreboard={scoreboard} />
           <FinalScoreboard rows={scoreboard} />
           <p>
             <Link to="/">Voltar ao Início</Link>
