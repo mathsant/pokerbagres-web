@@ -120,7 +120,13 @@ export function ThemePreview({ theme, mode }: Props) {
               turning={false}
               winning={NONE}
             />
-            <PotDisplay mode={mode} amount={1700} chipsAmount={1700} pots={[]} />
+            <PotDisplay
+              mode={mode}
+              table={theme.table}
+              amount={1700}
+              chipsAmount={1700}
+              pots={[]}
+            />
           </CardBackArt>
         </div>
       </div>

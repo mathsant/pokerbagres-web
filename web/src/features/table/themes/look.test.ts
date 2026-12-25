@@ -1,32 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { contrast, over, rgb, type Rgb } from '../../../test/contrast'
 import { DEFAULT_THEME, SCENES, TABLES } from './catalog'
 import { FELT_SCRIM_PERCENT, SCRIM, pageLook } from './look'
-
-type Rgb = [number, number, number]
 
 const tokens = readFileSync(join(import.meta.dirname, '../../../shared/styles/tokens.css'), 'utf8')
 function token(name: string): Rgb {
   const hex = new RegExp(`${name}: (#[0-9a-f]{6})`, 'i').exec(tokens)?.[1]
   if (!hex) throw new Error(`no token ${name}`)
   return rgb(hex)
-}
-function rgb(hex: string): Rgb {
-  const at = (i: number) => parseInt(hex.slice(i, i + 2), 16)
-  return [at(1), at(3), at(5)]
-}
-const over = (top: Rgb, percent: number, under: Rgb) =>
-  top.map((c, i) => (c * percent + (under[i] ?? 0) * (100 - percent)) / 100) as Rgb
-function luminance(color: Rgb): number {
-  const [r, g, b] = color.map((c) =>
-    c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
-  ) as Rgb
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-function contrast(a: Rgb, b: Rgb): number {
-  const [x, y] = [luminance(a), luminance(b)]
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 
 const WHITE: Rgb = [255, 255, 255]

@@ -83,6 +83,8 @@ Duas composições, como na [Mesa](table.md). O design não diz o que acontece e
 
 specs/012-table-themes: a tela inteira. Acrescenta ao design a entrada pela mesa ("Personalizar" no topo ou no "Menu"), o aviso "Sua vez" com "Voltar à mesa" e o reforço de contraste. Abre com o tema em uso, guardado no aparelho.
 
+specs/016-pot-identity: a prévia mostra o pote da mesa selecionada. O pote não está no design e não tem opção própria.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

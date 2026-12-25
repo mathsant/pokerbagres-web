@@ -271,6 +271,8 @@ export function TableScreen(props: ScreenProps) {
   const deal = frame?.deal ?? 'up'
   const folding = frame?.folding ?? []
   const payouts = frame?.payouts ?? []
+  // The chips left the pot: it stays empty until the next hand.
+  const paid = hand?.result != null && (!frame || payouts.length > 0)
   const turningSeats = new Set<number>()
   const turningBoard = new Set<number>()
   for (const m of frame?.motions ?? []) {
@@ -610,11 +612,12 @@ export function TableScreen(props: ScreenProps) {
             )
           })}
 
-          {hand && (!hand.result || (frame && payouts.length === 0)) && (
+          {hand && (
             <PotDisplay
               mode={mode}
-              amount={hand.potTotal}
-              chipsAmount={hand.potTotal - streetBets}
+              table={theme.table}
+              amount={paid ? null : hand.potTotal}
+              chipsAmount={paid ? 0 : hand.potTotal - streetBets}
               pots={hand.pots}
               overCards={
                 mode === 'desk' &&

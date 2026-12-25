@@ -58,7 +58,8 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 | `EmptySeat` | Lugar vago: adicionar bot ou copiar o convite |
 | `HandCards` | As duas cartas de um jogador |
 | `RevealedLabel` | Nome da mão revelada |
-| `PotDisplay` | Pote e potes paralelos |
+| `PotDisplay` | Pote, total e potes paralelos |
+| `PotVessel` | O pote desenhado, com as fichas dentro |
 | `TurnClock` | Tempo da vez e da reserva |
 
 ### Ações e diálogos

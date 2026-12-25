@@ -211,8 +211,11 @@ describe('TableScreen', () => {
         finalStacks: [],
       },
     }
-    draw(view)
+    const { container } = draw(view)
     expect(screen.getByText('Bia leva 400 com trinca de damas')).toBeInTheDocument()
+    // The winner has the chips: the pot stays, empty and without a total.
+    expect(container.querySelector('[data-pot]')).toHaveAttribute('data-chips', '')
+    expect(screen.queryByText('Pote', { selector: 'small' })).not.toBeInTheDocument()
     expect(faces().sort()).toEqual(
       [
         '2 de paus',

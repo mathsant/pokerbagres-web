@@ -2,6 +2,19 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.3.0] - 2026-12-25
+
+### Adicionado
+
+- O pote é um pote desenhado, com as fichas dentro. Cada mesa tem a sua pintura, que também aparece na prévia de "Personalizar".
+
+### Alterado
+
+- A aposta do lugar de cima fica junto da placa do jogador, longe do pote.
+- Os potes paralelos ficam embaixo do total.
+- No computador, o botão do dealer do lugar de cima fica à esquerda das cartas. No celular, o dos dois lugares ao lado dele subiu.
+- Depois do pagamento, o pote continua na mesa, vazio, até a próxima mão.
+
 ## [1.2.0] - 2026-12-25
 
 ### Adicionado

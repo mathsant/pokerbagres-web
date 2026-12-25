@@ -1,10 +1,13 @@
 .pot {
   position: absolute;
+  transform: translateY(-100%);
+  z-index: 4;
+}
+
+.row {
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  transform: translate(-50%, -100%);
-  z-index: 4;
 }
 
 .overCards::before {
@@ -16,16 +19,18 @@
   z-index: -1;
 }
 
-/* The theme may ask for a color behind the texts (themes/look.ts). */
-.text {
+/* The theme may ask for another color behind the texts (themes/look.ts). */
+.text,
+.side {
   border-radius: 6px;
-  background-color: var(--on-felt, transparent);
-  box-shadow: 0 0 0 5px var(--on-felt, transparent);
+  background-color: var(--on-felt, rgba(10, 59, 65, 0.45));
+  box-shadow: 0 0 0 4px var(--on-felt, rgba(10, 59, 65, 0.45));
 }
 
 .label {
   display: block;
   font-size: 15px;
+  line-height: 1.1;
   font-weight: var(--weight-semibold);
   color: var(--color-felt-label);
 }
@@ -39,21 +44,28 @@
 }
 
 .side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  width: max-content;
+  max-width: 340px;
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
   font-size: 14px;
+  line-height: 1.1;
   font-weight: var(--weight-semibold);
   color: var(--color-felt-label);
   white-space: nowrap;
 }
 
-:global(.mob) .pot {
-  gap: 9px;
+:global(.mob) .row {
+  gap: 11px;
 }
 
 :global(.mob) .label {
   font-size: 14px;
+  line-height: 1.1;
 }
 
 :global(.mob) .amount {
@@ -61,5 +73,7 @@
 }
 
 :global(.mob) .side {
+  max-width: 190px;
+  margin-top: 4px;
   font-size: 12px;
 }
