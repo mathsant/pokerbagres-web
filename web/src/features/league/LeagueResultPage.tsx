@@ -8,6 +8,7 @@ import { Panel } from '../../shared/components/Panel'
 import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TopBar } from '../../shared/components/TopBar'
 import { formatWhen } from '../../shared/format'
+import { handsWonColumn } from '../../shared/handsWon'
 import { errorText } from '../lobby/errors'
 import layout from '../lobby/lobby.module.css'
 import { handName } from '../table/handName'
@@ -60,6 +61,7 @@ export function LeagueResultPage({ code }: { code: string }) {
 }
 
 function Result({ result }: { result: LeagueResult }) {
+  const won = handsWonColumn(result.players)
   const mine = result.players.findIndex((p) => p.isYou)
   const me = result.players[mine]
   const playing = result.status === 'playing'
@@ -92,10 +94,16 @@ function Result({ result }: { result: LeagueResult }) {
       <Panel title="Classificação" className={styles.aside}>
         <DataTable
           ariaLabel="Classificação"
-          columns={[{ label: 'Lugar' }, { label: 'Jogador' }, { label: 'Pontos', align: 'right' }]}
+          columns={[
+            { label: 'Lugar' },
+            { label: 'Jogador' },
+            ...won.columns,
+            { label: 'Pontos', align: 'right' },
+          ]}
           rows={result.players.map((p) => [
             p.position > 0 ? `${p.position}º` : cancelled ? '–' : 'Em jogo',
             p.isYou ? 'Você' : nameOf(p.nickname),
+            ...won.cell(p),
             p.position > 0 && !cancelled ? p.points : '–',
           ])}
           highlightRow={mine}

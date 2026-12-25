@@ -7,7 +7,7 @@ import { DELETED_ACCOUNT, formatDay } from '../../shared/format'
 import styles from './NightRecap.module.css'
 import { recapImage } from './recapImage'
 import { AWARDS, awardReason, awardValue } from './recapText'
-import { shareImage } from './share'
+import { canShareImage, downloadImage, shareImage } from './share'
 import { showOrder } from './show/order'
 import { RecapShow } from './show/RecapShow'
 import { useRecapShow } from './show/useRecapShow'
@@ -19,14 +19,22 @@ interface Props {
   scoreboard: ScoreRow[]
 }
 
+// What each button does with the image; true when it was saved.
+const share = async (file: File) => (await shareImage(file)) === 'downloaded'
+const save = (file: File) => {
+  downloadImage(file)
+  return true
+}
+
 /**
- * The recap of a private table that closed: its awards, and an image to share
- * (spec 015). The first time, the show of the awards comes over it (spec 018).
+ * The recap of a private table that closed: its awards, and an image to share or
+ * save (spec 015). The first time, the show of the awards comes over it (spec 018).
  */
 export function NightRecap({ code, recap, scoreboard }: Props) {
   const show = useRecapShow(code)
   const inShow = useMemo(() => showOrder(recap.awards), [recap.awards])
   const image = useRef<Promise<File> | null>(null)
+  const [sharing] = useState(canShareImage)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -37,12 +45,12 @@ export function NightRecap({ code, recap, scoreboard }: Props) {
     image.current = making
   }, [recap, scoreboard])
 
-  async function share() {
+  async function withImage(action: (file: File) => Promise<boolean> | boolean) {
     setBusy(true)
     setMessage('')
     try {
       const file = await (image.current ?? recapImage(recap, scoreboard))
-      if ((await shareImage(file)) === 'downloaded') setMessage('Imagem baixada.')
+      if (await action(file)) setMessage('Imagem baixada.')
     } catch {
       image.current = null
       setMessage('Não deu para criar a imagem. Tente de novo.')
@@ -68,8 +76,17 @@ export function NightRecap({ code, recap, scoreboard }: Props) {
         ))}
       </ul>
       <div className={styles.share}>
-        <Button onClick={() => void share()} disabled={busy}>
-          Compartilhar imagem
+        {sharing && (
+          <Button onClick={() => void withImage(share)} disabled={busy}>
+            Compartilhar imagem
+          </Button>
+        )}
+        <Button
+          variant={sharing ? 'secondary' : 'primary'}
+          onClick={() => void withImage(save)}
+          disabled={busy}
+        >
+          Baixar imagem
         </Button>
         {show.button && (
           <Button variant="secondary" onClick={show.start}>

@@ -45,6 +45,7 @@ Uma linha por mesa, aberta ou fechada.
 | `no_rebuy` | Mesa sem reentrada; nunca em mesa de torneio |
 | `match_state` | `jsonb` com a partida da mesa sem reentrada: níveis, tempo jogado e posições. Nulo antes do início |
 | `night_stats` | `jsonb` com o que a mesa privada guarda para a resenha; nulo em mesa pública, de torneio ou anterior à coluna |
+| `first_hand_at` | Começo da primeira mão. Nulo antes dela, e em mesa que já tinha mãos jogadas quando a coluna foi criada |
 | `dealer_seat`, `hand_seq` | Onde o jogo parou |
 | `created_at`, `closed_at` | Datas |
 
@@ -61,6 +62,7 @@ Uma linha por pessoa ou bot que já sentou. A chave é `(table_id, guest_id)`.
 | `timeouts_in_a_row` | Mãos seguidas em que o tempo acabou |
 | `bot_level`, `exit_after_hand` | Nível do bot e se ele sai no fim da mão |
 | `sat_seq`, `played` | Ordem de quem sentou e se recebeu cartas alguma vez |
+| `hands_won` | Mãos em que levou parte de um pote. Só vale se a mesa tem `first_hand_at` |
 | `left_at`, `left_stack` | Para a regra de voltar com a mesma pilha |
 | `anonymized` | A conta foi apagada |
 
@@ -148,6 +150,7 @@ Ficam em `db/migrations`, no formato do `goose`, vão embutidas no binário e s�
 | `00009_add_reveal_hands` | Revelar as mãos |
 | `00010_add_night_recap` | Resenha da noite |
 | `00011_add_no_rebuy` | Mesa sem reentrada |
+| `00012_add_play_time` | Tempo de jogo e mãos ganhas |
 
 Para criar outra:
 

@@ -2,12 +2,14 @@ import type { Tournament } from '../../../generated/messages'
 import { Button } from '../../../shared/components/Button'
 import { DataTable } from '../../../shared/components/DataTable'
 import { DELETED_ACCOUNT, formatChips } from '../../../shared/format'
+import { handsWonColumn } from '../../../shared/handsWon'
 import { Dialog } from './Dialog'
 import styles from './panels.module.css'
 
 /** "Classificação" of a tournament, in place of the scoreboard (RF-018). */
 export function StandingsPanel(props: { tournament: Tournament; onClose: () => void }) {
   const { standings, isLeague } = props.tournament
+  const won = handsWonColumn(standings)
   const mine = standings.findIndex((s) => s.isYou)
   return (
     <Dialog title="Classificação" onClose={props.onClose}>
@@ -15,6 +17,7 @@ export function StandingsPanel(props: { tournament: Tournament; onClose: () => v
         ariaLabel="Classificação do torneio"
         columns={[
           { label: 'Jogador' },
+          ...won.columns,
           { label: 'Fichas', align: 'right' },
           ...(isLeague ? [] : [{ label: 'Prêmio', align: 'right' as const }]),
         ]}
@@ -22,6 +25,7 @@ export function StandingsPanel(props: { tournament: Tournament; onClose: () => v
           const name = s.isDeleted ? DELETED_ACCOUNT : s.nickname
           return [
             s.away ? `${name} (ausente)` : name,
+            ...won.cell(s),
             s.position > 0 ? `${s.position}º lugar` : formatChips(s.stack),
             ...(isLeague ? [] : [s.prize > 0 ? formatChips(s.prize) : '–']),
           ]

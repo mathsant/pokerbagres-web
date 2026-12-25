@@ -236,6 +236,7 @@ type ResultPlayer struct {
 	Position int
 	Points   int
 	You      bool
+	HandsWon *int // nil when the table did not count them
 }
 
 // Result returns a match, by the code of its table, to a member of the league
@@ -267,6 +268,10 @@ func (s *Service) Result(ctx context.Context, you wallet.AccountID, code string)
 	}
 	for i, p := range rows {
 		rp := ResultPlayer{Nickname: p.Nickname, Position: positions[i], You: p.AccountID == int64(you)}
+		if p.HandsCounted {
+			n := int(p.HandsWon)
+			rp.HandsWon = &n
+		}
 		if p.Anonymized {
 			rp.Nickname = ""
 		}

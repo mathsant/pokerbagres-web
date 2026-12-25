@@ -48,6 +48,8 @@ function preflop(): TableStateMessage {
       saving: false,
       revealHands: false,
       noRebuy: false,
+      playTimeMs: 0,
+      playTimeRunning: false,
     },
     you: {
       seat: 1,

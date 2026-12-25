@@ -3,6 +3,7 @@ import { BotBadge } from '../../../shared/components/BotBadge'
 import { Button } from '../../../shared/components/Button'
 import { DataTable } from '../../../shared/components/DataTable'
 import { DELETED_ACCOUNT, formatChips, formatNet } from '../../../shared/format'
+import { handsWonColumn } from '../../../shared/handsWon'
 import { isRanked, placeText } from '../ranking'
 import { Dialog } from './Dialog'
 
@@ -17,6 +18,7 @@ export function ScoreboardTable({
   label: string
 }) {
   const ranked = isRanked(rows)
+  const won = handsWonColumn(rows)
   const mine = me === undefined ? -1 : rows.findIndex((r) => !r.isDeleted && r.nickname === me)
   return (
     <DataTable
@@ -24,6 +26,7 @@ export function ScoreboardTable({
       columns={[
         { label: 'Jogador' },
         { label: ranked ? 'Posição' : 'Stacks', align: 'right' },
+        ...won.columns,
         { label: 'Pilha', align: 'right' },
         { label: 'Saldo', align: 'right' },
       ]}
@@ -38,6 +41,7 @@ export function ScoreboardTable({
           )}
         </>,
         ranked ? placeText(r) : r.buyIns,
+        ...won.cell(r),
         formatChips(r.stack),
         formatNet(r.net),
       ])}

@@ -2,6 +2,14 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.4.0] - 2026-12-25
+
+### Adicionado
+
+- Tempo de jogo da mesa, desde a primeira mão, em `playTimeMs` e `playTimeRunning`.
+- Mãos ganhas por jogador, em `handsWon`, no placar, na classificação e nos resultados do Sit & Go e da liga.
+- Migration `00012_add_play_time`. Mesas que já tinham mãos jogadas não mostram nenhum dos dois.
+
 ## [1.3.0] - 2026-12-25
 
 ### Adicionado

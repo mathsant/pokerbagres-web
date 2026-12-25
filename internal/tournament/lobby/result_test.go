@@ -108,6 +108,9 @@ func TestResultOnlyForPlayers(t *testing.T) {
 	if r.Status != tournament.Starting || len(r.Players) != 2 || r.BuyIn != 500 || r.Prizes[0] != 1000 || r.Players[0].You || !r.Players[1].You {
 		t.Errorf("result = %+v", r)
 	}
+	if r.Players[0].HandsWon != nil {
+		t.Errorf("hands won before the first hand: %d", *r.Players[0].HandsWon)
+	}
 	for _, id := range []wallet.AccountID{stranger, left, 0} {
 		if _, err := f.Result(t.Context(), code, id); !errors.Is(err, ErrNotFound) {
 			t.Errorf("account %d saw the result: %v", id, err)

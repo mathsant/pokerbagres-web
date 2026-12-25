@@ -85,6 +85,7 @@ test('animated hand, reactions, sound and last hands', async ({ page: host, brow
   await host.getByRole('button', { name: /^Beto, / }).click()
   await host.getByRole('button', { name: 'Silenciar reações' }).click()
   await host.getByRole('button', { name: /^Som/ }).click()
+  await host.getByRole('button', { name: 'Silenciar', exact: true }).click()
   await host.reload()
   await expect(host.getByRole('button', { name: /^Mudo/ })).toBeVisible()
   await guest.getByRole('button', { name: 'Reagir' }).click()

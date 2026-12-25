@@ -262,7 +262,7 @@ func (s *server) leagueResult(w http.ResponseWriter, r *http.Request) {
 		WinningHand: winningHand(res.WinningHand), Players: []LeagueResultPlayer{}, Absent: orEmpty(res.Absent),
 	}
 	for _, p := range res.Players {
-		resp.Players = append(resp.Players, LeagueResultPlayer{Nickname: p.Nickname, Position: p.Position, Points: p.Points, IsYou: p.You})
+		resp.Players = append(resp.Players, LeagueResultPlayer{Nickname: p.Nickname, Position: p.Position, Points: p.Points, IsYou: p.You, HandsWon: p.HandsWon})
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

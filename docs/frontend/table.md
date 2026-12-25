@@ -94,13 +94,17 @@ A mesa mostra até 6 lugares. O servidor aceita até 9, então aumentar `MAX_SEA
 
 `clock.ts` desenha o tempo a partir das durações recebidas. O servidor não avisa quando a vez acaba e a reserva começa, então a barra passa para a reserva sozinha. Isso é só desenho: quem encerra a vez é o servidor.
 
+`WallClock` mostra há quanto tempo a mesa joga. Soma a `playTimeMs` o tempo desde que o estado chegou, e fica atrás dos lugares, em `wallClock` de `layout.ts`. Ao mover cadeiras ou placas, confira que nada passa por cima dele.
+
 ## Sons
 
 `sound.ts` gera os sons com Web Audio, sem arquivos: `card`, `chip`, `check`, `turn` e `win`.
 
 - Os navegadores só permitem som depois de um toque ou tecla, e é aí que o áudio é criado.
 - Com a aba escondida, só toca o aviso da vez.
-- O botão "Som" guarda a escolha no navegador.
+- O volume vai de 0 a 100 e muda até o som que já toca. O ganho é o quadrado dele, porque o ouvido não percebe o volume em linha reta. 0 é mudo.
+- Arrastar até 0 e ligar de novo volta ao volume de antes do arraste.
+- A escolha fica no navegador e vale para todas as mesas e para o show da resenha.
 
 ## Textos do jogo
 

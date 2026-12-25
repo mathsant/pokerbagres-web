@@ -33,6 +33,8 @@ export interface Geometry {
   pot: Pt
   potWidth: number
   message: readonly [number, number, number]
+  /** Middle of the top of the clock on the wall. */
+  wallClock: Pt
   boardCard: number
   boardGap: number
   boardTop: number
@@ -109,6 +111,7 @@ export const DESK: Geometry = {
   pot: [660, 361],
   potWidth: 104,
   message: [720, 494, 620],
+  wallClock: [505, 62],
   boardCard: 112,
   boardGap: 14,
   boardTop: 322,
@@ -184,6 +187,7 @@ export const MOB: Geometry = {
   pot: [146, 298],
   potWidth: 72,
   message: [195, 366, 184],
+  wallClock: [52, 58],
   boardCard: 56,
   boardGap: 6,
   boardTop: 262,

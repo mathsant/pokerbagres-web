@@ -85,6 +85,7 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 			ID: t.ID, DealerSeat: int16(t.DealerSeat), HandSeq: t.HandSeq,
 			Status: string(t.Status), ClosedAt: timestamptz(t.ClosedAt), HostGuestID: string(t.Host),
 			Closing: t.Closing, NightStats: night, MatchState: match,
+			FirstHandAt: pgtype.Timestamptz{Time: t.FirstHandAt, Valid: !t.FirstHandAt.IsZero()},
 		}); err != nil {
 			return err
 		}
@@ -101,6 +102,7 @@ func (s *PgStore) SaveBetweenHands(ctx context.Context, snap Snapshot) error {
 				SatSeq:   p.SatSeq, ExitAfterHand: p.ExitAfterHand, Played: p.Played,
 				AccountID: pgtype.Int8{Int64: int64(acct), Valid: isAccount && t.Wallet},
 				LeftAt:    pgtype.Timestamptz{Time: p.LeftAt, Valid: !p.LeftAt.IsZero()}, LeftStack: p.LeftStack,
+				HandsWon: int32(p.HandsWon),
 			}); err != nil {
 				return err
 			}
@@ -215,6 +217,9 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 			return Snapshot{}, fmt.Errorf("read match: %w", err)
 		}
 	}
+	if r.FirstHandAt.Valid {
+		snap.Table.FirstHandAt = r.FirstHandAt.Time.UTC()
+	}
 	if r.ClosedAt.Valid {
 		at := r.ClosedAt.Time.UTC()
 		snap.Table.ClosedAt = &at
@@ -232,7 +237,7 @@ func (s *PgStore) load(ctx context.Context, r db.Table) (Snapshot, error) {
 			Guest: account.GuestID(p.GuestID), Nickname: p.Nickname, NicknameKey: p.NicknameKey,
 			Seat: seat, Stack: p.Stack, Status: PlayerStatus(p.Status), TimeoutsInARow: int(p.TimeoutsInARow),
 			BotLevel: bot.Level(p.BotLevel.String), SatSeq: p.SatSeq, ExitAfterHand: p.ExitAfterHand, Played: p.Played,
-			LeftStack: p.LeftStack, Anonymized: p.Anonymized,
+			LeftStack: p.LeftStack, Anonymized: p.Anonymized, HandsWon: int(p.HandsWon),
 		})
 		if p.LeftAt.Valid {
 			snap.Players[len(snap.Players)-1].LeftAt = p.LeftAt.Time.UTC()

@@ -70,6 +70,8 @@ Entrega `feat/sit-and-go`. "Prêmio" aqui é em fichas da carteira, sem valor re
 
 specs/008-sit-and-go
 
+specs/019-table-comforts: a tabela do resultado ganha "Mãos ganhas", que não está no design.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

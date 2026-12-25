@@ -32,6 +32,7 @@ type ResultPlayer struct {
 	Prize    int64
 	Refund   int64
 	You      bool
+	HandsWon *int // nil when the table did not count them
 }
 
 // Result returns the tournament of a table to someone who played it.
@@ -64,6 +65,10 @@ func (l *Lobby) Result(ctx context.Context, code string, you wallet.AccountID) (
 		rp := ResultPlayer{
 			Nickname: p.Nickname, Deleted: p.Anonymized, Position: int(p.Position.Int16),
 			Prize: p.Prize, Refund: p.Refund, You: p.AccountID == int64(you),
+		}
+		if p.HandsCounted {
+			n := int(p.HandsWon)
+			rp.HandsWon = &n
 		}
 		if rp.Deleted {
 			rp.Nickname = ""

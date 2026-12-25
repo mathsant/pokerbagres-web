@@ -23,6 +23,8 @@ function state(seq: number, patch: Partial<TableStateMessage> = {}): TableStateM
       saving: false,
       revealHands: false,
       noRebuy: false,
+      playTimeMs: 0,
+      playTimeRunning: false,
     },
     you: { seat: 0, status: 'active', isHost: true },
     seats: [null, null],

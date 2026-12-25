@@ -43,14 +43,14 @@ sequenceDiagram
 | Campo | O que tem |
 |---|---|
 | `stateSeq` | Número do estado |
-| `table` | Código, nome, blinds, `phase`, `handSeq`, `dealerSeat`, `visibility`, `chipKind`, `closing`, `saving`, `revealHands` e `noRebuy` |
+| `table` | Código, nome, blinds, `phase`, `handSeq`, `dealerSeat`, `visibility`, `chipKind`, `closing`, `saving`, `revealHands`, `noRebuy`, `playTimeMs` e `playTimeRunning` |
 | `you` | O lugar da pessoa (-1 sem lugar), situação, `isHost`, cartas, `bestHand`, `legal` e `handNet` |
 | `seats` | Um item por lugar, nulo quando vazio |
 | `hand` | Rodada, board, potes, vez, histórico e resultado; nulo entre as mãos |
 | `clock` | De quem é a vez e quanto falta; nulo sem ninguém para agir |
-| `scoreboard` | Entradas, pilha, saldo e, na mesa sem reentrada, posição de cada um |
+| `scoreboard` | Entradas, pilha, saldo, `handsWon` e, na mesa sem reentrada, posição de cada um |
 | `waitingCount` | Quantos esperam pelo lugar de um bot |
-| `tournament` | Nível, próximos blinds, prêmios e colocação; nulo fora de torneio |
+| `tournament` | Nível, próximos blinds, prêmios, colocação e `handsWon`; nulo fora de torneio |
 | `match` | Partida da mesa sem reentrada: `status` (`waiting`, `starting`, `running`, `paused` ou `finished`), `canStart`, próximos blinds, quantos restam e `yourPosition`; nulo nas outras mesas |
 
 Detalhes que importam:
@@ -60,6 +60,7 @@ Detalhes que importam:
 - **`seats[].playerId`** identifica a pessoa dentro daquela mesa. É um resumo que não revela o id dela.
 - **`hand.result`** tem os vencedores de cada pote, `refund`, as cartas mostradas e as pilhas finais. `revealed` só vem em mesa com `revealHands`.
 - **`clock`** traz durações, não horários, para não depender do relógio do aparelho: `graceRemainingMs`, `turnRemainingMs` e `reserveRemainingMs`.
+- **`table.playTimeMs`** também é uma duração: o tempo desde a primeira mão. É nulo, e `handsWon` não vem, em mesa que [não contou desde o começo](domain.md#tempo-de-jogo-e-mãos-ganhas).
 - **`closing`** avisa que a mesa fecha no fim da mão, e **`saving`**, que ela espera o banco.
 
 ## Da página para a mesa

@@ -82,6 +82,9 @@ type Standing struct {
 	Position  int   `json:"position"`
 	Prize     int64 `json:"prize"`
 	IsYou     bool  `json:"isYou"`
+	// HandsWon is how many hands gave them a share of a pot; missing when the
+	// table did not count them from its first hand.
+	HandsWon *int `json:"handsWon,omitempty"`
 }
 
 type TableInfo struct {
@@ -103,6 +106,10 @@ type TableInfo struct {
 	RevealHands bool `json:"revealHands"`
 	// NoRebuy: who runs out of chips is out, and the last one wins.
 	NoRebuy bool `json:"noRebuy"`
+	// PlayTimeMs counts from the start of the first hand, and is 0 before it.
+	// It is null at a table that had played before the time was kept.
+	PlayTimeMs      *int64 `json:"playTimeMs" tstype:"number | null"`
+	PlayTimeRunning bool   `json:"playTimeRunning"`
 }
 
 type You struct {
@@ -238,6 +245,9 @@ type ScoreRow struct {
 	// Position in the match of a table without rebuy; 0 while playing, and at
 	// the other tables. Only a match that ended has a first place.
 	Position int `json:"position"`
+	// HandsWon is how many hands gave them a share of a pot; missing when the
+	// table did not count them from its first hand.
+	HandsWon *int `json:"handsWon,omitempty"`
 }
 
 // ActionRejectedMessage goes only to the sender; the state did not change.
@@ -663,6 +673,9 @@ type LeagueResultPlayer struct {
 	Position int    `json:"position"`
 	Points   int    `json:"points"`
 	IsYou    bool   `json:"isYou"`
+	// HandsWon is how many hands gave them a share of a pot; missing when the
+	// table did not count them from its first hand.
+	HandsWon *int `json:"handsWon,omitempty"`
 }
 
 // ResultPlayer has position 0 while playing, or when it was cancelled; refund
@@ -674,6 +687,9 @@ type ResultPlayer struct {
 	Prize     int64  `json:"prize"`
 	Refund    int64  `json:"refund"`
 	IsYou     bool   `json:"isYou"`
+	// HandsWon is how many hands gave them a share of a pot; missing when the
+	// table did not count them from its first hand.
+	HandsWon *int `json:"handsWon,omitempty"`
 }
 
 // Guest is the answer of GET /api/me for who is not signed in.
@@ -819,6 +835,10 @@ func toTableState(v table.TableView) TableStateMessage {
 		Scoreboard:   scoreRows(v.Scoreboard),
 		WaitingCount: v.WaitingCount,
 	}
+	if p := v.Table.PlayTime; p.Counted {
+		elapsed := ms(p.Elapsed)
+		m.Table.PlayTimeMs, m.Table.PlayTimeRunning = &elapsed, p.Running
+	}
 	if l := v.You.Legal; l != nil {
 		m.You.Legal = &Legal{Types: actionTypes(l.Types), CallAmount: l.CallAmount, MinTo: l.MinTo, MaxTo: l.MaxTo}
 	}
@@ -866,7 +886,7 @@ func toTableState(v table.TableView) TableStateMessage {
 		for _, s := range u.Standings {
 			m.Tournament.Standings = append(m.Tournament.Standings, Standing{
 				Nickname: s.Nickname, IsDeleted: s.Deleted, Stack: s.Stack, Away: s.Away,
-				Position: s.Position, Prize: s.Prize, IsYou: s.You,
+				Position: s.Position, Prize: s.Prize, IsYou: s.You, HandsWon: handsWon(s.HandsWon),
 			})
 		}
 	}
@@ -920,9 +940,17 @@ func handRank(r *eval.HandRank) *HandRank {
 func scoreRows(rows []table.ScoreRow) []ScoreRow {
 	out := make([]ScoreRow, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot, IsDeleted: r.Deleted, Position: r.Position})
+		out = append(out, ScoreRow{Nickname: r.Nickname, BuyIns: r.BuyIns, Stack: r.Stack, Net: r.Net, Seated: r.Seated, IsBot: r.IsBot, IsDeleted: r.Deleted, Position: r.Position, HandsWon: handsWon(r.HandsWon)})
 	}
 	return out
+}
+
+// handsWon is nil, and so left out, when the table did not count them.
+func handsWon(n int) *int {
+	if n == table.NotCounted {
+		return nil
+	}
+	return &n
 }
 
 func nightRecap(r *table.Recap) *NightRecap {

@@ -123,7 +123,8 @@ Funções comuns, em `shared/`:
 | `formatWait`, `formatTime`, `formatWhen`, `formatDay` | Esperas e datas |
 | `copyText` | Copia para a área de transferência |
 | `readStored`, `writeStored` | `localStorage` que nunca lança erro |
-| `useCountdown` | Quanto falta de um tempo vindo do servidor |
+| `useCountdown`, `useElapsed` | Quanto falta, ou quanto passou, de um tempo vindo do servidor |
+| `handsWonColumn` | Coluna "Mãos ganhas" das tabelas de jogadores |
 | `safeReturnTo`, `withReturnTo` | Volta depois da entrada |
 
 ## Desenvolvimento
@@ -165,6 +166,7 @@ O Playwright sobe três processos: o servidor em `:8090`, com tempos curtos e tu
 | `reveal-hands.spec.ts` | Mãos reveladas |
 | `no-rebuy.spec.ts` | Mesa sem reentrada, do início ao campeão |
 | `night-recap.spec.ts` | Resenha, show, imagem e link depois de fechar |
+| `table-comforts.spec.ts` | Volume, relógio, mãos ganhas e a imagem, no computador e no celular |
 | `table-themes.spec.ts` | Temas |
 | `public-tables.spec.ts` | Mesa pública, ausência e troca de quem cuida dos bots |
 | `accounts-wallet.spec.ts` | Contas e fichas da carteira |

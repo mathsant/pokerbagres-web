@@ -2,6 +2,23 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.6.0] - 2026-12-25
+
+### Adicionado
+
+- Volume: "Som" abre um painel com slider de 0 a 100, na mesa e no show da resenha.
+- Relógio na parede da mesa, com o tempo desde a primeira mão.
+- Coluna "Mãos ganhas" no placar, na classificação e nos resultados do Sit & Go e da liga.
+- "Baixar imagem" na resenha.
+
+### Alterado
+
+- No computador, a imagem da resenha é baixada direto, sem abrir o menu de compartilhar, que fica só para celular e tablet.
+
+### Corrigido
+
+- A classificação do torneio não mostra mais o fim da mão antes da mesa.
+
 ## [1.5.0] - 2026-12-25
 
 ### Adicionado

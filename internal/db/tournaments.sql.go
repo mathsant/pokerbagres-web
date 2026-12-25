@@ -355,23 +355,28 @@ func (q *Queries) ListTournamentPlayers(ctx context.Context, tournamentID int64)
 }
 
 const listTournamentResults = `-- name: ListTournamentResults :many
-SELECT p.account_id, p.position, p.prize, p.refund, tp.nickname, tp.anonymized
+SELECT p.account_id, p.position, p.prize, p.refund, tp.nickname, tp.anonymized, tp.hands_won,
+    (tb.first_hand_at IS NOT NULL)::boolean AS hands_counted
 FROM tournament_players p
 JOIN tournaments t ON t.id = p.tournament_id
+JOIN tables tb ON tb.id = t.table_id
 JOIN table_players tp ON tp.table_id = t.table_id AND tp.seat = p.seat
 WHERE t.id = $1
 ORDER BY p.position NULLS FIRST, p.seat
 `
 
 type ListTournamentResultsRow struct {
-	AccountID  int64
-	Position   pgtype.Int2
-	Prize      int64
-	Refund     int64
-	Nickname   string
-	Anonymized bool
+	AccountID    int64
+	Position     pgtype.Int2
+	Prize        int64
+	Refund       int64
+	Nickname     string
+	Anonymized   bool
+	HandsWon     int32
+	HandsCounted bool
 }
 
+// hands_counted is false when the table had played before hands were counted.
 func (q *Queries) ListTournamentResults(ctx context.Context, id int64) ([]ListTournamentResultsRow, error) {
 	rows, err := q.db.Query(ctx, listTournamentResults, id)
 	if err != nil {
@@ -388,6 +393,8 @@ func (q *Queries) ListTournamentResults(ctx context.Context, id int64) ([]ListTo
 			&i.Refund,
 			&i.Nickname,
 			&i.Anonymized,
+			&i.HandsWon,
+			&i.HandsCounted,
 		); err != nil {
 			return nil, err
 		}
