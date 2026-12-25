@@ -208,6 +208,8 @@ specs/012-table-themes: cenário, mesa e verso escolhidos por cada pessoa, e o b
 
 specs/013-typed-bet-amount: campo para digitar o valor junto do controle de arrastar, com aviso da faixa permitida quando o valor não vale. Diverge do design, que só tem o controle e os atalhos.
 
+specs/016-pot-identity: as fichas do centro ficam dentro de um pote desenhado, com a pintura da mesa em uso, e a aposta do lugar de cima se afasta dele. Diverge do design, que mostra só a pilha de fichas e o total, e dá outra posição a essa aposta.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

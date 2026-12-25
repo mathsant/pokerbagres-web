@@ -70,6 +70,16 @@ Com `prefers-reduced-motion`, os quadros continuam, sem movimento.
 - `project` leva um ponto do plano da mesa para a tela, com a perspectiva.
 - `fit` escolhe a composição e a escala.
 
+### Pote
+
+As fichas recolhidas ficam dentro de um pote desenhado (`PotVessel`), que nenhum jogador tem: é o que o separa das apostas.
+
+- `g.pot` é o centro da base do pote, que não sai do lugar. O total cresce para a direita, e os potes paralelos ficam embaixo.
+- `potMouth` é por onde as fichas entram, no fim da rodada, e saem, no pagamento.
+- O total inclui as apostas da rodada, que ainda não estão dentro do pote.
+- A aposta da posição 3, em cima, precisa ficar mais perto da placa que do pote. `e2e/pot.spec.ts` mede isso, e que o pote não cobre nada, com valores pequenos e grandes.
+- No computador, as cartas abertas da posição 3 chegam até o pote. Ele ganha um fundo e cobre só a parte de baixo delas.
+
 A mesa mostra até 6 lugares. O servidor aceita até 9, então aumentar `MAX_SEATS` exige novas posições aqui.
 
 ## Vez e relógio
@@ -110,6 +120,7 @@ Os conjuntos prontos são Boteco, Laje, Pesqueiro, Arraiá, Orla, Domingo de chu
 |---|---|
 | `catalog.ts` | As opções, os conjuntos e o padrão |
 | `themeStore.ts` | A escolha guardada; o que não existe mais vira o padrão |
+| `pots.tsx` | A pintura do pote de cada mesa; a forma é sempre a mesma |
 | `look.ts` | Fundo da página e cores atrás dos textos, para continuarem legíveis |
 | `art/` | As ilustrações em SVG |
 
@@ -119,7 +130,7 @@ A mesa baixa só as artes que mostra.
 
 1. Ponha o SVG em `art/scenes`, `art/tables` ou `art/card-backs`.
 2. Para uma mesa, gere a versão em pé: `node web/scripts/portrait-tables.js`.
-3. Adicione a opção em `catalog.ts`.
+3. Adicione a opção em `catalog.ts` e, para uma mesa, a pintura do pote em `pots.tsx`. O contorno precisa de contraste de 3:1 com o feltro.
 4. Confira a leitura dos textos no celular e no computador.
 
 Não renomeie um `id`: ele está guardado no navegador das pessoas.

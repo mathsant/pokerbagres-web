@@ -29,7 +29,9 @@ export interface Geometry {
   revealed: readonly ({ x: number; y: number; width: number; below?: boolean } | null)[]
   /** Dealer button, from the center of the plane. */
   dealer: readonly Pt[]
+  /** Middle of the base of the pot; the total goes to its right. */
   pot: Pt
+  potWidth: number
   message: readonly [number, number, number]
   boardCard: number
   boardGap: number
@@ -39,6 +41,7 @@ export interface Geometry {
   myCardGap: number
   dealerSize: number
   betStack: number
+  /** Pile that a winner gets. */
   potStack: number
   flat: number
 }
@@ -83,7 +86,7 @@ export const DESK: Geometry = {
     [866, 585],
     [384, 562],
     [470, 330],
-    [806, 284],
+    [814, 252],
     [890, 330],
     [988, 562],
   ],
@@ -99,11 +102,12 @@ export const DESK: Geometry = {
     [-150, 235],
     [-440, 20],
     [-440, -95],
-    [130, -262],
+    [-130, -262],
     [440, -95],
     [440, 20],
   ],
-  pot: [720, 346],
+  pot: [660, 361],
+  potWidth: 104,
   message: [720, 494, 620],
   boardCard: 112,
   boardGap: 14,
@@ -157,7 +161,7 @@ export const MOB: Geometry = {
     [176, 474],
     [10, 476],
     [10, 288],
-    [204, 206],
+    [152, 218],
     [306, 288],
     [306, 476],
   ],
@@ -172,12 +176,13 @@ export const MOB: Geometry = {
   dealer: [
     [-62, 158],
     [-92, 62],
-    [-92, -100],
+    [-78, -160],
     [-95, -215],
-    [60, -118],
+    [78, -160],
     [92, 62],
   ],
-  pot: [190, 272],
+  pot: [146, 298],
+  potWidth: 72,
   message: [195, 366, 184],
   boardCard: 56,
   boardGap: 6,
@@ -189,6 +194,14 @@ export const MOB: Geometry = {
   betStack: 36,
   potStack: 44,
   flat: 1,
+}
+
+/** Height of the pot, for a width of 1. */
+export const POT_RATIO = 74 / 120
+
+/** Middle of the mouth of the pot, where the chips go in and come out. */
+export function potMouth(g: Geometry): Pt {
+  return [g.pot[0], g.pot[1] - (g.potWidth * 47) / 120]
 }
 
 export function geometry(mode: Mode): Geometry {

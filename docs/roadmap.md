@@ -24,6 +24,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | — | `feat/table-themes` | Temas da mesa: cenário, mesa e verso (`specs/012-table-themes`) | 2, 4 | M | implementada; falta medir a fluidez num celular real |
 | — | `feat/typed-bet-amount` | Digitar o valor da aposta, além de arrastar | 2, 4 | P | implementada; falta testar num celular real |
 | — | `feat/night-recap` | Resenha da noite no fim da mesa privada, com imagem para compartilhar (`specs/015-night-recap`) | 2, 3 | M | em implementação |
+| — | `feat/pot-identity` | Pote desenhado, separado da aposta do lugar de cima | 2, 4 | P | pronta |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.
 

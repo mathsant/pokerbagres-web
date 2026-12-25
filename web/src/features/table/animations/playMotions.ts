@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { CustomEase } from 'gsap/CustomEase'
-import { project, type Geometry } from '../layout'
+import { potMouth, project, type Geometry } from '../layout'
 import { TIMES, type Motion } from '../scene'
 
 gsap.registerPlugin(CustomEase)
@@ -72,9 +72,10 @@ function play(m: Motion, ctx: MotionContext, find: (selector: string) => Element
     }
     case 'sweep': {
       const [x, y] = g.bets[ctx.position(m.seat)] ?? [0, 0]
+      const [px, py] = potMouth(g)
       gsap.to(find(`[data-motion="bet-${m.seat}"]`), {
-        x: g.pot[0] - x - 60,
-        y: g.pot[1] - y,
+        x: px - g.betStack / 2 - x,
+        y: py - y,
         scale: 0.85,
         opacity: 0.3,
         duration: sec(TIMES.sweep),
@@ -142,9 +143,10 @@ function play(m: Motion, ctx: MotionContext, find: (selector: string) => Element
     }
     case 'pay': {
       const [x, y] = payoutPlace(g, ctx.position(m.seat), m.seat === ctx.mySeat)
+      const [px, py] = potMouth(g)
       gsap.fromTo(
         find(`[data-motion="pay-${m.seat}"]`),
-        { x: g.pot[0] - g.potStack - x, y: g.pot[1] - y },
+        { x: px - g.potStack / 2 - x, y: py - y },
         { x: 0, y: 0, duration: sec(TIMES.pay), ease: 'pot' },
       )
       break
