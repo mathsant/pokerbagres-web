@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
-import type { ScoreRow, TableSummary } from '../../generated/messages'
+import type { NightRecap as Recap, ScoreRow, TableSummary } from '../../generated/messages'
 import { ApiError } from '../../shared/api/client'
 import { useConfig, useMe, useSeat, useTableSummary } from '../../shared/api/queries'
 import { BotBadge } from '../../shared/components/BotBadge'
@@ -14,6 +14,7 @@ import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor, initial } from '../../shared/components/avatar'
 import { DELETED_ACCOUNT, formatChips, formatNet } from '../../shared/format'
 import { LoginNotice } from '../account/LoginNotice'
+import { NightRecap } from '../recap/NightRecap'
 import { buyInRange, parseBuyIn, type BuyInRange } from './buyIn'
 import { AdultNotice } from './components/AdultNotice'
 import { BuyInField } from './components/BuyInField'
@@ -34,8 +35,11 @@ export function JoinTablePage({ code }: { code: string }) {
   if (summary.isPending) return <LoadingPage />
   if (summary.isError) {
     const err = summary.error
-    const scoreboard = err instanceof ApiError ? err.scoreboard : undefined
-    return <Gone scoreboard={scoreboard} />
+    if (!(err instanceof ApiError)) return <Gone scoreboard={undefined} />
+    if (err.recap && err.scoreboard) {
+      return <GoneWithRecap recap={err.recap} scoreboard={err.scoreboard} />
+    }
+    return <Gone scoreboard={err.scoreboard} />
   }
   return <JoinForm code={code} summary={summary.data} />
 }
@@ -316,6 +320,24 @@ function Gone({ scoreboard }: { scoreboard: ScoreRow[] | undefined }) {
     <Notice title="Convite inválido ou mesa fechada">
       {scoreboard && scoreboard.length > 0 && <FinalScoreboard rows={scoreboard} />}
     </Notice>
+  )
+}
+
+/** The link of a private table that closed: the night, for anyone who has it. */
+function GoneWithRecap({ recap, scoreboard }: { recap: Recap; scoreboard: ScoreRow[] }) {
+  return (
+    <div className="page-root">
+      <TopBar active="none" />
+      <main className={layout.main}>
+        <div className={layout.stack}>
+          <NightRecap recap={recap} scoreboard={scoreboard} />
+          <FinalScoreboard rows={scoreboard} />
+          <p>
+            <Link to="/">Voltar ao Início</Link>
+          </p>
+        </div>
+      </main>
+    </div>
   )
 }
 

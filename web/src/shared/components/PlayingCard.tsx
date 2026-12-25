@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { CardBackArt } from './cardBack'
 import styles from './PlayingCard.module.css'
 
-const SUITS = {
+export const SUITS = {
   s: {
     name: 'espadas',
     red: false,

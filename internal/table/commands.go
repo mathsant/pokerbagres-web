@@ -70,7 +70,10 @@ func (c CloseTable) actionSeq() int64   { return c.ActionSeq }
 type Outbound interface{ isOutbound() }
 
 // Closed is sent to everyone when the table closes; the connection ends after it.
-type Closed struct{ Scoreboard []ScoreRow }
+type Closed struct {
+	Scoreboard []ScoreRow
+	Recap      *Recap // nil when there is none
+}
 
 // Removed is sent to a removed player; the connection ends after it.
 type Removed struct{}

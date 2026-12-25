@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type {
   ActionRejectedMessage,
   ClientMessage,
+  NightRecap,
   RejectReason,
   ReactionKind,
   ReactionMessage,
@@ -29,7 +30,9 @@ export type ServerMessage =
 export type Command = Omit<ClientMessage, 'actionSeq'>
 
 export type Ending =
-  { kind: 'closed'; scoreboard: ScoreRow[] } | { kind: 'removed' } | { kind: 'seat_lost' }
+  | { kind: 'closed'; scoreboard: ScoreRow[]; recap?: NightRecap | undefined }
+  | { kind: 'removed' }
+  | { kind: 'seat_lost' }
 
 /** The frames between two states, and the one on screen. */
 export interface Scene {
@@ -196,7 +199,7 @@ export const useTableStore = create<TableStore>()((set, get) => {
           set({ rejected: msg.reason })
           break
         case 'table_closed':
-          set({ ending: { kind: 'closed', scoreboard: msg.scoreboard } })
+          set({ ending: { kind: 'closed', scoreboard: msg.scoreboard, recap: msg.recap } })
           break
         case 'removed':
           set({ ending: { kind: 'removed' } })

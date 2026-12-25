@@ -111,6 +111,24 @@ Na pública, quem está sentado há mais tempo cuida dos bots e ninguém remove 
 
 Escolha feita ao criar, só em mesa privada com fichas da mesa. No fim de cada mão, `revealed` traz as cartas de todos que as receberam, mesmo de quem desistiu ou já saiu. Durante a mão, nada muda.
 
+### Resenha da noite
+
+Ao fechar, a mesa privada com ao menos `RECAP_MIN_HANDS` mãos terminadas mostra seis prêmios. O código está em `internal/table/recap.go`.
+
+| Prêmio | Quem ganha |
+|---|---|
+| `shark` | Maior saldo, se positivo |
+| `catfish` | Menor saldo, se negativo |
+| `atm` | Mais vezes pegou fichas de novo |
+| `all_in_king` | All-in em mais mãos |
+| `biggest_pot` | Vencedores do maior pote |
+| `bad_beat` | Mão mais forte que perdeu no showdown sem levar parte do pote |
+
+- Quem empata nos quatro primeiros divide o prêmio. Nos dois últimos, vale a primeira mão. Prêmio sem dono não aparece.
+- Bots também ganham. Mão anulada não conta.
+- Só entram cartas abertas no showdown, mesmo em mesa que revela as mãos.
+- O registro é salvo junto com cada mão, por isso resiste a um reinício. Ele guarda ids, que não saem do servidor: os apelidos entram na hora de montar a resenha.
+
 ### Reações
 
 `clap`, `laugh`, `surprise`, `cry`, `fire` e `fish`, com 3 s entre duas da mesma pessoa. Não são guardadas nem repetidas.

@@ -14,6 +14,13 @@ export type WalletEntryKind =
   | 'tournament_buy_in'
   | 'tournament_refund'
   | 'tournament_prize'
+export type AwardKind =
+  | 'shark'
+  | 'catfish'
+  | 'atm'
+  | 'all_in_king'
+  | 'biggest_pot'
+  | 'bad_beat'
 export type EmailPurpose = '' | 'signup' | 'reset_password' | 'create_password'
 export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
 export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'
@@ -278,6 +285,56 @@ export interface ActionRejectedMessage {
 export interface TableClosedMessage {
   type: "table_closed";
   scoreboard: ScoreRow[];
+  /**
+   * Recap is missing after a short night, and at tables with no recap.
+   */
+  recap?: NightRecap;
+}
+/**
+ * NightRecap is the playful summary of a private table that closed. It only
+ * has cards that a showdown opened to the whole table.
+ */
+export interface NightRecap {
+  tableName: string;
+  /**
+   * StartedAt is when the table was created, ISO 8601 in UTC.
+   */
+  startedAt: string;
+  hands: number /* int */;
+  /**
+   * Awards comes in the order to show, without the ones nobody earned.
+   */
+  awards: Award[];
+}
+/**
+ * Award is one title. Value is net chips for shark and catfish, times for atm,
+ * hands for all_in_king, the pot for biggest_pot and 0 for bad_beat.
+ */
+export interface Award {
+  kind: AwardKind;
+  value: number /* int64 */;
+  /**
+   * Players has more than one when tied, or when the pot was shared.
+   */
+  players: AwardPlayer[];
+  /**
+   * Board comes only with a hand that went to the showdown.
+   */
+  board?: string[];
+  /**
+   * BeatenBy is who won against a bad beat.
+   */
+  beatenBy?: AwardPlayer[];
+}
+/**
+ * AwardPlayer has the hand only when the showdown opened it.
+ */
+export interface AwardPlayer {
+  nickname: string;
+  isBot: boolean;
+  isDeleted: boolean;
+  holeCards?: string[];
+  rank?: HandRank;
 }
 /**
  * RemovedMessage goes to a player the host removed.
@@ -460,13 +517,14 @@ export interface SeatResponse {
   waiting: boolean;
 }
 /**
- * ErrorResponse is every HTTP error. Scoreboard comes only with table_closed,
+ * ErrorResponse is every HTTP error. Scoreboard and Recap come only with table_closed,
  * Table, where the person is, with seated_elsewhere and seated, Min with
  * return_stack, and ForMs with return_stack, login_locked and code_too_soon.
  */
 export interface ErrorResponse {
   error: string;
   scoreboard?: ScoreRow[];
+  recap?: NightRecap;
   table?: TableRef;
   min?: number /* int64 */;
   forMs?: number /* int64 */;

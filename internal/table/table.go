@@ -113,8 +113,10 @@ type Table struct {
 	creatorAddress string // only for the limit of public tables; never logged
 	index          *publicIndex
 
-	wallet      bool              // played with wallet chips; never changes
-	revealHands bool              // opens the cards of everyone when a hand ends; never changes
+	wallet      bool        // played with wallet chips; never changes
+	revealHands bool        // opens the cards of everyone when a hand ends; never changes
+	night       *NightStats // kept for the recap; nil where there is none
+	createdAt   time.Time
 	closing     bool              // closes when the running hand ends
 	unsaved     bool              // the last save has no answer: retrying, no new hand
 	buying      *buyIn            // the one buy-in being saved
@@ -195,6 +197,8 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		index:          newPublicIndex(), // the registry sets its own
 		wallet:         s.Table.Wallet,
 		revealHands:    s.Table.RevealHands,
+		night:          s.Night.clone(),
+		createdAt:      s.Table.CreatedAt,
 		closing:        s.Table.Closing,
 		dealerSeat:     s.Table.DealerSeat,
 		handSeq:        s.Table.HandSeq,
@@ -385,8 +389,9 @@ func (t *Table) snapshot() Snapshot {
 			ID: t.id, Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Host: t.host, Status: t.status, DealerSeat: t.dealerSeat, HandSeq: t.handSeq,
 			Creator: t.creator, Public: t.public, CreatorAddress: t.creatorAddress,
-			Wallet: t.wallet, Closing: t.closing, RevealHands: t.revealHands,
+			Wallet: t.wallet, Closing: t.closing, RevealHands: t.revealHands, CreatedAt: t.createdAt,
 		},
+		Night:  t.night.clone(),
 		Ledger: append([]LedgerEntry(nil), t.pending...),
 	}
 	if t.status == TableClosed {

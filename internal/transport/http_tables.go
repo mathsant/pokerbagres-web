@@ -131,7 +131,7 @@ func (s *server) getTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if sum.Closed {
-		writeJSON(w, http.StatusGone, ErrorResponse{Error: "table_closed", Scoreboard: scoreRows(sum.Scoreboard)})
+		writeJSON(w, http.StatusGone, ErrorResponse{Error: "table_closed", Scoreboard: scoreRows(sum.Scoreboard), Recap: nightRecap(sum.Recap)})
 		return
 	}
 	resp := TableSummary{

@@ -84,6 +84,14 @@ export function PrivacyPage() {
             </section>
           )}
           <section>
+            <h2>O que fica guardado das mesas</h2>
+            <p>
+              O placar final e, nas mesas privadas, a resenha da noite: quem ganhou cada prêmio e as
+              cartas abertas no fim das mãos que ela conta. Quem tem o link da mesa pode ver, com os
+              apelidos usados nela.
+            </p>
+          </section>
+          <section>
             <h2>Cookies</h2>
             <p>
               Um cookie mantém sua conta aberta neste navegador por 30 dias desde o último uso.

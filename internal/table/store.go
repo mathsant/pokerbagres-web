@@ -50,12 +50,23 @@ type NewTable struct {
 	CreatorAddress string
 }
 
+// night is what a new table starts with: only private ones keep the night.
+func (t NewTable) night() *NightStats {
+	if t.Public {
+		return nil
+	}
+	return &NightStats{}
+}
+
 // Snapshot is a table as stored between hands. When saving, Ledger holds only
 // the entries not yet written; when loading, it holds all of them.
 type Snapshot struct {
 	Table   TableRecord
 	Players []PlayerRecord
 	Ledger  []LedgerEntry
+	// Night is nil at a table that does not keep the night: a public one, one
+	// of a tournament, or one from before the recap existed.
+	Night *NightStats
 	// Tournament is nil except at the table of a tournament, which has no
 	// ledger: its chips never leave it.
 	Tournament *TournamentRecord
@@ -79,6 +90,7 @@ type TableRecord struct {
 	Status      TableStatus
 	DealerSeat  int
 	HandSeq     int64
+	CreatedAt   time.Time // never changes
 	ClosedAt    *time.Time
 
 	CreatorAddress string

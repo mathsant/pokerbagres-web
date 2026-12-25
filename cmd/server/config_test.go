@@ -76,6 +76,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 	m["BLIND_OPTIONS"] = "1/2, 5/10"
 	m["MAX_SEATS"] = "9"
 	m["PRIVATE_TABLES_PER_ADDRESS"] = "3"
+	m["RECAP_MIN_HANDS"] = "4"
 	m["COOKIE_SECURE"] = "true"
 	m["DEAL_GRACE"] = "0s"
 	m["FOLD_PAUSE"] = "1s"
@@ -97,6 +98,9 @@ func TestLoadConfigOverrides(t *testing.T) {
 	r := cfg.Rules
 	if r.BotThinkMin != 200*time.Millisecond || r.BotThinkMax != 400*time.Millisecond || r.BotStackBB != 50 {
 		t.Fatalf("bot rules = %v %v %d", r.BotThinkMin, r.BotThinkMax, r.BotStackBB)
+	}
+	if r.RecapMinHands != 4 {
+		t.Fatalf("recap min hands = %d", r.RecapMinHands)
 	}
 	if r.DealGrace != 0 || r.FoldPause != time.Second || r.ShowdownPause != 2*time.Second ||
 		r.RunoutStreetPause != 500*time.Millisecond || r.ReactionInterval != 4*time.Second {

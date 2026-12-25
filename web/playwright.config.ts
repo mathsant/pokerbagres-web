@@ -58,6 +58,7 @@ export default defineConfig({
         FOLD_PAUSE: '2200ms',
         SHOWDOWN_PAUSE: '4500ms',
         REACTION_INTERVAL: '1s',
+        RECAP_MIN_HANDS: '4',
         BOT_THINK_MIN: '100ms',
         BOT_THINK_MAX: '200ms',
         PUBLIC_TABLES: 'true',

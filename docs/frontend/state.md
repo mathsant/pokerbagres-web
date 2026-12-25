@@ -78,7 +78,7 @@ As mensagens estão em [WebSocket](../backend/websocket.md).
 | `receivedAt`, `clockTotals` | Para desenhar o relógio |
 | `status`, `closeCode` | Situação da conexão |
 | `rejected` | Motivo da última recusa |
-| `ending` | Mesa fechada, pessoa removida ou lugar perdido |
+| `ending` | Mesa fechada, com placar e resenha; pessoa removida; ou lugar perdido |
 | `scene` | Animação em curso; nulo quando a tela mostra o próprio `view` |
 | `resync` | O próximo estado vem sem animação |
 | `hands`, `handNames` | Até 20 últimas mãos vistas, e os nomes da mão atual |

@@ -21,6 +21,13 @@ packages:
         | 'tournament_buy_in'
         | 'tournament_refund'
         | 'tournament_prize'
+      export type AwardKind =
+        | 'shark'
+        | 'catfish'
+        | 'atm'
+        | 'all_in_king'
+        | 'biggest_pot'
+        | 'bad_beat'
       export type EmailPurpose = '' | 'signup' | 'reset_password' | 'create_password'
       export type ReactionKind = 'clap' | 'laugh' | 'surprise' | 'cry' | 'fire' | 'fish'
       export type ActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all_in'

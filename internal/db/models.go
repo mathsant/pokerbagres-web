@@ -104,6 +104,7 @@ type Table struct {
 	ChipKind       string
 	Closing        bool
 	RevealHands    bool
+	NightStats     []byte
 }
 
 type TableLedgerEntry struct {

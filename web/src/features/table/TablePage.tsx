@@ -142,7 +142,13 @@ export function TablePage({ code }: { code: string }) {
   if (ending) {
     const me = view?.seats.find((s) => s?.seat === view.you.seat)?.nickname
     return ending.kind === 'closed' ? (
-      <ClosedNotice kind="closed" scoreboard={ending.scoreboard} me={me} wallet={isWallet} />
+      <ClosedNotice
+        kind="closed"
+        scoreboard={ending.scoreboard}
+        recap={ending.recap}
+        me={me}
+        wallet={isWallet}
+      />
     ) : (
       <ClosedNotice kind={ending.kind} />
     )

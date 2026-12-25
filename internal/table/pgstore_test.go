@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mathsant/pokerbagres-web/internal/account"
 	"github.com/mathsant/pokerbagres-web/internal/bot"
 	"github.com/mathsant/pokerbagres-web/internal/db"
 	"github.com/mathsant/pokerbagres-web/internal/dbtest"
@@ -47,6 +48,7 @@ func TestPgStoreRoundTrip(t *testing.T) {
 			{Seq: 3, Guest: "c", Kind: BuyIn, Amount: 5000, CreatedAt: now},
 			{Seq: 4, Guest: "c", Kind: CashOut, Amount: 5000, CreatedAt: now},
 		},
+		Night: &NightStats{Hands: 7, AllIns: map[account.GuestID]int{"a": 2}, BiggestPot: &NotableHand{Amount: 900, Winners: []HandOf{{Player: "a"}}}},
 	}
 	for range 2 { // saving twice must not duplicate entries
 		if err := store.SaveBetweenHands(ctx, s); err != nil {
@@ -57,8 +59,15 @@ func TestPgStoreRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got.Table.CreatedAt.IsZero() {
+		t.Fatal("no creation time")
+	}
+	s.Table.CreatedAt = got.Table.CreatedAt
 	if got.Table != s.Table {
 		t.Fatalf("table = %+v\nwant %+v", got.Table, s.Table)
+	}
+	if !reflect.DeepEqual(got.Night, s.Night) {
+		t.Fatalf("night = %+v, want %+v", got.Night, s.Night)
 	}
 	if len(got.Players) != 3 || len(got.Ledger) != 4 {
 		t.Fatalf("players %d, ledger %d", len(got.Players), len(got.Ledger))

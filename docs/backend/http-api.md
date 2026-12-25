@@ -59,7 +59,7 @@ Quem cria não senta: a pessoa entra pelo convite, como as outras.
 - `seat` igual a -1, com `waiting` verdadeiro, significa que a pessoa espera pelo lugar de um bot.
 - Quem já está sentado recebe o próprio lugar, sem fichas novas.
 
-**Mesa fechada:** `GET /api/tables/{code}` responde 410 com `table_closed` e o placar final, `tournament_over` ou `league_match_over`. Os dois últimos têm página de resultado.
+**Mesa fechada:** `GET /api/tables/{code}` responde 410 com `table_closed`, o placar final e, na mesa privada que teve mãos suficientes, a [resenha](domain.md#resenha-da-noite) em `recap`; `tournament_over` ou `league_match_over`. Os dois últimos têm página de resultado.
 
 ## Conta
 
@@ -211,7 +211,7 @@ Todos são `HttpOnly` e `SameSite=Lax`, e `Secure` com `COOKIE_SECURE=true`.
 | `tournament_table` | 409 | Na mesa de torneio só se entra pela fila |
 | `seated_elsewhere` | 409 | Já está em outra mesa, que vem em `table` |
 | `return_stack` | 409 | Precisa trazer ao menos `min`, por mais `forMs` |
-| `table_closed` | 410 | Fechada; traz `scoreboard` ao consultar o convite |
+| `table_closed` | 410 | Fechada; traz `scoreboard`, e `recap` se houver, ao consultar o convite |
 | `tournament_over`, `league_match_over` | 410 | A partida acabou |
 | `address_table_limit` | 429 | Mesas públicas demais no endereço |
 | `private_table_limit` | 429 | Mesas privadas demais no endereço, em uma hora |
