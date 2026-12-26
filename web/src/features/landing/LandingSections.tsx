@@ -10,6 +10,7 @@ import { avatarColor } from '../../shared/components/avatar'
 import { BODY, WHISKER } from '../../shared/components/catfish'
 import { HeroTable } from './HeroTable'
 import { PhoneTable } from './PhoneTable'
+import { RecapSection } from './RecapSection'
 import { Sample } from './Sample'
 import styles from './landing.module.css'
 
@@ -19,6 +20,7 @@ export function LandingSections() {
     <>
       <Steps />
       <AtTheTable />
+      <RecapSection />
       <FakeChips />
       <Questions />
       <Closing />

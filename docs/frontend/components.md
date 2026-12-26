@@ -41,6 +41,7 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 | `HeroTable`, `PhoneTable` | Desenhos parados da mesa, no computador e no celular |
 | `Sample` | Pedaço do jogo mostrado como imagem, fora do foco e da leitura |
 | `LandingSections`, `LandingFooter` | Restante da página inicial e rodapé |
+| `RecapSection` | Resenha e placar na página inicial. "Ver o show" abre o `RecapShow` com a noite inventada de `sampleNight.ts` |
 
 `buyIn.ts` calcula os limites da entrada a partir do que o servidor mandou e do saldo.
 
@@ -124,9 +125,9 @@ Antes da página, `RecapShow` passa os prêmios um por vez em um `<dialog>` de t
 
 - **O relógio é do palco.** Ele avisa quando revelar e quando passar (`onReveal`, `onEnd`). Com a aba escondida, tudo pausa junto.
 - **Uma cena é função do tempo.** `update(t)` calcula tudo a partir de `t`, sem guardar estado, e por isso um toque pode saltar para a revelação.
-- **O show nunca é obrigatório.** Demora, falha ou perda do WebGL levam à página, sem aviso.
+- **O show nunca é obrigatório.** Demora, falha ou perda do WebGL levam à página, sem aviso. Só na página inicial, onde a pessoa pediu para ver, há um.
 - **O download é separado.** `stage.ts` só é importado quando o show abre. Não o importe de outro lugar, a não ser como tipo.
-- **Nada vem de fora.** Modelos e texturas são feitos por código, e os sons, pelo Web Audio. Não há arquivo nem licença além da do Three.js (MIT).
+- **Nada vem de fora.** Modelos e texturas são feitos por código, e os sons, pelo Web Audio. Não há arquivo nem licença além da do Three.js (MIT). As imagens em `features/landing/images` são capturas dessas cenas: refaça-as se uma cena mudar.
 
 Para criar uma cena: um arquivo em `scenes/` que devolve um `AwardScene`, o tempo em `order.ts`, os sons em `showSounds.ts` e a cor de fundo em `RecapShow.module.css`.
 

@@ -85,7 +85,7 @@ Criar mesa (topo, abertura e fechamento), entrar com um convite e abrir a págin
 
 ## Feature relacionada
 
-specs/010-landing-page: a tela inteira. Diverge do design: o link de exemplo usa o endereço atual e um código de 8 caracteres; com contas, Sit & Go ou ligas ligados, o topo é a [TopBar](../components.md#topbar); "Mesas abertas" e o aviso de entrada com o Google continuam na página.
+specs/010-landing-page: a tela inteira. Diverge do design: o link de exemplo usa o endereço atual e um código de 8 caracteres; com contas, Sit & Go ou ligas ligados, o topo é a [TopBar](../components.md#topbar); "Mesas abertas" e o aviso de entrada com o Google continuam na página; entre "O que tem na mesa" e "Aqui a ficha é de mentira" há "A noite acaba em resenha", com as cenas do show, "Ver o show" e um placar de exemplo.
 
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->

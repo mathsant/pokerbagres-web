@@ -61,6 +61,7 @@ describe('HomePage', () => {
     expect(titles).toEqual([
       'Do link à mesa em três passos',
       'O que tem na mesa',
+      'A noite acaba em resenha',
       'Aqui a ficha é de mentira',
       'Perguntas curtas',
       'Todo grupo tem um bagre. Chame o seu',
@@ -69,6 +70,13 @@ describe('HomePage', () => {
     for (const link of screen.getAllByRole('link', { name: 'Criar mesa' })) {
       expect(link).toHaveAttribute('href', '/new')
     }
+  })
+
+  it('says so when the device cannot play the show of the recap', async () => {
+    renderHome()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o show' }))
+    expect(screen.getByText('Este aparelho não mostra o show em 3D.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('clears the error of the invite when the text changes', async () => {
@@ -125,9 +133,11 @@ describe('HomePage', () => {
     for (const sample of samples) {
       expect(sample.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull()
     }
-    for (const text of ['25/50', 'Tubarão', 'Sentar', 'Traíra', 'Sua vez', 'Pagar 200']) {
+    for (const text of ['25/50', 'Sentar', 'Traíra', 'Sua vez', 'Pagar 200']) {
       expect(screen.getByText(text).closest('[inert]')).not.toBeNull()
     }
+    // The nickname of the steps: the recap has an award with the same name.
+    expect(screen.getAllByText('Tubarão')[0]?.closest('[inert]')).not.toBeNull()
     // Only what works gets the focus.
     const reached: string[] = []
     for (;;) {
@@ -144,6 +154,7 @@ describe('HomePage', () => {
       'Criar mesa',
       'Cole o link ou o código',
       'Entrar',
+      'Ver o show',
       'Criar mesa',
       'Privacidade',
     ])

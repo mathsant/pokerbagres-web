@@ -65,6 +65,7 @@ test('the keyboard goes only through what works, with the amber ring', async ({ 
     'Criar mesa',
     'Recebeu um convite?',
     'Entrar',
+    'Ver o show',
     'Criar mesa',
     'Privacidade',
   ]) {
@@ -73,6 +74,17 @@ test('the keyboard goes only through what works, with the amber ring', async ({ 
     await expect(focused).toHaveAccessibleName(name)
     await expect(focused).toHaveCSS('outline', '3px solid rgb(255, 185, 56)')
   }
+})
+
+test('the show of the recap plays with a made-up night', async ({ page }) => {
+  await openPlain(page)
+  await page.getByRole('button', { name: 'Ver o show' }).click()
+  const show = page.getByRole('dialog', { name: 'Show da resenha' })
+  await expect(show.getByRole('img', { name: 'Prêmio 1 de 6' })).toBeVisible()
+  await expect(show.getByRole('heading', { name: 'Caixa eletrônico' })).toBeVisible()
+  await show.getByRole('button', { name: 'Pular' }).click()
+  await expect(show).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'A noite acaba em resenha' })).toBeVisible()
 })
 
 test('nothing moves for who asked for less motion', async ({ page }) => {
