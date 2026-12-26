@@ -2,6 +2,12 @@
 
 O formato é o do [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/). Como e quando escrever aqui está em [Versões e documentação](../versioning.md).
 
+## [1.7.0] - 2026-12-25
+
+### Adicionado
+
+- Seção "A noite acaba em resenha" na página inicial, com uma imagem de cada cena, um placar de exemplo e "Ver o show", que abre o show 3D com prêmios de exemplo.
+
 ## [1.6.0] - 2026-12-25
 
 ### Adicionado

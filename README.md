@@ -10,9 +10,23 @@
 
 Crie uma mesa, mande o link e jogue. Para uma mesa privada, basta um apelido.
 
+## A noite acaba em resenha
+
+Quando a mesa privada fecha, os prêmios da noite saem num show em 3D: quem foi o tubarão, quem mordeu a isca e quem levou o maior pote.
+
+<p align="center">
+  <img src="docs/images/recap-show.webp" width="480" alt="Show da resenha: o tubarão sai de um mar de fichas, o maior pote transborda e o bagre da noite é fisgado">
+</p>
+
+- **Seis prêmios**, cada um com a sua cena e os seus sons: Tubarão, Bagre da noite, Maior pote, Rei do all-in, Pior azar e Caixa eletrônico.
+- **Placar** durante o jogo e no fim, com mãos ganhas, pilha, saldo e quantas vezes cada um pegou fichas.
+- **Imagem da resenha**, com os prêmios e o placar, para mandar no grupo.
+
+A resenha aparece nas mesas com um mínimo de mãos jogadas, e quem abre o link da mesa depois também a vê.
+
 ## O que dá para fazer
 
-- **Mesa privada por link**, de 2 a 6 lugares, com placar, últimas mãos e reações.
+- **Mesa privada por link**, de 2 a 6 lugares, com placar, resenha, últimas mãos e reações.
 - **Bots** em três níveis, para completar a mesa.
 - **Mesas públicas**, para jogar com quem aparecer.
 - **Conta e carteira**, com Google ou e-mail e senha, e recarga de 15.000 fichas a cada 4 horas.
