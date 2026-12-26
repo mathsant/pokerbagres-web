@@ -46,6 +46,7 @@ type TableInfo struct {
 	RevealHands bool
 	NoRebuy     bool // who runs out of chips is out
 	Saving      bool // waiting for the database; no hand starts
+	PlayTime    PlayTime
 }
 
 // YouView is the viewer's own state. HoleCards, BestHand and Legal are set
@@ -127,7 +128,7 @@ func (t *Table) buildView(g account.GuestID) TableView {
 			Code: t.code, Name: t.name, SmallBlind: t.smallBlind, BigBlind: t.bigBlind,
 			SeatCount: t.seatCount, Phase: t.phase, HandSeq: t.handSeq, DealerSeat: t.dealerSeat,
 			Public: t.public, Wallet: t.wallet, Closing: t.closing, Saving: t.unsaved,
-			RevealHands: t.revealHands, NoRebuy: t.noRebuy,
+			RevealHands: t.revealHands, NoRebuy: t.noRebuy, PlayTime: t.playTime(),
 		},
 		You:        YouView{Seat: -1, IsHost: g == t.host},
 		Seats:      make([]*SeatView, t.seatCount),

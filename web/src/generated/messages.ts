@@ -150,6 +150,11 @@ export interface Standing {
   position: number /* int */;
   prize: number /* int64 */;
   isYou: boolean;
+  /**
+   * HandsWon is how many hands gave them a share of a pot; missing when the
+   * table did not count them from its first hand.
+   */
+  handsWon?: number /* int */;
 }
 export interface TableInfo {
   code: string;
@@ -178,6 +183,12 @@ export interface TableInfo {
    * NoRebuy: who runs out of chips is out, and the last one wins.
    */
   noRebuy: boolean;
+  /**
+   * PlayTimeMs counts from the start of the first hand, and is 0 before it.
+   * It is null at a table that had played before the time was kept.
+   */
+  playTimeMs?: number | null;
+  playTimeRunning: boolean;
 }
 export interface You {
   seat: number /* int */;
@@ -315,6 +326,11 @@ export interface ScoreRow {
    * the other tables. Only a match that ended has a first place.
    */
   position: number /* int */;
+  /**
+   * HandsWon is how many hands gave them a share of a pot; missing when the
+   * table did not count them from its first hand.
+   */
+  handsWon?: number /* int */;
 }
 /**
  * ActionRejectedMessage goes only to the sender; the state did not change.
@@ -821,6 +837,11 @@ export interface LeagueResultPlayer {
   position: number /* int */;
   points: number /* int */;
   isYou: boolean;
+  /**
+   * HandsWon is how many hands gave them a share of a pot; missing when the
+   * table did not count them from its first hand.
+   */
+  handsWon?: number /* int */;
 }
 /**
  * ResultPlayer has position 0 while playing, or when it was cancelled; refund
@@ -833,6 +854,11 @@ export interface ResultPlayer {
   prize: number /* int64 */;
   refund: number /* int64 */;
   isYou: boolean;
+  /**
+   * HandsWon is how many hands gave them a share of a pot; missing when the
+   * table did not count them from its first hand.
+   */
+  handsWon?: number /* int */;
 }
 /**
  * Guest is the answer of GET /api/me for who is not signed in.

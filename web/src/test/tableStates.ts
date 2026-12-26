@@ -58,6 +58,8 @@ export function dealt(n = 3, handSeq = 1): TableStateMessage {
       saving: false,
       revealHands: false,
       noRebuy: false,
+      playTimeMs: 0,
+      playTimeRunning: false,
     },
     you: {
       seat: 0,

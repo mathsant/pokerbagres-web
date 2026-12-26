@@ -370,7 +370,7 @@ func (t *Table) matchScoreboard() []ScoreRow {
 		}
 		r := ScoreRow{
 			Nickname: p.Nickname, BuyIns: 1, Stack: p.Stack, Net: p.Stack, Seated: p.Seat >= 0,
-			IsBot: p.isBot(), Position: e.Position,
+			IsBot: p.isBot(), Position: e.Position, HandsWon: p.HandsWon,
 		}
 		if p.anonymized {
 			r.Nickname, r.Deleted = "", true

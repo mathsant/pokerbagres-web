@@ -93,10 +93,13 @@ FROM tournaments t JOIN tables tb ON tb.id = t.table_id
 WHERE tb.code = $1 AND t.buy_in > 0
   AND EXISTS (SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.account_id = $2);
 
+-- hands_counted is false when the table had played before hands were counted.
 -- name: ListTournamentResults :many
-SELECT p.account_id, p.position, p.prize, p.refund, tp.nickname, tp.anonymized
+SELECT p.account_id, p.position, p.prize, p.refund, tp.nickname, tp.anonymized, tp.hands_won,
+    (tb.first_hand_at IS NOT NULL)::boolean AS hands_counted
 FROM tournament_players p
 JOIN tournaments t ON t.id = p.tournament_id
+JOIN tables tb ON tb.id = t.table_id
 JOIN table_players tp ON tp.table_id = t.table_id AND tp.seat = p.seat
 WHERE t.id = $1
 ORDER BY p.position NULLS FIRST, p.seat;

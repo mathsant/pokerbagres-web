@@ -156,7 +156,7 @@ export function RecapShow({ awards, onSeen, onClose }: Props) {
           ))}
         </div>
         <div className={styles.controls}>
-          <SoundButton />
+          <SoundButton shield />
           <button type="button" onClick={skip}>
             Pular
           </button>

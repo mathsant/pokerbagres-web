@@ -83,12 +83,13 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 | `ReactionBubble` | Reação sobre a placa |
 | `ReactionAnnouncer` | Reações para leitores de tela |
 | `MuteButton` | Silenciar as reações de alguém |
-| `SoundButton` | Ligar e desligar o som |
+| `SoundButton` | "Som", que abre o volume: ícone que silencia, slider e número. Com `shield`, o toque fora só fecha o painel |
 
 ### Painéis, torneio e temas
 
 | Componente | Para quê |
 |---|---|
+| `WallClock` | Tempo de jogo, na parede |
 | `ScoreboardPanel`, `ScoreboardTable` | Placar; com posições na mesa sem reentrada (`ranking.ts`) |
 | `HandsPanel` | Últimas mãos |
 | `TournamentBar` | Próximos blinds, jogadores e prêmios |
@@ -104,7 +105,7 @@ O que cada um faz. As propriedades estão nos tipos de cada arquivo, e o visual,
 
 `NightRecap` mostra os prêmios em `ClosedNotice` e em `JoinTablePage`, acima do placar. Os textos saem de `recapText.ts`.
 
-A imagem é desenhada no navegador, em um canvas (`recapImage.ts`), e fica pronta antes do clique, porque alguns navegadores só abrem o menu de compartilhar logo depois dele. `share.ts` abre esse menu ou, onde ele não existe, baixa o arquivo. A imagem não traz o link da mesa.
+A imagem é desenhada no navegador, em um canvas (`recapImage.ts`), e fica pronta antes do clique, porque alguns navegadores só abrem o menu de compartilhar logo depois dele. `share.ts` abre esse menu em celular e tablet, que também têm "Baixar imagem". No computador só há o segundo botão, porque o menu do sistema atrapalha quem quer o arquivo. A imagem não traz o link da mesa.
 
 ### Show 3D (`features/recap/show`)
 

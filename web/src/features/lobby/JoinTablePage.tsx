@@ -13,6 +13,7 @@ import { TextInput } from '../../shared/components/TextInput'
 import { TopBar } from '../../shared/components/TopBar'
 import { avatarColor, initial } from '../../shared/components/avatar'
 import { DELETED_ACCOUNT, formatChips, formatNet, formatWait } from '../../shared/format'
+import { handsWonColumn } from '../../shared/handsWon'
 import { LoginNotice } from '../account/LoginNotice'
 import { NightRecap } from '../recap/NightRecap'
 import { championText, isRanked, placeText } from '../table/ranking'
@@ -428,12 +429,14 @@ function Champion({ rows }: { rows: ScoreRow[] }) {
 
 export function FinalScoreboard({ rows }: { rows: ScoreRow[] }) {
   const ranked = isRanked(rows)
+  const won = handsWonColumn(rows)
   return (
     <DataTable
       ariaLabel="Placar final"
       columns={[
         { label: 'Jogador' },
         { label: ranked ? 'Posição' : 'Stacks', align: 'right' },
+        ...won.columns,
         { label: 'Pilha', align: 'right' },
         { label: 'Saldo', align: 'right' },
       ]}
@@ -448,6 +451,7 @@ export function FinalScoreboard({ rows }: { rows: ScoreRow[] }) {
           )}
         </>,
         ranked ? placeText(r) : r.buyIns,
+        ...won.cell(r),
         formatChips(r.stack),
         formatNet(r.net),
       ])}

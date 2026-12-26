@@ -27,6 +27,7 @@ Este documento diz **o quê** e **em que ordem**. Princípios ficam em `.specify
 | — | `feat/no-rebuy-tables` | Mesa sem reentrada: blinds que sobem, posições e um campeão | 2, 3, 5, 6 | M | implementada; falta jogar uma partida num celular real |
 | — | `feat/pot-identity` | Pote desenhado, separado da aposta do lugar de cima | 2, 4 | P | pronta |
 | — | `feat/recap-3d-animations` | Show 3D da resenha: uma cena por prêmio (`specs/018-recap-3d-animations`) | 2, 3, 4 | M | implementada; falta medir a fluidez num celular real |
+| — | `feat/table-comforts` | Volume com slider, relógio na parede, mãos ganhas e imagem baixada direto no computador (`specs/019-table-comforts`) | 2, 4, 7, 8 | M | implementada; falta conferir num celular real |
 
 Status possíveis: não iniciada, em spec, em implementação, pronta. Ao mudar, atualize a tabela e a coluna "Feature" de `design/manifest.md`.
 

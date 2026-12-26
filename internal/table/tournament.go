@@ -257,6 +257,7 @@ type Standing struct {
 	Position int
 	Prize    int64
 	You      bool
+	HandsWon int // or NotCounted
 }
 
 func (t *Table) tournamentView(g account.GuestID) *TournamentView {
@@ -277,6 +278,7 @@ func (t *Table) tournamentView(g account.GuestID) *TournamentView {
 		s := Standing{
 			Nickname: p.Nickname, Deleted: p.anonymized, Stack: p.Stack, Away: p.Status == StatusSittingOut,
 			Position: e.Position, Prize: e.Prize, You: p.Guest == g,
+			HandsWon: t.handsWon(p),
 		}
 		if p.anonymized {
 			s.Nickname = ""

@@ -43,6 +43,7 @@ import { SitOutBanner } from './components/SitOutBanner'
 import { LeaveTournamentDialog, StandingsPanel } from './components/StandingsPanel'
 import { SoundButton } from './components/SoundButton'
 import { TableTop } from './components/TableTop'
+import { WallClock } from './components/WallClock'
 import { TournamentBar, TournamentWait } from './components/TournamentBar'
 import { handName, resultText } from './handName'
 import { historyLine, rejectText, seatBadge } from './labels'
@@ -493,6 +494,7 @@ export function TableScreen(props: ScreenProps) {
             transform: `scale(${scale})`,
           }}
         >
+          <WallClock table={view.table} receivedAt={receivedAt} mode={mode} />
           <TableTop
             mode={mode}
             board={hand?.board ?? []}
@@ -806,7 +808,8 @@ export function TableScreen(props: ScreenProps) {
 
       {dialog === 'score' && tour && (
         <StandingsPanel
-          tournament={tour}
+          // Not the last state: it would tell the end before the table does.
+          tournament={shown.tournament ?? tour}
           onClose={() => {
             setDialog(null)
           }}

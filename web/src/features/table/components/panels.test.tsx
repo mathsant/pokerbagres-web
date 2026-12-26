@@ -51,6 +51,20 @@ describe('table panels', () => {
     expect(screen.getByRole('rowheader', { name: 'Você' }).closest('tr')).toHaveClass('highlight')
   })
 
+  it('scoreboard has the hands won only when all of them were counted', () => {
+    const counted = ROWS.map((r, i) => ({ ...r, handsWon: i * 7 }))
+    const { rerender } = render(<ScoreboardPanel rows={counted} me="Você" onClose={vi.fn()} />)
+    expect(screen.getByRole('columnheader', { name: 'Mãos ganhas' })).toBeInTheDocument()
+    const cells = () =>
+      within(screen.getByRole('row', { name: /^Você/ }))
+        .getAllByRole('cell')
+        .map((c) => c.textContent)
+    expect(cells()).toEqual(['1', '14', '3.500', '−1.500'])
+    rerender(<ScoreboardPanel rows={ROWS} me="Você" onClose={vi.fn()} />)
+    expect(screen.queryByRole('columnheader', { name: 'Mãos ganhas' })).toBeNull()
+    expect(cells()).toHaveLength(3)
+  })
+
   it('scoreboard marks the bots', () => {
     const rows = [
       ...ROWS,

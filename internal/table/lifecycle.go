@@ -95,6 +95,7 @@ func (t *Table) startHand() {
 	t.handStats = handStats{timedOut: map[account.GuestID]bool{}, actedInTime: map[account.GuestID]bool{}}
 	t.clock = newActionClock(t.rules.ReserveTime)
 	t.log.Info("hand started", "hand_seq", t.handSeq)
+	t.startPlayTime()
 	if t.hand.Finished() {
 		t.endHand()
 		return
@@ -144,6 +145,7 @@ func (t *Table) endHand() {
 	t.clock.stop()
 	r, _ := t.hand.Result()
 	t.night.record(t.hand.View(poker.Spectator), t.dealtTo)
+	t.countHandWon(r)
 	for s, p := range t.seats {
 		if p == nil || !t.dealt[s] {
 			continue

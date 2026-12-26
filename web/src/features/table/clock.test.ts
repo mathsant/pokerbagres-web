@@ -73,6 +73,8 @@ describe('nextTotals', () => {
         saving: false,
         revealHands: false,
         noRebuy: false,
+        playTimeMs: 0,
+        playTimeRunning: false,
       },
       you: { seat: 0, status: 'active', isHost: false },
       seats: [],

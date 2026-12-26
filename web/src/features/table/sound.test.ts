@@ -89,6 +89,29 @@ describe('sound', () => {
     expect((await load()).useSoundStore.getState().muted).toBe(false)
   })
 
+  it('keeps the volume, which is the gain of every sound', async () => {
+    const s = await load()
+    expect(s.useSoundStore.getState().volume).toBe(100)
+    s.unlockSoundOnTouch()
+    window.dispatchEvent(new Event('pointerdown'))
+    const gain = () => FakeAudioContext.gains[0]?.gain.value
+    expect(gain()).toBe(1)
+    s.useSoundStore.getState().setVolume(50)
+    expect(gain()).toBe(0.25)
+    s.useSoundStore.getState().setVolume(0)
+    expect(gain()).toBe(0)
+    expect((await load()).useSoundStore.getState()).toMatchObject({ volume: 50, muted: true })
+  })
+
+  it('respects who was mute before there was a volume, and ignores a bad one', async () => {
+    window.localStorage.setItem('pokerbagres.sound', 'muted')
+    expect((await load()).useSoundStore.getState()).toMatchObject({ volume: 100, muted: true })
+    for (const bad of ['', '0', '101', 'x', '1.5']) {
+      window.localStorage.setItem('pokerbagres.volume', bad)
+      expect((await load()).useSoundStore.getState().volume, bad).toBe(100)
+    }
+  })
+
   it('with the page hidden, only the turn sounds', async () => {
     const s = await load()
     s.unlockSoundOnTouch()

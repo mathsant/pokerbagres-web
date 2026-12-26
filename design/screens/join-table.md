@@ -83,6 +83,8 @@ specs/011-reveal-hands: aviso, antes de sentar, de que as cartas de todos abrem 
 
 specs/017-no-rebuy-tables: aviso das regras antes de sentar, entrada fixa na "Só contas" e o estado "a partida já começou". Não estão no design.
 
+specs/019-table-comforts: o placar final, visto pelo link da mesa fechada, ganha "Mãos ganhas", e a resenha ganha "Baixar imagem". Não estão no design.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

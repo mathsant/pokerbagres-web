@@ -209,12 +209,17 @@ describe('the show of the recap', () => {
     expect(await title('Rei do all-in')).toBeInTheDocument()
   })
 
-  it('shares the sound button with the table', async () => {
+  it('shares the volume with the table', async () => {
     useSoundStore.setState({ muted: true })
     open()
     await title('Rei do all-in')
-    await tap('Mudo. Ligar o som')
+    await tap('Mudo. Mudar o volume')
+    await tap('Ligar o som')
     expect(useSoundStore.getState().muted).toBe(false)
+    // The keys of the slider and the way out of it do not touch the show.
+    await userEvent.keyboard('{ArrowRight}{Escape}')
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(await title('Rei do all-in')).toBeInTheDocument()
   })
 
   it('survives the double mount of the strict mode with one stage left', async () => {

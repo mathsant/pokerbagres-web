@@ -76,7 +76,7 @@ func TestSeasonPlayed(t *testing.T) {
 	if err != nil || r.Status != tournament.Finished || r.LeagueID != id || r.League != "Liga dos Bagres" || len(r.Players) != 3 || len(r.Absent) != 0 {
 		t.Fatalf("result = %+v, %v", r, err)
 	}
-	if w := r.Players[0]; w.Position != 1 || w.Points != 5 {
+	if w := r.Players[0]; w.Position != 1 || w.Points != 5 || w.HandsWon == nil || *w.HandsWon < 1 {
 		t.Errorf("winner = %+v", w)
 	}
 	_, err = f.Result(ctx, f.account(t, "Estranho"), code)

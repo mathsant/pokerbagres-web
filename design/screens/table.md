@@ -212,6 +212,8 @@ specs/016-pot-identity: as fichas do centro ficam dentro de um pote desenhado, c
 
 specs/017-no-rebuy-tables: antes do início, "Começar" para quem controla a mesa; durante a partida, blinds atuais e próximos, jogadores restantes, posição do eliminado e "Assistir"; no fim, o campeão e a classificação. Nada disso está no design da mesa comum.
 
+specs/019-table-comforts: volume com slider no lugar do botão de ligar e desligar, relógio digital do tempo de jogo na parede e "Mãos ganhas" no Placar e na Classificação. O relógio, o painel de volume e a coluna não estão no design.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

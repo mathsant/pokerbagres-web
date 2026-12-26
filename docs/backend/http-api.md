@@ -65,6 +65,8 @@ Quem cria não senta: a pessoa entra pelo convite, como as outras.
 
 **Mesa fechada:** `GET /api/tables/{code}` responde 410 com `table_closed`, o placar final e, na mesa privada que teve mãos suficientes, a [resenha](domain.md#resenha-da-noite) em `recap`; `tournament_over` ou `league_match_over`. Os dois últimos têm página de resultado.
 
+`handsWon`, no placar final e nos dois resultados, não vem quando a mesa [não contou desde o começo](domain.md#tempo-de-jogo-e-mãos-ganhas).
+
 ## Conta
 
 Exigem `ACCOUNTS`. As de Google e as de senha exigem também a sua forma de entrada.

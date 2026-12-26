@@ -54,3 +54,23 @@
   color: var(--color-highlight);
   font-weight: var(--weight-bold) !important;
 }
+
+/* Five columns of chips fit in 360 px; a long name breaks before that. */
+@media (max-width: 440px) {
+  .table {
+    font-size: 14px;
+  }
+
+  .table th,
+  .table td {
+    padding-inline: 4px;
+  }
+
+  .table thead th {
+    font-size: 12px;
+  }
+
+  .table tbody th {
+    overflow-wrap: anywhere;
+  }
+}

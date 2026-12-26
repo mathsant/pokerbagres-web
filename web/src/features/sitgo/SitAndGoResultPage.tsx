@@ -8,6 +8,7 @@ import { Panel } from '../../shared/components/Panel'
 import { SignInButtons } from '../../shared/components/SignInButtons'
 import { TopBar } from '../../shared/components/TopBar'
 import { formatChips } from '../../shared/format'
+import { handsWonColumn } from '../../shared/handsWon'
 import { errorText } from '../lobby/errors'
 import layout from '../lobby/lobby.module.css'
 import { Podium } from './components/Podium'
@@ -57,6 +58,7 @@ export function SitAndGoResultPage({ code }: { code: string }) {
 
 function Result({ result }: { result: SitAndGoResult }) {
   const { title, lines } = resultSummary(result)
+  const won = handsWonColumn(result.players)
   const mine = result.players.findIndex((p) => p.isYou)
   const playing = result.status === 'playing'
   const inGame = playing && result.players[mine]?.position === 0
@@ -92,11 +94,13 @@ function Result({ result }: { result: SitAndGoResult }) {
           columns={[
             { label: 'Lugar' },
             { label: 'Jogador' },
+            ...won.columns,
             { label: cancelled ? 'Recebeu' : 'Prêmio', align: 'right' },
           ]}
           rows={result.players.map((p) => [
             p.position > 0 ? `${p.position}º` : cancelled ? '–' : 'Em jogo',
             p.isYou ? 'Você' : playerName(p),
+            ...won.cell(p),
             p.prize + p.refund > 0 ? formatChips(p.prize + p.refund) : '–',
           ])}
           highlightRow={mine}

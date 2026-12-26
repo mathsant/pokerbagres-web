@@ -90,6 +90,10 @@ test('two accounts play a Sit & Go from the queue to the prize', async ({ page: 
   await expect(winner.getByRole('heading', { name: 'Você venceu!' })).toBeVisible()
   await expect(winner.getByText('Prêmio de 2.000 fichas, já na carteira.')).toBeVisible()
   await expect(loser.getByRole('heading', { name: 'Você ficou em 2º' })).toBeVisible()
+  // Whoever won took the last pot, at least.
+  const result = winner.getByRole('table', { name: 'Classificação' })
+  await expect(result.getByRole('columnheader', { name: 'Mãos ganhas' })).toBeVisible()
+  await expect(result.getByRole('row', { name: /^1º Você [1-9]/ })).toBeVisible()
   await expect(topBalance(winner)).toHaveText('16.000')
   await expect(topBalance(loser)).toHaveText('14.000')
 

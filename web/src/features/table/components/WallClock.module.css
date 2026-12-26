@@ -1,0 +1,45 @@
+/* Hung by a cord from a nail. The panel has its own dark color, so it reads
+   over any scene. */
+.clock {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 2px 12px;
+  border: 3px solid var(--color-rail-1);
+  border-radius: 8px;
+  background: var(--color-bg);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clock::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 6px);
+  width: 22px;
+  height: 22px;
+  border: solid var(--color-border);
+  border-width: 2px 0 0 2px;
+  transform: translate(-50%, 50%) rotate(45deg);
+  z-index: -1;
+}
+
+.mob {
+  padding: 1px 7px;
+  border-width: 2px;
+  border-radius: 6px;
+  font-size: 20px;
+}
+
+.mob::before {
+  bottom: calc(100% - 4px);
+  width: 14px;
+  height: 14px;
+}

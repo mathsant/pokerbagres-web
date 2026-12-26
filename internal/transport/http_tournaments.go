@@ -96,6 +96,7 @@ func (s *server) tournamentResult(w http.ResponseWriter, r *http.Request) {
 	for _, p := range res.Players {
 		resp.Players = append(resp.Players, ResultPlayer{
 			Nickname: p.Nickname, IsDeleted: p.Deleted, Position: p.Position, Prize: p.Prize, Refund: p.Refund, IsYou: p.You,
+			HandsWon: p.HandsWon,
 		})
 	}
 	writeJSON(w, http.StatusOK, resp)

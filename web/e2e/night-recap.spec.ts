@@ -66,10 +66,6 @@ test('the night ends with its recap, an image to share, and the same recap by th
   page: host,
   browser,
 }) => {
-  // No share menu: the image is saved, which a test can see.
-  await host.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined })
-  })
   let handSeq = 0
   host.on('websocket', (ws) => {
     ws.on('framereceived', ({ payload }) => {
@@ -113,8 +109,10 @@ test('the night ends with its recap, an image to share, and the same recap by th
     await expect(page.getByRole('table', { name: 'Placar final' })).toBeVisible()
   }
 
+  // A computer saves the image, even where the browser knows how to share.
+  await expect(host.getByRole('button', { name: 'Compartilhar imagem' })).toHaveCount(0)
   const saved = host.waitForEvent('download')
-  await host.getByRole('button', { name: 'Compartilhar imagem' }).click()
+  await host.getByRole('button', { name: 'Baixar imagem' }).click()
   const file = await saved
   expect(file.suggestedFilename()).toBe('resenha-da-noite.png')
   const png = await readFile(await file.path())

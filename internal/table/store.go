@@ -95,6 +95,7 @@ type TableRecord struct {
 	DealerSeat  int
 	HandSeq     int64
 	CreatedAt   time.Time // never changes
+	FirstHandAt time.Time // zero before the first hand
 	ClosedAt    *time.Time
 
 	CreatorAddress string
@@ -117,4 +118,5 @@ type PlayerRecord struct {
 	LeftAt         time.Time // last time a seat was freed; zero = never
 	LeftStack      int64     // stack taken then
 	Anonymized     bool      // the account was deleted
+	HandsWon       int
 }

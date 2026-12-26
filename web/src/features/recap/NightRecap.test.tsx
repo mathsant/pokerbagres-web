@@ -4,10 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NightRecap as Recap } from '../../generated/messages'
 import { NightRecap } from './NightRecap'
 import { recapImage } from './recapImage'
-import { shareImage } from './share'
+import { canShareImage, downloadImage, shareImage } from './share'
 
 vi.mock('./recapImage', () => ({ recapImage: vi.fn() }))
-vi.mock('./share', () => ({ shareImage: vi.fn() }))
+vi.mock('./share', () => ({
+  canShareImage: vi.fn(),
+  downloadImage: vi.fn(),
+  shareImage: vi.fn(),
+}))
 
 const who = { isBot: false, isDeleted: false }
 const RECAP: Recap = {
@@ -45,6 +49,8 @@ describe('NightRecap', () => {
   beforeEach(() => {
     vi.mocked(recapImage).mockReset().mockResolvedValue(FILE)
     vi.mocked(shareImage).mockReset().mockResolvedValue('shared')
+    vi.mocked(downloadImage).mockReset()
+    vi.mocked(canShareImage).mockReturnValue(true)
   })
   const show = () => render(<NightRecap code="7K2QM9XA" recap={RECAP} scoreboard={[]} />)
   const button = () => screen.getByRole('button', { name: 'Compartilhar imagem' })
@@ -75,6 +81,22 @@ describe('NightRecap', () => {
     expect(shareImage).toHaveBeenCalledWith(FILE)
     expect(recapImage).toHaveBeenCalledOnce()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('on a phone, saves the image by a button of its own', async () => {
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Baixar imagem' }))
+    expect(downloadImage).toHaveBeenCalledWith(FILE)
+    expect(shareImage).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Imagem baixada.')
+  })
+
+  it('where there is nothing to share with, only saves the image', async () => {
+    vi.mocked(canShareImage).mockReturnValue(false)
+    show()
+    expect(screen.queryByRole('button', { name: 'Compartilhar imagem' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Baixar imagem' }))
+    expect(downloadImage).toHaveBeenCalledWith(FILE)
   })
 
   it('says when it saved the image, and nothing when the menu was closed', async () => {

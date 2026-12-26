@@ -144,6 +144,15 @@ Ao fechar, a mesa privada com ao menos `RECAP_MIN_HANDS` mãos terminadas mostra
 - Só entram cartas abertas no showdown, mesmo em mesa que revela as mãos.
 - O registro é salvo junto com cada mão, por isso resiste a um reinício. Ele guarda ids, que não saem do servidor: os apelidos entram na hora de montar a resenha.
 
+### Tempo de jogo e mãos ganhas
+
+Valem em todas as mesas (`playtime.go`).
+
+- **O tempo** conta do começo da primeira mão até a mesa fechar, sem parar em esperas e pausas. Em torneio e na mesa sem reentrada, para quando a partida acaba.
+- **Ganhar uma mão** é levar parte de algum pote, com ou sem showdown, e soma 1 por mão, mesmo com dois potes. Aposta devolvida não é pote.
+- **Reinício**: a mesa salva ao começar a primeira mão, além de ao fim de cada uma. Uma mão anulada não conta para ninguém, mas o tempo segue do começo dela.
+- **Mesa que já tinha mãos jogadas** quando isso foi criado não mostra nenhum dos dois, porque faltaria uma parte.
+
 ### Reações
 
 `clap`, `laugh`, `surprise`, `cry`, `fire` e `fish`, com 3 s entre duas da mesma pessoa. Não são guardadas nem repetidas.

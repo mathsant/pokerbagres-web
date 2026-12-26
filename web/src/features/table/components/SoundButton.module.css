@@ -1,0 +1,103 @@
+/* The button takes its look from the bar it is in. */
+.sound {
+  display: contents;
+}
+
+.shield {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.panel {
+  position: fixed;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 8px 14px 8px 8px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+  color: var(--color-text);
+  pointer-events: auto;
+}
+
+.panel .mute {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  min-width: 0;
+  height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.panel .mute:hover {
+  background: var(--color-surface-raised);
+}
+
+.slider {
+  flex: 1;
+  min-width: 0;
+  height: var(--touch-min);
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  /* A drag on the slider never scrolls the page. */
+  touch-action: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--level),
+    var(--color-border) var(--level)
+  );
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--level),
+    var(--color-border) var(--level)
+  );
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 5px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.level {
+  flex: none;
+  width: 3ch;
+  text-align: right;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}

@@ -70,6 +70,8 @@ Entrega `feat/leagues` (item 8 do roadmap).
 
 specs/009-leagues
 
+specs/019-table-comforts: o resultado de cada partida ganha "Mãos ganhas", que não está no design. O ranking da liga não muda.
+
 <!-- SDD:MANUAL:INICIO -->
 <!-- Anotações manuais preservadas entre re-execuções de /design-import. -->
 <!-- SDD:MANUAL:FIM -->

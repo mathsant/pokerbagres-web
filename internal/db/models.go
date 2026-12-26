@@ -107,6 +107,7 @@ type Table struct {
 	NightStats     []byte
 	NoRebuy        bool
 	MatchState     []byte
+	FirstHandAt    pgtype.Timestamptz
 }
 
 type TableLedgerEntry struct {
@@ -136,6 +137,7 @@ type TablePlayer struct {
 	LeftAt         pgtype.Timestamptz
 	LeftStack      int64
 	Anonymized     bool
+	HandsWon       int32
 }
 
 type Tournament struct {

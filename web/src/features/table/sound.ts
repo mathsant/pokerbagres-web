@@ -3,25 +3,50 @@ import { readStored, writeStored } from '../../shared/storage'
 import type { SoundKind } from './scene'
 
 const KEY = 'pokerbagres.sound'
+const VOLUME_KEY = 'pokerbagres.volume'
 
 let ac: AudioContext | null = null
 let out: GainNode | null = null
 
 interface SoundStore {
+  /** 1 to 100: what is heard now, or what comes back after the mute. */
+  volume: number
   muted: boolean
   toggle: () => void
+  /** 0 mutes, and `before` is the volume that comes back then. */
+  setVolume: (volume: number, before?: number) => void
 }
 
-/** The mute button; the choice stays in the browser (RF-020). */
-export const useSoundStore = create<SoundStore>()((set, get) => ({
-  muted: readStored(KEY) === 'muted',
-  toggle: () => {
-    const muted = !get().muted
+function storedVolume(): number {
+  const v = Number(readStored(VOLUME_KEY))
+  return Number.isInteger(v) && v >= 1 && v <= 100 ? v : 100
+}
+
+/** The volume of every sound; the choice stays in the browser (spec 019, RF-005). */
+export const useSoundStore = create<SoundStore>()((set, get) => {
+  const change = (volume: number, muted: boolean) => {
     writeStored(KEY, muted ? 'muted' : 'on')
-    if (out) out.gain.value = muted ? 0 : 1 // also cuts what is playing
-    set({ muted })
-  },
-}))
+    writeStored(VOLUME_KEY, String(volume))
+    set({ volume, muted })
+    if (out) out.gain.value = gainNow() // also changes what is playing
+  }
+  return {
+    volume: storedVolume(),
+    muted: readStored(KEY) === 'muted',
+    toggle: () => {
+      change(get().volume, !get().muted)
+    },
+    setVolume: (volume, before = get().volume) => {
+      change(volume > 0 ? volume : before, volume === 0)
+    },
+  }
+})
+
+/** The ear does not hear gain in a straight line; its square sounds like one. */
+function gainNow(): number {
+  const { volume, muted } = useSoundStore.getState()
+  return muted ? 0 : (volume / 100) ** 2
+}
 
 /**
  * Browsers block sound until the person touches the page, so the audio is
@@ -35,7 +60,7 @@ export function unlockSoundOnTouch(): () => void {
       ac ??= new AudioContext()
       if (!out) {
         out = ac.createGain()
-        out.gain.value = useSoundStore.getState().muted ? 0 : 1
+        out.gain.value = gainNow()
         out.connect(ac.destination)
       }
       void ac.resume()
@@ -61,7 +86,7 @@ export function playSound(kind: SoundKind) {
 
 type Play = (ac: AudioContext, to: AudioNode) => void
 
-/** Plays sounds made elsewhere (the show of the recap), under the same mute button. */
+/** Plays sounds made elsewhere (the show of the recap), under the same volume. */
 export function withAudio(play: Play) {
   if (ac && out && !useSoundStore.getState().muted && !document.hidden) play(ac, out)
 }

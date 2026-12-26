@@ -196,7 +196,8 @@ func TestRebuy(t *testing.T) {
 	if p.Status != StatusActive || p.Stack != 5000 {
 		t.Fatalf("after rebuy: %+v", p)
 	}
-	if e := store.lastSave().Ledger; len(e) != 1 || e[0].Kind != BuyIn || e[0].Amount != 5000 || e[0].Guest != p.Guest {
+	// The first save: the hand that starts with the rebuy saves once more.
+	if e := store.saves[0].Ledger; len(e) != 1 || e[0].Kind != BuyIn || e[0].Amount != 5000 || e[0].Guest != p.Guest {
 		t.Fatalf("saved entries = %+v", e)
 	}
 	if tbl.hand == nil || !tbl.dealt[2] {

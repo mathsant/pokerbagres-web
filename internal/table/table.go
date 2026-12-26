@@ -58,6 +58,7 @@ type Player struct {
 	Bot            *BotInfo // nil for a person
 	SatSeq         int64    // seq of the buy-in that seated the player (research B9)
 	Played         bool     // dealt into at least one hand (research B10)
+	HandsWon       int      // hands with a share of a pot
 
 	connections     int  // open WebSocket connections
 	leaveAfterHand  bool // leave asked during a hand
@@ -117,6 +118,8 @@ type Table struct {
 	revealHands bool        // opens the cards of everyone when a hand ends; never changes
 	night       *NightStats // kept for the recap; nil where there is none
 	createdAt   time.Time
+	firstHandAt time.Time         // zero before the first hand
+	uncounted   bool              // hands ended here before they were counted (spec 019)
 	closing     bool              // closes when the running hand ends
 	unsaved     bool              // the last save has no answer: retrying, no new hand
 	buying      *buyIn            // the one buy-in being saved
@@ -205,6 +208,8 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 		noRebuy:        s.Table.NoRebuy,
 		night:          s.Night.clone(),
 		createdAt:      s.Table.CreatedAt,
+		firstHandAt:    s.Table.FirstHandAt,
+		uncounted:      s.Table.FirstHandAt.IsZero() && s.Table.HandSeq > 0,
 		closing:        s.Table.Closing,
 		dealerSeat:     s.Table.DealerSeat,
 		handSeq:        s.Table.HandSeq,
@@ -235,7 +240,7 @@ func newTable(s Snapshot, rules Rules, shuffle Shuffler, store Store, log *slog.
 			Guest: r.Guest, Nickname: r.Nickname, NicknameKey: r.NicknameKey,
 			Seat: r.Seat, Stack: r.Stack, Status: r.Status, TimeoutsInARow: r.TimeoutsInARow,
 			SatSeq: r.SatSeq, Played: r.Played, exitAfterHand: r.ExitAfterHand,
-			leftAt: r.LeftAt, leftStack: r.LeftStack, anonymized: r.Anonymized,
+			leftAt: r.LeftAt, leftStack: r.LeftStack, anonymized: r.Anonymized, HandsWon: r.HandsWon,
 		}
 		if r.BotLevel != "" {
 			p.Bot = &BotInfo{Level: r.BotLevel}
@@ -403,6 +408,7 @@ func (t *Table) snapshot() Snapshot {
 			SeatCount: t.seatCount, Host: t.host, Status: t.status, DealerSeat: t.dealerSeat, HandSeq: t.handSeq,
 			Creator: t.creator, Public: t.public, CreatorAddress: t.creatorAddress,
 			Wallet: t.wallet, Closing: t.closing, RevealHands: t.revealHands, NoRebuy: t.noRebuy, CreatedAt: t.createdAt,
+			FirstHandAt: t.firstHandAt,
 		},
 		Night:  t.night.clone(),
 		Ledger: append([]LedgerEntry(nil), t.pending...),
@@ -417,7 +423,7 @@ func (t *Table) snapshot() Snapshot {
 			Guest: p.Guest, Nickname: p.Nickname, NicknameKey: p.NicknameKey, Seat: p.Seat,
 			Stack: p.Stack, Status: p.Status, TimeoutsInARow: p.TimeoutsInARow,
 			SatSeq: p.SatSeq, Played: p.Played, ExitAfterHand: p.exitAfterHand,
-			LeftAt: p.leftAt, LeftStack: p.leftStack, Anonymized: p.anonymized,
+			LeftAt: p.leftAt, LeftStack: p.leftStack, Anonymized: p.anonymized, HandsWon: p.HandsWon,
 		}
 		if p.Bot != nil {
 			// What the bot will be after the running hand: a crash annuls the
@@ -462,9 +468,9 @@ func (t *Table) addEntry(g account.GuestID, kind EntryKind, amount int64) {
 
 func (t *Table) scoreboard() []ScoreRow {
 	if t.match != nil {
-		return t.matchScoreboard()
+		return t.withHandsWon(t.matchScoreboard())
 	}
-	return buildScoreboard(t.players, t.ledger)
+	return t.withHandsWon(buildScoreboard(t.players, t.ledger))
 }
 
 // newBotRand returns a generator seeded from crypto/rand (research B4). Tests

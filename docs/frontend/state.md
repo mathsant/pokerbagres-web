@@ -103,6 +103,7 @@ O **saldo** não vem pela conexão da mesa. Em mesa de carteira, `TablePage` con
 | Chave do `localStorage` | O que tem |
 |---|---|
 | `pokerbagres.sound` | `muted` ou `on` |
+| `pokerbagres.volume` | De 1 a 100, também enquanto está mudo; sem ela, 100 |
 | `pokerbagres.muted.<código>` | Quem está silenciado naquela mesa |
 | `pokerbagres.recapShow.<código>` | `seen`, se o show da resenha daquela mesa já foi visto ou pulado |
 | `pokerbagres.theme` | Cenário, mesa e verso escolhidos |
